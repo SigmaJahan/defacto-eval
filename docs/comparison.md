@@ -1,8 +1,7 @@
 # How DeFacto compares
 
 DeFacto overlaps with a few established tools. This page states where the
-overlap is and where DeFacto sits instead of pretending the overlap does not
-exist. The descriptions of other tools are at the capability level and may
+overlap is and where DeFacto differs. The descriptions of other tools are at the capability level and may
 change as those projects evolve.
 
 | Capability | DeFacto | Evidently | Deepchecks | Cleanlab | lm-eval-harness |
@@ -27,7 +26,7 @@ change as those projects evolve.
   about fixing the labels, not about whether a judge, reward model, or
   benchmark is trustworthy.
 - **lm-eval-harness** runs benchmarks like MMLU and reports scores. It executes
-  the evaluation; it does not check whether the evaluation itself leaked.
+  the evaluation. It does not check whether the evaluation itself leaked.
 
 ## Where DeFacto is distinct
 
@@ -42,9 +41,9 @@ need, Evidently has more dashboards and integrations. If you need one small,
 auditable tool that covers leakage, judge reliability, reward hacking, and drift
 with a governance-mapped report, DeFacto is the narrower fit.
 
-## Honest gaps
+## Gaps
 
 DeFacto does not have Evidently's dashboards or integrations. It does not run
 benchmarks like lm-eval-harness. It does not fix labels like Cleanlab. Its
-leakage detection is verbatim n-gram overlap, not semantic paraphrase detection,
-which would need an embedding model.
+leakage detection covers verbatim n-gram overlap. Paraphrase detection would
+need an embedding model.

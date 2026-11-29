@@ -59,13 +59,14 @@ The `--plot` flag on `judge`, `hack`, and `contamination` writes a figure.
 
 `contamination` defaults to `--n 13`, a common convention for code and long
 documents. For short sentences or prompts, use a smaller `--n`, such as `--n 3`.
-The report reports containment, the share of a test item's n-grams already
+The report gives containment, the share of a test item's n-grams already
 present in some train document. A value near 1.0 means a near-verbatim overlap.
 
 ## The identity probe
 
-The probe trains a linear classifier, nearest class centroid on hashed n-gram
-features, to predict which group each item came from. Balanced accuracy far
+The probe splits the items by cluster into a probe-train and a probe-test set.
+A ridge classifier on hashed n-gram features learns, on probe-train, which group
+each item came from, and is scored on probe-test. Balanced accuracy far
 above `1 / K` chance, with a small permutation p-value, means the text carries
 group-identity signal, which is a leakage flag. Use a few dozen items per group
 so the permutation test has power.
