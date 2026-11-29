@@ -64,11 +64,18 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
 
 | Question | Module | Output |
 |---|---|---|
-| Did the test data leak into training? | `defacto.leakage` | n-gram containment, near-duplicates, group-identity probe with a permutation test and cluster-bootstrap CI |
+| Did the test data leak into training? | `defacto.leakage` | n-gram containment, MinHash near-duplicates, a held-out ridge identity probe with a permutation test and cluster-bootstrap CI |
 | Is the judge or reward model reliable? | `defacto.judge` | Cohen's and Fleiss' kappa, weighted kappa, calibration error, risk-coverage, confident errors, abstention, subgroup gaps, precision, recall, F1 |
 | Is the reward being gamed? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time |
 | Did the score distribution shift? | `defacto.monitoring` | Population Stability Index, two-sample Kolmogorov-Smirnov |
 | What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
+
+## Does it work
+
+A controlled experiment in `docs/case-study.md` injects a known amount of
+contamination into a test set and shows the metrics track it. The held-out
+identity probe reports 0.933 balanced accuracy against 0.500 chance on held-out
+documents.
 
 ## Plots
 
@@ -119,6 +126,12 @@ src/defacto/
 
 A `CITATION.cff` file is included. Cite DeFacto with it, or link to the
 repository.
+
+## Further reading
+
+- `docs/case-study.md`: the contamination-recovery experiment
+- `docs/comparison.md`: how DeFacto compares to Evidently, Deepchecks, Cleanlab, and lm-eval-harness
+- `docs/evaluation-validity.md`: the research idea and a workshop submission outline
 
 ## Roadmap
 

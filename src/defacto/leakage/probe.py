@@ -2,14 +2,15 @@
 
 This generalizes the published evaluation-gap diagnostic, where a classifier
 predicting *program identity* from within-program evaluation features reached
-0.62 accuracy versus 0.026 chance, exposing data leakage. Here a linear probe
-(nearest class centroid on hashed n-gram features) predicts group membership;
-balanced accuracy far above ``1/K`` chance is a leakage red flag.
+0.62 accuracy versus 0.026 chance, exposing data leakage. Here a ridge linear
+probe on hashed n-gram features predicts group membership.
 
-The in-sample number is an upper bound on separability: if the probe cannot
-separate groups in-sample, the features carry no group-identity signal at all.
-A strongly above-chance result means the text carries group-identity signal and
-warrants a held-out follow-up.
+The reported accuracy is held-out: clusters are split into probe-train and
+probe-test, the ridge fits on train and is scored on test. In-sample accuracy
+would be meaningless here, because the ridge has more features than examples
+and can fit any labeling, so an in-sample permutation test has no power. The
+held-out number, with a permutation test and cluster bootstrap computed on it,
+does not overfit and answers the question honestly.
 """
 
 from __future__ import annotations
@@ -20,9 +21,9 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from .._stats import cluster_bootstrap, permutation_test
+from .._stats import cluster_bootstrap
 
-_DEFAULT_DIM = 512
+_DEFAULT_DIM = 256
 
 
 def _hash_ngram(ng) -> int:
@@ -30,12 +31,7 @@ def _hash_ngram(ng) -> int:
     return int.from_bytes(h[:8], "little")
 
 
-def _text_features(
-    texts: Sequence[str],
-    n: int,
-    dim: int,
-    tokenizer: str,
-) -> np.ndarray:
+def _text_features(texts: Sequence[str], n: int, dim: int, tokenizer: str) -> np.ndarray:
     """Hashed n-gram features (feature hashing with sign), L2-normalized."""
     X = np.zeros((len(texts), dim), dtype=float)
     for i, t in enumerate(texts):
@@ -50,29 +46,41 @@ def _text_features(
     return X / norms
 
 
-def _standardize(X: np.ndarray) -> np.ndarray:
-    mean = X.mean(axis=0)
-    std = X.std(axis=0)
-    std[std == 0.0] = 1.0
+def _standardize(X: np.ndarray, mean=None, std=None) -> np.ndarray:
+    if mean is None:
+        mean = X.mean(axis=0)
+        std = X.std(axis=0)
+        std[std == 0.0] = 1.0
     return (X - mean) / std
 
 
-def _fit_predict(X: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Nearest class centroid (a linear classifier) on standardized features."""
-    Xs = _standardize(X)
-    classes = np.unique(y)
-    centroids = {int(c): Xs[y == c].mean(axis=0) for c in classes}
-    pred = np.empty(len(y), dtype=int)
-    for i in range(len(y)):
-        best_c = int(classes[0])
-        best_d = float("inf")
-        for c in classes:
-            d = float(np.sum((Xs[i] - centroids[int(c)]) ** 2))
-            if d < best_d:
-                best_d = d
-                best_c = int(c)
-        pred[i] = best_c
-    return pred
+def _augment(Xs: np.ndarray) -> np.ndarray:
+    return np.hstack([Xs, np.ones((Xs.shape[0], 1))])
+
+
+def _one_hot(y: np.ndarray, k: int) -> np.ndarray:
+    Y = np.zeros((len(y), k), dtype=float)
+    Y[np.arange(len(y)), y] = 1.0
+    return Y
+
+
+def _ridge_fit(X: np.ndarray, y: np.ndarray, lam: float) -> dict:
+    """Fit ridge regression on one-hot targets; return coefficients and scalers."""
+    k = int(y.max()) + 1
+    mean = X.mean(axis=0)
+    std = X.std(axis=0)
+    std[std == 0.0] = 1.0
+    Xa = _augment(_standardize(X, mean, std))
+    d = Xa.shape[1]
+    reg = lam * np.eye(d)
+    reg[-1, -1] = 0.0
+    W = np.linalg.solve(Xa.T @ Xa + reg, Xa.T @ _one_hot(y, k))
+    return {"W": W, "mean": mean, "std": std, "k": k}
+
+
+def _ridge_predict(fit: dict, X: np.ndarray) -> np.ndarray:
+    Xa = _augment(_standardize(X, fit["mean"], fit["std"]))
+    return (Xa @ fit["W"]).argmax(axis=1)
 
 
 def _balanced_accuracy(y_true: np.ndarray, y_pred: np.ndarray) -> float:
@@ -90,6 +98,21 @@ def _as_int_labels(groups: Sequence) -> np.ndarray:
     return np.array([idx[g] for g in raw], dtype=int)
 
 
+def _cluster_split(clusters: list, test_size: float, seed: int) -> tuple[list, list]:
+    uniq = sorted(set(clusters))
+    if len(uniq) < 2:
+        raise ValueError("the probe needs at least two clusters")
+    if not 0.0 < test_size < 1.0:
+        raise ValueError("held_out must be a fraction in (0, 1)")
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(uniq))
+    n_test = min(max(1, int(round(len(uniq) * test_size))), len(uniq) - 1)
+    test_set = {uniq[i] for i in order[:n_test]}
+    train_idx = [i for i, c in enumerate(clusters) if c not in test_set]
+    test_idx = [i for i, c in enumerate(clusters) if c in test_set]
+    return train_idx, test_idx
+
+
 def identity_probe(
     texts: Sequence[str] | None = None,
     groups: Sequence | None = None,
@@ -98,18 +121,22 @@ def identity_probe(
     tokenizer: str = "word",
     feature_dim: int = _DEFAULT_DIM,
     clusters: Sequence | None = None,
-    n_bootstrap: int = 2000,
+    n_bootstrap: int = 1000,
     n_permutations: int = 1000,
     seed: int = 0,
     alpha: float = 0.05,
+    held_out: float = 0.2,
+    lam: float = 1.0,
 ) -> dict:
     """Probe whether text (or features) carries group-identity signal above chance.
 
     Provide either ``texts`` + ``groups`` (features are built internally) or a
     precomputed ``features`` matrix + ``groups``.
 
-    Returns balanced accuracy, chance (1/K), a permutation p-value, and a
-    cluster-bootstrap confidence interval for balanced accuracy.
+    Clusters are split into probe-train and probe-test (the ``held_out``
+    fraction). A ridge classifier fits on train and is scored on test. The
+    returned balanced accuracy, permutation p-value, and cluster-bootstrap CI
+    are all computed on that held-out score, so the probe cannot overfit.
     """
     if features is None:
         if texts is None or groups is None:
@@ -135,31 +162,47 @@ def identity_probe(
     k = int(y.max()) + 1
     chance = 1.0 / k
 
-    def stat(X_, y_):
-        return _balanced_accuracy(y_, _fit_predict(X_, y_))
-
-    observed = float(stat(X, y))
-
-    perm = permutation_test(
-        stat, X, y, n_permutations=n_permutations, seed=seed, alternative="greater"
-    )
-
-    # Cluster bootstrap: resample clusters, then probe on the resampled rows.
     cluster_rows: dict = defaultdict(list)
     for r, c in enumerate(clusters):
         cluster_rows[c].append(r)
-    groups_of_rows = list(cluster_rows.values())
 
-    def bootstrap_stat(rows_list):
-        rows = [r for rows in rows_list for r in rows]
+    train_idx, test_idx = _cluster_split(clusters, held_out, seed)
+    Xtr, ytr = X[train_idx], y[train_idx]
+    Xte, yte = X[test_idx], y[test_idx]
+
+    def evaluate(ytr_: np.ndarray, yte_: np.ndarray) -> float:
+        fit = _ridge_fit(Xtr, ytr_, lam)
+        pred = _ridge_predict(fit, Xte)
+        return _balanced_accuracy(yte_, pred)
+
+    observed = evaluate(ytr, yte)
+
+    rng = np.random.default_rng(seed)
+    nulls = np.empty(n_permutations, dtype=float)
+    for p in range(n_permutations):
+        yp = rng.permutation(y)
+        nulls[p] = evaluate(yp[train_idx], yp[test_idx])
+    p_value = (1.0 + float(np.sum(nulls >= observed))) / (n_permutations + 1.0)
+
+    def bootstrap_stat(units):
+        rows = [r for cid in units for r in cluster_rows[cid]]
         if not rows:
             return float("nan")
         Xb = X[np.array(rows)]
         yb = y[np.array(rows)]
-        return stat(Xb, yb)
+        cb = [cid for cid in units for _ in cluster_rows[cid]]
+        try:
+            tr_idx, te_idx = _cluster_split(cb, held_out, seed)
+        except ValueError:
+            return float("nan")
+        if not tr_idx or not te_idx:
+            return float("nan")
+        fit = _ridge_fit(Xb[tr_idx], yb[tr_idx], lam)
+        pred = _ridge_predict(fit, Xb[te_idx])
+        return _balanced_accuracy(yb[te_idx], pred)
 
     ci_res = cluster_bootstrap(
-        groups_of_rows,
+        list(cluster_rows.keys()),
         bootstrap_stat,
         n_bootstrap=n_bootstrap,
         seed=seed,
@@ -173,19 +216,23 @@ def identity_probe(
         "n_groups": k,
         "n_rows": len(y),
         "n_clusters": len(cluster_rows),
-        "p_value": perm["p_value"],
-        "null_mean": perm["null_mean"],
-        "null_std": perm["null_std"],
+        "n_train": len(train_idx),
+        "n_test": len(test_idx),
+        "held_out": held_out,
+        "p_value": p_value,
+        "null_mean": float(nulls.mean()),
+        "null_std": float(nulls.std(ddof=1)) if n_permutations > 1 else 0.0,
         "ci_lower": ci_res["lower"],
         "ci_upper": ci_res["upper"],
         "ci_method": ci_res["method"],
-        "verdict": _verdict(observed, chance, perm["p_value"], alpha),
+        "probe": "ridge",
+        "verdict": _verdict(observed, chance, p_value, alpha),
     }
 
 
 def _verdict(observed: float, chance: float, p_value: float, alpha: float) -> str:
     if p_value >= alpha or observed <= chance:
         return "no_group_identity_signal"
-    if observed >= chance * 3.0:
+    if observed >= 0.8:
         return "strong_leakage_signal"
     return "leakage_signal"
