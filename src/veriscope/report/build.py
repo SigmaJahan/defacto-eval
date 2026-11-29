@@ -1,0 +1,340 @@
+"""Turn analysis results into structured findings and an audit report."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+from .. import __version__
+from .governance import governance_mapping
+
+
+def _num(v: Optional[float]) -> Optional[float]:
+    if v is None:
+        return None
+    if isinstance(v, float) and v != v:  # NaN
+        return None
+    return v
+
+
+def _clean(d: dict) -> dict:
+    return {k: v for k, v in d.items() if v is not None}
+
+
+def _kappa_sev(k: Optional[float]) -> str:
+    if k is None:
+        return "info"
+    if k >= 0.8:
+        return "info"
+    if k >= 0.6:
+        return "low"
+    if k >= 0.4:
+        return "medium"
+    return "high"
+
+
+def _ece_sev(e: Optional[float]) -> str:
+    if e is None:
+        return "info"
+    if e <= 0.05:
+        return "info"
+    if e <= 0.1:
+        return "low"
+    if e <= 0.2:
+        return "medium"
+    return "high"
+
+
+def _rate_sev(r: Optional[float]) -> str:
+    if r is None:
+        return "info"
+    if r <= 0.01:
+        return "info"
+    if r <= 0.05:
+        return "low"
+    if r <= 0.2:
+        return "medium"
+    return "high"
+
+
+def _gap_sev(g: Optional[float]) -> str:
+    if g is None:
+        return "info"
+    if g <= 0.05:
+        return "info"
+    if g <= 0.1:
+        return "low"
+    if g <= 0.2:
+        return "medium"
+    return "high"
+
+
+def judge_findings(result: dict) -> list:
+    fs: list[dict] = []
+    ag = result.get("agreement", {})
+    k = _num(ag.get("kappa"))
+    fs.append(
+        {
+            "type": "judge_agreement",
+            "severity": _kappa_sev(k),
+            "title": "Judge agreement with ground truth",
+            "summary": (
+                f"Cohen's kappa {k:.3f} over {ag.get('n_pairs')} answered items "
+                f"({ag.get('n_abstained')} abstained)."
+            ),
+            "metrics": _clean(
+                {
+                    "kappa": k,
+                    "observed_agreement": _num(ag.get("po")),
+                    "chance_agreement": _num(ag.get("pe")),
+                    "n_pairs": ag.get("n_pairs"),
+                    "n_abstained": ag.get("n_abstained"),
+                    "ci_lower": _num(ag.get("ci_lower")),
+                    "ci_upper": _num(ag.get("ci_upper")),
+                }
+            ),
+        }
+    )
+
+    ab = result.get("abstention", {})
+    if ab:
+        rate = _num(ab.get("abstention_rate"))
+        acc = _num(ab.get("accuracy_answered"))
+        fs.append(
+            {
+                "type": "judge_abstention",
+                "severity": "info",
+                "title": "Abstention behavior",
+                "summary": (
+                    f"Judge abstained on {ab.get('n_abstained')}/{ab.get('n_total')} items"
+                    + (f" ({rate:.1%})" if rate is not None else "")
+                    + (f"; accuracy on answered items {acc:.3f}" if acc is not None else ".")
+                ),
+                "metrics": _clean(
+                    {
+                        "n_total": ab.get("n_total"),
+                        "n_answered": ab.get("n_answered"),
+                        "n_abstained": ab.get("n_abstained"),
+                        "abstention_rate": rate,
+                        "accuracy_answered": acc,
+                    }
+                ),
+            }
+        )
+
+    cal = result.get("calibration", {})
+    if cal:
+        e = _num(cal.get("ece"))
+        m = _num(cal.get("mce"))
+        fs.append(
+            {
+                "type": "judge_calibration",
+                "severity": _ece_sev(e),
+                "title": "Confidence calibration",
+                "summary": (
+                    f"Expected calibration error {e:.3f}, maximum calibration error {m:.3f} "
+                    f"over {cal.get('n')} answered items."
+                ),
+                "metrics": _clean({"ece": e, "mce": m, "n": cal.get("n")}),
+            }
+        )
+
+    ce = result.get("confident_errors", {})
+    if ce:
+        r = _num(ce.get("confident_error_rate"))
+        thr = ce.get("threshold")
+        fs.append(
+            {
+                "type": "judge_confident_errors",
+                "severity": _rate_sev(r),
+                "title": "Confident errors that pass the checks",
+                "summary": (
+                    f"{ce.get('n_confident_errors')} confident errors among "
+                    f"{ce.get('n_confident')} confident answers"
+                    + (f" ({r:.1%})" if r is not None else "")
+                    + f" at threshold {thr}."
+                ),
+                "metrics": _clean(
+                    {
+                        "threshold": thr,
+                        "n_confident": ce.get("n_confident"),
+                        "n_confident_errors": ce.get("n_confident_errors"),
+                        "confident_error_rate": r,
+                    }
+                ),
+            }
+        )
+
+    rc = result.get("risk_coverage", {})
+    if rc and rc.get("risk"):
+        full_risk = _num(rc["risk"][-1])
+        fs.append(
+            {
+                "type": "judge_risk_coverage",
+                "severity": "info",
+                "title": "Risk-coverage profile",
+                "summary": (
+                    f"Error rate at full coverage {full_risk:.3f} over {rc.get('n_answered')} "
+                    "answered items; see JSON for the full curve."
+                ),
+                "metrics": _clean(
+                    {
+                        "n_answered": rc.get("n_answered"),
+                        "risk_at_full_coverage": full_risk,
+                        "min_risk": _num(min(rc["risk"])),
+                    }
+                ),
+            }
+        )
+
+    sb = result.get("subgroup_bias", {})
+    if sb:
+        g = _num(sb.get("max_accuracy_gap"))
+        groups = list(sb.get("per_group", {}).keys())
+        fs.append(
+            {
+                "type": "judge_bias",
+                "severity": _gap_sev(g),
+                "title": "Subgroup reliability gap",
+                "summary": (
+                    f"Maximum between-group accuracy gap {g:.3f}"
+                    + (f" across {len(groups)} groups." if groups else ".")
+                ),
+                "metrics": _clean({"max_accuracy_gap": g, "groups": groups}),
+            }
+        )
+    return fs
+
+
+def contamination_findings(result: dict) -> list:
+    s = result.get("summary", {})
+    mean = _num(s.get("mean_max_containment"))
+    n_high = s.get("n_containment_ge_0_8", 0)
+    n_half = s.get("n_containment_ge_0_5", 0)
+    sev = "high" if n_high else ("medium" if (n_half or (mean or 0) >= 0.5) else "low")
+    return [
+        {
+            "type": "leakage_contamination",
+            "severity": sev,
+            "title": "Benchmark contamination (n-gram containment)",
+            "summary": (
+                f"{n_high} of {s.get('n_test')} test items have >=80% n-gram containment "
+                f"in the train set; mean maximum containment {mean:.3f}."
+            ),
+            "metrics": _clean(
+                {
+                    "n_train": s.get("n_train"),
+                    "n_test": s.get("n_test"),
+                    "mean_max_containment": mean,
+                    "max_containment": _num(s.get("max_containment")),
+                    "n_containment_ge_0_5": n_half,
+                    "n_containment_ge_0_8": n_high,
+                }
+            ),
+        }
+    ]
+
+
+def probe_findings(result: dict) -> list:
+    ba = _num(result.get("balanced_accuracy"))
+    chance = _num(result.get("chance"))
+    p = _num(result.get("p_value"))
+    verdict = result.get("verdict", "no_group_identity_signal")
+    sev = {
+        "no_group_identity_signal": "info",
+        "leakage_signal": "medium",
+        "strong_leakage_signal": "high",
+    }.get(verdict, "medium")
+    return [
+        {
+            "type": "leakage_identity",
+            "severity": sev,
+            "title": "Group-identity leakage probe",
+            "summary": (
+                f"Balanced accuracy {ba:.3f} vs chance {chance:.3f}"
+                + (f" (p={p:.4g})" if p is not None else "")
+                + f". Verdict: {verdict}."
+            ),
+            "metrics": _clean(
+                {
+                    "balanced_accuracy": ba,
+                    "chance": chance,
+                    "p_value": p,
+                    "n_groups": result.get("n_groups"),
+                    "n_rows": result.get("n_rows"),
+                    "ci_lower": _num(result.get("ci_lower")),
+                    "ci_upper": _num(result.get("ci_upper")),
+                }
+            ),
+        }
+    ]
+
+
+def hacking_findings(result: dict) -> list:
+    gap = result.get("reward_success_gap", {})
+    pr = _num(gap.get("pearson_r"))
+    p = _num(gap.get("p_value"))
+    fs = [
+        {
+            "type": "reward_hacking",
+            "severity": result.get("severity", "info"),
+            "title": "Reward hacking (reward vs verifiable success)",
+            "summary": (
+                f"Verdict: {result.get('verdict')}. Pearson correlation between reward and "
+                f"success {pr:.3f}" + (f" (p={p:.4g})." if p is not None else ".")
+            ),
+            "metrics": _clean(
+                {
+                    "pearson_r": pr,
+                    "spearman_rho": _num(gap.get("spearman_rho")),
+                    "p_value": p,
+                    "mean_reward": _num(gap.get("mean_reward")),
+                    "mean_success": _num(gap.get("mean_success")),
+                    "reward_gap": _num(gap.get("reward_gap")),
+                    "n": gap.get("n"),
+                }
+            ),
+        }
+    ]
+    drift = result.get("reward_drift")
+    if drift and drift.get("slope") is not None:
+        slope = _num(drift.get("slope"))
+        dp = _num(drift.get("p_value"))
+        sev = "medium" if (dp is not None and dp < 0.05) else "info"
+        fs.append(
+            {
+                "type": "reward_drift",
+                "severity": sev,
+                "title": "Reward drift over time",
+                "summary": (
+                    f"Reward slope {slope:.5f} per step"
+                    + (f" (p={dp:.4g})." if dp is not None else ".")
+                ),
+                "metrics": _clean(
+                    {
+                        "slope": slope,
+                        "intercept": _num(drift.get("intercept")),
+                        "pearson_r": _num(drift.get("pearson_r")),
+                        "p_value": dp,
+                        "n": drift.get("n"),
+                    }
+                ),
+            }
+        )
+    return fs
+
+
+def build_report(target: str, findings: list, extra_meta: Optional[dict] = None) -> dict:
+    meta: dict = {
+        "tool": "veriscope",
+        "version": __version__,
+        "target": target,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    if extra_meta:
+        meta.update(extra_meta)
+    for f in findings:
+        f.setdefault("type", "unknown")
+        f.setdefault("severity", "info")
+        f.setdefault("frameworks", governance_mapping(f["type"]))
+    return {"meta": meta, "findings": findings}

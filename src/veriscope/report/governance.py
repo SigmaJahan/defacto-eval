@@ -1,0 +1,61 @@
+"""Map VeriScope findings to common AI-governance frameworks.
+
+The references are plain-language guidance, not legal advice, and point at the
+function/principle/article level so they stay correct as the underlying texts
+are revised.
+"""
+
+from __future__ import annotations
+
+# NIST AI RMF functions: Govern, Map, Measure, Manage.
+_NIST = "NIST AI RMF"
+_OSFI = "OSFI E-23 (Model Risk Management)"
+_EU = "EU AI Act"
+
+_GOVERNANCE = {
+    "leakage_contamination": [
+        {"framework": _NIST, "reference": "Measure — data integrity and validity of test data", "note": "Contaminated benchmarks overstate performance; test data must be independent of training data."},
+        {"framework": _EU, "reference": "Article 10 — data and data governance", "note": "Training and evaluation data must be relevant, representative and free of errors."},
+        {"framework": _OSFI, "reference": "Data quality principle", "note": "Inputs and evaluation data must be validated for integrity and independence."},
+    ],
+    "leakage_identity": [
+        {"framework": _NIST, "reference": "Measure — test, evaluate, verify and validate", "note": "Group-identity predictability above chance indicates evaluation leakage and inflated results."},
+        {"framework": _OSFI, "reference": "Independent validation principle", "note": "Validation must be independent of the data used to develop the model."},
+    ],
+    "judge_agreement": [
+        {"framework": _NIST, "reference": "Measure — accuracy and validity", "note": "A judge's labels must agree with ground truth at a level that is not explained by chance."},
+        {"framework": _OSFI, "reference": "Validation principle", "note": "Independent review and benchmarking of model outputs against accepted references."},
+        {"framework": _EU, "reference": "Article 15 — accuracy, robustness", "note": "Appropriate levels of accuracy must be established and monitored."},
+    ],
+    "judge_calibration": [
+        {"framework": _NIST, "reference": "Measure — calibration and uncertainty", "note": "Reported confidence should match observed accuracy; miscalibration is a silent-failure risk."},
+        {"framework": _OSFI, "reference": "Validation and monitoring principles", "note": "Model confidence must be validated against outcomes, not assumed."},
+    ],
+    "judge_confident_errors": [
+        {"framework": _NIST, "reference": "Measure — residual risk", "note": "Confident errors that pass checks are the residual risk a control must address."},
+        {"framework": _OSFI, "reference": "Risk and coverage trade-off", "note": "Report confident errors separately from abstentions; controls must target them."},
+    ],
+    "judge_abstention": [
+        {"framework": _NIST, "reference": "Govern/Manage — human oversight", "note": "Selective prediction and escalation are valid risk controls; measure the coverage they sacrifice."},
+        {"framework": _EU, "reference": "Article 14 — human oversight", "note": "Abstention and human-in-the-loop routing support effective oversight."},
+        {"framework": _OSFI, "reference": "Limitations and fitness-for-purpose", "note": "Abstention should reflect applicability limits and be recorded."},
+    ],
+    "judge_bias": [
+        {"framework": _NIST, "reference": "Map/Measure — fairness and bias", "note": "Subgroup gaps in accuracy signal unequal reliability across populations."},
+        {"framework": _EU, "reference": "Article 10 — representativeness", "note": "Evaluation should check for bias across affected groups."},
+        {"framework": _OSFI, "reference": "Validation principle", "note": "Validation should test model behavior across segments and scenarios."},
+    ],
+    "reward_hacking": [
+        {"framework": _NIST, "reference": "Measure — robustness", "note": "A reward signal that stops tracking task success is a robustness failure, not just a metric failure."},
+        {"framework": _OSFI, "reference": "Model risk — feedback loops", "note": "Reward inflation without task success is a model-risk feedback loop."},
+    ],
+    "reward_drift": [
+        {"framework": _NIST, "reference": "Manage — monitoring", "note": "Drift in reward or success should trigger re-validation."},
+        {"framework": _OSFI, "reference": "Ongoing monitoring principle", "note": "Model performance and data drift must be monitored continuously."},
+    ],
+}
+
+
+def governance_mapping(finding_type: str) -> list:
+    """Return the framework references for a finding type (may be empty)."""
+    return _GOVERNANCE.get(finding_type, [])

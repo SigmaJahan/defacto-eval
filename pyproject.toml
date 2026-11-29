@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "veriscope"
+version = "0.1.0"
+description = "Evaluation-integrity and verifier-audit toolkit for LLM systems: leakage and contamination detection, LLM-judge and reward-model reliability, reward-hacking detection, and governance-mapped audit reports."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Sigma Jahan", email = "sigma.jahan1@gmail.com" }]
+keywords = [
+    "llm",
+    "evaluation",
+    "reliability",
+    "reward-model",
+    "llm-as-judge",
+    "data-leakage",
+    "contamination",
+    "ai-safety",
+    "ai-governance",
+    "model-validation",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/SigmaJahan/veriscope"
+Documentation = "https://github.com/SigmaJahan/veriscope#readme"
+Issues = "https://github.com/SigmaJahan/veriscope/issues"
+
+[project.scripts]
+veriscope = "veriscope.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,175 @@
+"""Command-line interface for VeriScope."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from . import __version__
+from .hack import detect_hacking
+from .io import load, load_records
+from .judge import analyze_judge
+from .leakage import identity_probe, ngram_containment
+from .report import (
+    build_report,
+    contamination_findings,
+    hacking_findings,
+    judge_findings,
+    probe_findings,
+    render_markdown,
+    to_json,
+)
+
+
+def _emit(report: dict, fmt: str, output: str | None) -> None:
+    text = to_json(report) if fmt == "json" else render_markdown(report)
+    if output:
+        with open(output, "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+        print(f"wrote {output}", file=sys.stderr)
+    else:
+        print(text)
+
+
+def _has(records: list, key: str) -> bool:
+    return any(key in r for r in records)
+
+
+def _cmd_judge(args) -> int:
+    records = load_records(args.records)
+    if not records:
+        print("no records", file=sys.stderr)
+        return 1
+    gold = [r["gold"] for r in records]
+    judge = [r.get("judge") for r in records]
+    confidence = [r["confidence"] for r in records] if _has(records, "confidence") else None
+    groups = [r.get("group") for r in records] if _has(records, "group") else None
+    clusters = [r.get("cluster") for r in records] if _has(records, "cluster") else None
+    result = analyze_judge(
+        gold,
+        judge,
+        confidence=confidence,
+        groups=groups,
+        clusters=clusters,
+        n_bootstrap=args.n_bootstrap,
+        seed=args.seed,
+        confident_threshold=args.threshold,
+    )
+    report = build_report(args.records, judge_findings(result))
+    _emit(report, args.format, args.output)
+    return 0
+
+
+def _cmd_contamination(args) -> int:
+    train = load(args.train)
+    test = load(args.test)
+    result = ngram_containment(train, test, n=args.n, tokenizer=args.tokenizer)
+    report = build_report(f"{args.train} vs {args.test}", contamination_findings(result))
+    _emit(report, args.format, args.output)
+    return 0
+
+
+def _cmd_probe(args) -> int:
+    texts = load(args.texts)
+    groups = load(args.groups)
+    clusters = load(args.clusters) if args.clusters else None
+    result = identity_probe(
+        texts=texts,
+        groups=groups,
+        clusters=clusters,
+        n=args.n,
+        tokenizer=args.tokenizer,
+        n_bootstrap=args.n_bootstrap,
+        n_permutations=args.n_permutations,
+        seed=args.seed,
+    )
+    report = build_report(args.texts, probe_findings(result))
+    _emit(report, args.format, args.output)
+    return 0
+
+
+def _cmd_hack(args) -> int:
+    records = load_records(args.records)
+    rewards = [r["reward"] for r in records]
+    successes = [r["success"] for r in records]
+    steps = [r["step"] for r in records] if _has(records, "step") else None
+    result = detect_hacking(
+        rewards, successes, steps=steps, seed=args.seed, n_permutations=args.n_permutations
+    )
+    report = build_report(args.records, hacking_findings(result))
+    _emit(report, args.format, args.output)
+    return 0
+
+
+def _cmd_report(args) -> int:
+    import json
+
+    with open(args.findings, encoding="utf-8") as f:
+        report = json.load(f)
+    _emit(report, args.format, args.output)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="veriscope",
+        description="Evaluation-integrity and verifier-audit toolkit for LLM systems.",
+    )
+    p.add_argument("--version", action="version", version=f"veriscope {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    def common(sp, *names):
+        sp.add_argument("--output", "-o", default=None, help="output file (default: stdout)")
+        sp.add_argument("--format", choices=["markdown", "json"], default="markdown")
+
+    j = sub.add_parser("judge", help="analyze an LLM judge or reward model vs gold labels")
+    j.add_argument("records", help="JSON: list of {gold, judge, confidence?, group?, cluster?}")
+    j.add_argument("--threshold", type=float, default=0.8, help="confident-error threshold")
+    j.add_argument("--n-bootstrap", type=int, default=2000)
+    j.add_argument("--seed", type=int, default=0)
+    common(j)
+    j.set_defaults(func=_cmd_judge)
+
+    c = sub.add_parser("contamination", help="n-gram contamination between train and test text")
+    c.add_argument("--train", required=True, help="train texts (JSON array or one-per-line)")
+    c.add_argument("--test", required=True, help="test texts (JSON array or one-per-line)")
+    c.add_argument("--n", type=int, default=13, help="n-gram size")
+    c.add_argument("--tokenizer", choices=["word", "char"], default="word")
+    common(c)
+    c.set_defaults(func=_cmd_contamination)
+
+    pr = sub.add_parser("probe", help="group-identity leakage probe on text")
+    pr.add_argument("--texts", required=True, help="texts (JSON array or one-per-line)")
+    pr.add_argument("--groups", required=True, help="group label per text")
+    pr.add_argument("--clusters", default=None, help="optional cluster id per text")
+    pr.add_argument("--n", type=int, default=3, help="n-gram size for features")
+    pr.add_argument("--tokenizer", choices=["word", "char"], default="word")
+    pr.add_argument("--n-bootstrap", type=int, default=2000)
+    pr.add_argument("--n-permutations", type=int, default=1000)
+    pr.add_argument("--seed", type=int, default=0)
+    common(pr)
+    pr.set_defaults(func=_cmd_probe)
+
+    h = sub.add_parser("hack", help="detect reward hacking vs verifiable success")
+    h.add_argument("records", help="JSON: list of {reward, success, step?}")
+    h.add_argument("--n-permutations", type=int, default=1000)
+    h.add_argument("--seed", type=int, default=0)
+    common(h)
+    h.set_defaults(func=_cmd_hack)
+
+    r = sub.add_parser("report", help="render an existing findings JSON")
+    r.add_argument("findings", help="findings JSON file")
+    common(r)
+    r.set_defaults(func=_cmd_report)
+
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

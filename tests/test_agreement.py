@@ -1,0 +1,58 @@
+import pytest
+
+from veriscope.judge import agreement, cohen_kappa, fleiss_kappa
+
+
+def _example():
+    # confusion matrix [[20, 5], [10, 15]] -> kappa = 0.4
+    gold = ["A"] * 25 + ["B"] * 25
+    judge = ["A"] * 20 + ["B"] * 5 + ["A"] * 10 + ["B"] * 15
+    return gold, judge
+
+
+def test_cohen_kappa_known_value():
+    gold, judge = _example()
+    assert cohen_kappa(gold, judge) == pytest.approx(0.4)
+
+
+def test_cohen_kappa_perfect():
+    gold = ["a", "b", "a", "b"]
+    assert cohen_kappa(gold, gold) == pytest.approx(1.0)
+
+
+def test_binary_weighted_equals_unweighted():
+    gold, judge = _example()
+    assert cohen_kappa(gold, judge, weights="linear") == pytest.approx(0.4)
+    assert cohen_kappa(gold, judge, weights="quadratic") == pytest.approx(0.4)
+
+
+def test_quadratic_weighted_kappa_known():
+    gold = [1, 2, 3, 4, 5]
+    judge = [1, 2, 3, 4, 4]
+    # One off-by-one at the extreme label; quadratic weight 15/16 on that cell.
+    kw = cohen_kappa(gold, judge, weights="quadratic")
+    assert kw == pytest.approx(0.9411765, abs=1e-5)
+
+
+def test_agreement_excludes_abstentions():
+    gold = ["a", "b", "a", "b", "a"]
+    judge = ["a", "b", "a", None, "b"]
+    res = agreement(gold, judge, ci=False)
+    assert res["n_total"] == 5
+    assert res["n_abstained"] == 1
+    assert res["n_pairs"] == 4
+    # Non-abstained pairs: (a,a),(b,b),(a,a),(a,b) -> confusion [[2,1],[0,1]] -> kappa 0.5
+    assert res["kappa"] == pytest.approx(0.5)
+
+
+def test_agreement_ci():
+    gold, judge = _example()
+    res = agreement(gold, judge, n_bootstrap=100, seed=3)
+    assert "ci_lower" in res and "ci_upper" in res
+    assert res["ci_lower"] <= res["kappa"] <= res["ci_upper"]
+
+
+def test_fleiss_kappa_known():
+    # 3 subjects, 2 raters, binary: Pbar=2/3, Pe=0.5 -> kappa=1/3
+    ratings = [[1, 1], [1, 0], [0, 0]]
+    assert fleiss_kappa(ratings) == pytest.approx(1.0 / 3.0)

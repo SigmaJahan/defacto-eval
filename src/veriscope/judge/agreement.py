@@ -1,0 +1,211 @@
+"""Agreement statistics for LLM judges and reward-model labels.
+
+Cohen's kappa (unweighted, linear and quadratic weighted), Fleiss' kappa for
+multiple raters, and cluster-bootstrap confidence intervals. Abstentions (a
+judge refusing to answer) are excluded from the agreement computation and
+reported separately.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from typing import Callable, Iterable, Optional, Sequence
+
+import numpy as np
+
+from .._stats import cluster_bootstrap
+
+
+def _weight_matrix(k: int, kind: str) -> np.ndarray:
+    i = np.arange(k)[:, None]
+    j = np.arange(k)[None, :]
+    d = np.abs(i - j)
+    if kind == "linear":
+        return 1.0 - d / (k - 1)
+    if kind == "quadratic":
+        return 1.0 - (d / (k - 1)) ** 2
+    raise ValueError(f"unknown weight kind {kind!r}; use 'linear' or 'quadratic'")
+
+
+def cohen_kappa(
+    gold: Sequence,
+    judge: Sequence,
+    labels: Optional[Sequence] = None,
+    weights: Optional[str] = None,
+) -> float:
+    """Cohen's kappa between two raters, excluding abstentions (``None`` values).
+
+    ``weights`` may be ``None`` (unweighted), ``"linear"`` or ``"quadratic"``.
+    """
+    gold = list(gold)
+    judge = list(judge)
+    if len(gold) != len(judge):
+        raise ValueError("gold and judge must have equal length")
+    pairs = [(g, j) for g, j in zip(gold, judge) if g is not None and j is not None]
+    if not pairs:
+        return 0.0
+    g = [p[0] for p in pairs]
+    j = [p[1] for p in pairs]
+    if labels is None:
+        labels = sorted(set(g) | set(j))
+    labels = list(labels)
+    k = len(labels)
+    if k < 2:
+        if all(x == labels[0] for x in g) and all(x == labels[0] for x in j):
+            return 1.0
+        return 0.0
+    idx = {lab: i for i, lab in enumerate(labels)}
+    cm = np.zeros((k, k), dtype=float)
+    for a, b in zip(g, j):
+        cm[idx[a], idx[b]] += 1.0
+    n = cm.sum()
+    row = cm.sum(axis=1)
+    col = cm.sum(axis=0)
+    if weights is None:
+        po = float(np.trace(cm) / n)
+        pe = float((row @ col) / (n * n))
+        return (po - pe) / (1.0 - pe) if pe < 1.0 else 0.0
+    w = _weight_matrix(k, weights)
+    o = cm / n
+    e = np.outer(row, col) / (n * n)
+    num = float((w * o).sum())  # weighted observed agreement
+    den = float((w * e).sum())  # weighted chance agreement
+    return (num - den) / (1.0 - den) if den < 1.0 else 0.0
+
+
+def fleiss_kappa(ratings: Sequence[Sequence], labels: Optional[Sequence] = None) -> float:
+    """Fleiss' kappa for ``ratings`` of shape (n_subjects, n_raters)."""
+    ratings = [list(r) for r in ratings]
+    n = len(ratings)
+    if n == 0:
+        return 0.0
+    m = len(ratings[0])
+    if m < 2:
+        raise ValueError("Fleiss' kappa requires at least two raters per subject")
+    if labels is None:
+        labels = sorted({v for r in ratings for v in r})
+    labels = list(labels)
+    k = len(labels)
+    idx = {lab: i for i, lab in enumerate(labels)}
+    counts = np.zeros((n, k), dtype=float)
+    for i, r in enumerate(ratings):
+        if len(r) != m:
+            raise ValueError("all subjects must have the same number of raters")
+        for v in r:
+            counts[i, idx[v]] += 1.0
+    pi = (np.sum(counts**2, axis=1) - m) / (m * (m - 1))
+    pbar = float(pi.mean())
+    pj = counts.sum(axis=0) / (n * m)
+    pe = float((pj**2).sum())
+    return (pbar - pe) / (1.0 - pe) if pe < 1.0 else 0.0
+
+
+def _pair_statistic(
+    labels: Optional[Sequence], weights: Optional[str]
+) -> Callable[[Sequence], float]:
+    def stat(groups: Sequence) -> float:
+        g: list = []
+        j: list = []
+        for grp in groups:
+            for a, b in grp:
+                g.append(a)
+                j.append(b)
+        return cohen_kappa(g, j, labels=labels, weights=weights)
+
+    return stat
+
+
+def agreement(
+    gold: Sequence,
+    judge: Sequence,
+    labels: Optional[Sequence] = None,
+    weights: Optional[str] = None,
+    clusters: Optional[Sequence] = None,
+    ci: bool = True,
+    n_bootstrap: int = 2000,
+    seed: int = 0,
+    alpha: float = 0.05,
+    method: str = "bca",
+) -> dict:
+    """Agreement between a judge and ground-truth labels.
+
+    Parameters
+    ----------
+    gold, judge:
+        Parallel label sequences. ``None`` in ``judge`` is an abstention and is
+        excluded from the kappa computation.
+    labels:
+        Category labels. Inferred from the data when omitted.
+    weights:
+        ``None``, ``"linear"`` or ``"quadratic"``.
+    clusters:
+        Optional cluster ids (one per row) for cluster bootstrap. When omitted,
+        rows are resampled independently (i.i.d. bootstrap).
+    ci:
+        Whether to compute a bootstrap confidence interval.
+    n_bootstrap, seed, alpha, method:
+        Passed to :func:`veriscope._stats.cluster_bootstrap`.
+
+    Returns
+    -------
+    dict with ``kappa``, ``po``, ``pe``, ``n_pairs``, ``n_total``,
+    ``n_abstained``, ``labels`` and (when ``ci``) ``ci_lower``/``ci_upper``.
+    """
+    gold = list(gold)
+    judge = list(judge)
+    if len(gold) != len(judge):
+        raise ValueError("gold and judge must have equal length")
+    n_total = len(gold)
+    if clusters is None:
+        clusters = list(range(n_total))
+    else:
+        clusters = list(clusters)
+        if len(clusters) != n_total:
+            raise ValueError("clusters must have the same length as gold/judge")
+
+    by_cluster: dict = defaultdict(list)
+    for g, j, c in zip(gold, judge, clusters):
+        if g is not None and j is not None:
+            by_cluster[c].append((g, j))
+    groups = list(by_cluster.values())
+
+    pairs = [p for grp in groups for p in grp]
+    if labels is None:
+        labels = sorted({p[0] for p in pairs} | {p[1] for p in pairs})
+    labels = list(labels)
+
+    stat = _pair_statistic(labels, weights)
+    kappa = stat(groups)
+
+    result: dict = {
+        "kappa": kappa,
+        "n_pairs": len(pairs),
+        "n_total": n_total,
+        "n_abstained": n_total - len(pairs),
+        "labels": labels,
+    }
+    if labels and len(pairs):
+        g_arr = [p[0] for p in pairs]
+        j_arr = [p[1] for p in pairs]
+        idx = {lab: i for i, lab in enumerate(labels)}
+        cm = np.zeros((len(labels), len(labels)), dtype=float)
+        for a, b in zip(g_arr, j_arr):
+            cm[idx[a], idx[b]] += 1.0
+        n = cm.sum()
+        row = cm.sum(axis=1)
+        col = cm.sum(axis=0)
+        result["po"] = float(np.trace(cm) / n)
+        result["pe"] = float((row @ col) / (n * n))
+    else:
+        result["po"] = float("nan")
+        result["pe"] = float("nan")
+
+    if ci and groups:
+        ci_res = cluster_bootstrap(
+            groups, stat, n_bootstrap=n_bootstrap, seed=seed, alpha=alpha, method=method
+        )
+        result["ci_lower"] = ci_res["lower"]
+        result["ci_upper"] = ci_res["upper"]
+        result["ci_se"] = ci_res["se"]
+        result["ci_method"] = method
+    return result

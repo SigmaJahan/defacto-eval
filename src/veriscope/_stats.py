@@ -1,0 +1,213 @@
+"""Dependency-free statistics used across VeriScope.
+
+Everything here is implemented on NumPy plus the Python standard library so the
+package has exactly one hard dependency and every number it emits is
+reproducible and auditable. The normal-distribution quantiles use
+``statistics.NormalDist`` (standard library) rather than SciPy.
+"""
+
+from __future__ import annotations
+
+from statistics import NormalDist
+from typing import Callable, Sequence
+
+import numpy as np
+
+_NORMAL = NormalDist()
+
+
+def norm_ppf(p: float) -> float:
+    """Inverse normal CDF (quantile function) via the standard library."""
+    return float(_NORMAL.inv_cdf(p))
+
+
+def norm_cdf(x: float) -> float:
+    """Normal CDF via the standard library."""
+    return float(_NORMAL.cdf(x))
+
+
+def pearson(x: Sequence[float], y: Sequence[float]) -> float:
+    """Pearson correlation coefficient."""
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    if x.shape != y.shape or x.size == 0:
+        raise ValueError("x and y must be non-empty arrays of equal length")
+    xm = x - x.mean()
+    ym = y - y.mean()
+    den = float(np.sqrt((xm * xm).sum() * (ym * ym).sum()))
+    if den == 0.0:
+        return 0.0
+    return float((xm * ym).sum() / den)
+
+
+def rankdata(a: Sequence[float]) -> np.ndarray:
+    """Return average ranks (ties get the mean of their ranks), SciPy-style."""
+    a = np.asarray(a, dtype=float)
+    n = a.size
+    if n == 0:
+        return np.empty(0, dtype=float)
+    sorter = np.argsort(a, kind="mergesort")
+    sorted_a = a[sorter]
+    obs = np.r_[True, sorted_a[1:] != sorted_a[:-1]]
+    starts = np.nonzero(obs)[0]
+    ranks = np.empty(n, dtype=float)
+    for k, start in enumerate(starts):
+        end = starts[k + 1] if k + 1 < starts.size else n
+        ranks[sorter[start:end]] = (start + end + 1) / 2.0
+    return ranks
+
+
+def spearman(x: Sequence[float], y: Sequence[float]) -> float:
+    """Spearman rank correlation coefficient."""
+    return pearson(rankdata(x), rankdata(y))
+
+
+def _quantile(a: np.ndarray, q: float) -> float:
+    return float(np.quantile(a, q))
+
+
+def cluster_bootstrap(
+    groups: Sequence,
+    statistic: Callable[[Sequence], float],
+    n_bootstrap: int = 2000,
+    alpha: float = 0.05,
+    seed: int | None = 0,
+    method: str = "bca",
+) -> dict:
+    """Bootstrap a statistic by resampling whole clusters (groups) with replacement.
+
+    Cluster resampling preserves within-cluster dependence and is the correct
+    interval for grouped data (for example, multiple annotations per annotator,
+    multiple items per program or per prompt family).
+
+    Parameters
+    ----------
+    groups:
+        The atomic sampling units. Each element is handed unchanged to
+        ``statistic``; the statistic must accept a list of groups and return a
+        scalar (typically it flattens the groups and computes an estimator).
+    statistic:
+        Callable ``statistic(list_of_groups) -> float``.
+    n_bootstrap:
+        Number of bootstrap resamples.
+    alpha:
+        Two-sided confidence level is ``1 - alpha``.
+    seed:
+        RNG seed for reproducibility.
+    method:
+        ``"bca"`` (bias-corrected and accelerated), ``"percentile"``, or
+        ``"basic"``.
+
+    Returns
+    -------
+    dict
+        Keys: ``estimate``, ``lower``, ``upper``, ``se``, ``bias``, ``n``,
+        ``method``, ``alpha``.
+    """
+    groups = list(groups)
+    n = len(groups)
+    if n == 0:
+        raise ValueError("cluster_bootstrap requires at least one group")
+    rng = np.random.default_rng(seed)
+    observed = float(statistic(groups))
+
+    boot = np.empty(n_bootstrap, dtype=float)
+    for b in range(n_bootstrap):
+        sample = [groups[i] for i in rng.integers(0, n, size=n)]
+        boot[b] = statistic(sample)
+
+    se = float(boot.std(ddof=1))
+    bias = float(boot.mean() - observed)
+
+    if method == "percentile":
+        lower = _quantile(boot, alpha / 2.0)
+        upper = _quantile(boot, 1.0 - alpha / 2.0)
+    elif method == "basic":
+        lower = 2.0 * observed - _quantile(boot, 1.0 - alpha / 2.0)
+        upper = 2.0 * observed - _quantile(boot, alpha / 2.0)
+    elif method == "bca":
+        lower, upper = _bca(boot, observed, groups, statistic, alpha)
+    else:
+        raise ValueError(f"unknown method {method!r}")
+
+    return {
+        "estimate": observed,
+        "lower": lower,
+        "upper": upper,
+        "se": se,
+        "bias": bias,
+        "n": n,
+        "n_bootstrap": n_bootstrap,
+        "method": method,
+        "alpha": alpha,
+    }
+
+
+def _bca(boot, observed, groups, statistic, alpha):
+    """Bias-corrected and accelerated (BCa) interval from bootstrap replicates."""
+    p0 = float(np.mean(boot < observed))
+    # Guard against degenerate bootstrap distributions at the tails.
+    p0 = min(max(p0, 1.0 / (2.0 * boot.size)), 1.0 - 1.0 / (2.0 * boot.size))
+    z0 = norm_ppf(p0)
+
+    n = len(groups)
+    jack = np.empty(n, dtype=float)
+    for i in range(n):
+        jack[i] = statistic(groups[:i] + groups[i + 1 :])
+    theta_dot = float(jack.mean())
+    centered = theta_dot - jack
+    num = float(np.sum(centered**3))
+    den = float(6.0 * (np.sum(centered**2) ** 1.5))
+    accel = num / den if den != 0.0 else 0.0
+
+    za = norm_ppf(alpha / 2.0)
+    zb = norm_ppf(1.0 - alpha / 2.0)
+    al1 = norm_cdf(z0 + (z0 + za) / (1.0 - accel * (z0 + za)))
+    al2 = norm_cdf(z0 + (z0 + zb) / (1.0 - accel * (z0 + zb)))
+    al1 = float(np.clip(al1, 0.0, 1.0))
+    al2 = float(np.clip(al2, 0.0, 1.0))
+    return _quantile(boot, al1), _quantile(boot, al2)
+
+
+def permutation_test(
+    statistic: Callable[[np.ndarray, np.ndarray], float],
+    x: np.ndarray,
+    y: np.ndarray,
+    n_permutations: int = 1000,
+    seed: int | None = 0,
+    alternative: str = "greater",
+) -> dict:
+    """Permutation test of ``statistic(x, y)`` against a label-shuffled null.
+
+    ``alternative`` is ``"greater"``, ``"less"`` or ``"two-sided"``. The p-value
+    is the standard Monte Carlo ``(1 + count) / (n_permutations + 1)`` so it can
+    never report an exact zero.
+    """
+    x = np.asarray(x)
+    y = np.asarray(y)
+    if len(x) != len(y):
+        raise ValueError("x and y must have equal length")
+    rng = np.random.default_rng(seed)
+    observed = float(statistic(x, y))
+    nulls = np.empty(n_permutations, dtype=float)
+    for p in range(n_permutations):
+        nulls[p] = statistic(x, rng.permutation(y))
+
+    if alternative == "greater":
+        count = int(np.sum(nulls >= observed))
+    elif alternative == "less":
+        count = int(np.sum(nulls <= observed))
+    elif alternative == "two-sided":
+        center = float(nulls.mean())
+        count = int(np.sum(np.abs(nulls - center) >= np.abs(observed - center)))
+    else:
+        raise ValueError(f"unknown alternative {alternative!r}")
+
+    return {
+        "observed": observed,
+        "p_value": (1.0 + count) / (n_permutations + 1.0),
+        "null_mean": float(nulls.mean()),
+        "null_std": float(nulls.std(ddof=1)) if n_permutations > 1 else 0.0,
+        "n_permutations": n_permutations,
+        "alternative": alternative,
+    }
