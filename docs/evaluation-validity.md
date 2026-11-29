@@ -1,7 +1,6 @@
 # Evaluation validity as tooling
 
-This note records the research idea behind DeFacto and the path to a workshop
-submission. It is a working document, not a paper.
+This note records the research idea behind DeFacto.
 
 ## The problem
 
@@ -44,25 +43,6 @@ The audit report maps each finding to NIST AI RMF, OSFI E-23, and the EU AI Act.
 ## What is new and what is not
 
 No single statistic here is new. Kappa, calibration error, PSI, and KS are
-standard. The contribution is the assembly: one small tool, with one dependency,
-that asks whether an evaluation is true and maps the answer to the frameworks a
+standard. The contribution is the assembly. DeFacto is one small tool, with one
+dependency, that asks whether an evaluation is true and maps the answer to the frameworks a
 validation team must answer to.
-
-## Workshop submission outline
-
-A fit is an evaluation or reliability workshop at NeurIPS, ICLR, or ACL.
-
-- Title: a framing like "Detecting silent failures in LLM evaluation with
-  leakage probes and judge audits".
-- Problem statement: benchmark leakage, judge miscalibration, and reward
-  hacking are evaluation failures, not model failures, and they need tooling.
-- Method: the four checks, with the held-out ridge probe as the main technical
-  contribution.
-- Evidence: the contamination-recovery results in this repository, plus any
-  real benchmark runs added later.
-- Limitation: verbatim leakage only, no paraphrase detection, single author.
-
-## Status
-
-The tooling exists and is tested. What a submission still needs is one run on a
-real public benchmark with results, which is the next work item.

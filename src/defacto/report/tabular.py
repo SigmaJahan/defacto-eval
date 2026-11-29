@@ -32,7 +32,7 @@ def to_dataframe(report: dict):
         import pandas as pd
     except ImportError as exc:  # pragma: no cover - environment dependent
         raise ImportError(
-            'pandas is required for DataFrame export; install with `pip install "defacto[pandas]"`'
+            'pandas is required for DataFrame export; install with `pip install "defacto-eval[pandas]"`'
         ) from exc
     return pd.DataFrame(findings_table(report))
 

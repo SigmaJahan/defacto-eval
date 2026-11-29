@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use DeFacto in your work, please cite it using this metadata."
 title: "DeFacto"
-abstract: "Evaluation-integrity and verifier-audit toolkit for LLM systems: leakage detection, LLM-judge and reward-model reliability, reward-hacking detection, distribution-drift monitoring, and governance-mapped audit reports."
+abstract: "DeFacto checks whether an LLM evaluation result is true. It detects benchmark leakage, measures LLM-judge and reward-model reliability, flags reward hacking and score drift, and writes audit reports mapped to NIST AI RMF, OSFI E-23 and the EU AI Act."
 authors:
   - family-names: "Jahan"
     given-names: "Sigma"
@@ -10,7 +10,7 @@ authors:
 version: "0.2.0"
 date-released: "2026-11-29"
 license: Apache-2.0
-repository-code: "https://github.com/SigmaJahan/defacto"
+repository-code: "https://github.com/SigmaJahan/defacto-eval"
 keywords:
   - "llm evaluation"
   - "data leakage"

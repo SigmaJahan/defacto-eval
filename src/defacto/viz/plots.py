@@ -1,7 +1,7 @@
 """Publication-style plots for VeriScope results.
 
 All functions import matplotlib lazily, so the NumPy-only core never requires
-it. Install the optional dependency with ``pip install "defacto[viz]"``.
+it. Install the optional dependency with ``pip install "defacto-eval[viz]"``.
 
 Every function draws on an existing axis when one is passed and otherwise
 creates a new figure, then returns the figure.
@@ -27,7 +27,7 @@ def _pyplot():
         import matplotlib.pyplot as plt
     except ImportError as exc:  # pragma: no cover - environment dependent
         raise ImportError(
-            'matplotlib is required for plotting; install with `pip install "defacto[viz]"`'
+            'matplotlib is required for plotting; install with `pip install "defacto-eval[viz]"`'
         ) from exc
     return plt
 

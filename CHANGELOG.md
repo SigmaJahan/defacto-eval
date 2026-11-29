@@ -3,6 +3,17 @@
 Notable changes to DeFacto, newest first. Versioning follows Semantic
 Versioning.
 
+## Unreleased
+
+### Changed
+
+- The package publishes as `defacto-eval`, since `defacto` is taken on PyPI.
+  The import name and the `defacto` command stay the same.
+- The repository moved to `SigmaJahan/defacto-eval`. The old URL redirects.
+- Documentation fixes. The quickstart now describes the held-out ridge probe,
+  the README states the paraphrase limitation, and the roadmap drops MinHash
+  and the held-out probe, which shipped in 0.2.0.
+
 ## 0.2.0 - 2026-11-29
 
 ### Added

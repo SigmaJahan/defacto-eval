@@ -1,7 +1,7 @@
 # Case study: contamination recovery
 
 This page shows DeFacto detecting a known, injected amount of benchmark
-contamination. The experiment is controlled and reproducible, not a claim about
+contamination. The experiment is controlled and reproducible. It makes no claim about
 any production system.
 
 ## Method
@@ -54,18 +54,17 @@ labels and refits, puts the result at p = 0.005.
 
 This shows that both leakage metrics move in the right direction and scale with
 the amount of injected contamination. It is a sanity check on the tool's
-correctness, nothing more.
+correctness.
 
 It does not show real-world detection rates, because the corpus is synthetic and
 the contamination is verbatim near-copy. Semantic leakage, where a test example
 is a paraphrase rather than a copy, is not captured by n-gram containment and
-would need an embedding model. That limitation is stated in the README, not
-hidden.
+would need an embedding model. The README states this limitation.
 
 ## Reproduce
 
 ```bash
-pip install "defacto[all]"
+pip install "defacto-eval[all]"
 python examples/contamination_recovery.py
 ```
 

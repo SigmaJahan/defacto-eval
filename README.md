@@ -1,10 +1,10 @@
 # DeFacto
 
-[![CI](https://github.com/SigmaJahan/defacto/actions/workflows/ci.yml/badge.svg)](https://github.com/SigmaJahan/defacto/actions/workflows/ci.yml)
-[![PyPI version](https://img.shields.io/pypi/v/defacto.svg)](https://pypi.org/project/defacto/)
-[![Python versions](https://img.shields.io/pypi/pyversions/defacto.svg)](https://pypi.org/project/defacto/)
+[![CI](https://github.com/SigmaJahan/defacto-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/SigmaJahan/defacto-eval/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/defacto-eval.svg)](https://pypi.org/project/defacto-eval/)
+[![Python versions](https://img.shields.io/pypi/pyversions/defacto-eval.svg)](https://pypi.org/project/defacto-eval/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Coverage](https://codecov.io/gh/SigmaJahan/defacto/branch/main/graph/badge.svg)](https://codecov.io/gh/SigmaJahan/defacto)
+[![Coverage](https://codecov.io/gh/SigmaJahan/defacto-eval/branch/main/graph/badge.svg)](https://codecov.io/gh/SigmaJahan/defacto-eval)
 
 DeFacto checks whether an LLM evaluation result is true. It finds benchmark
 leakage, measures how reliable an LLM judge or reward model is, flags reward
@@ -15,19 +15,21 @@ governance frameworks.
 
 A benchmark can look good because its test set leaked into training. A judge
 can agree with itself and not with people. A reward model can be gamed into
-praising answers that fail the task. These are silent failures: fluent,
-well-scored results that are still wrong. DeFacto makes them measurable.
+praising answers that fail the task. These are silent failures. The results
+are fluent and well scored, and they are still wrong. DeFacto makes them
+measurable.
 
 ## Install
 
 ```bash
-pip install defacto             # core, NumPy only
-pip install "defacto[viz]"      # add plots
-pip install "defacto[pandas]"   # add DataFrame export
-pip install "defacto[all,dev]"  # everything for development
+pip install defacto-eval             # core, NumPy only
+pip install "defacto-eval[viz]"      # add plots
+pip install "defacto-eval[pandas]"   # add DataFrame export
+pip install "defacto-eval[all,dev]"  # everything for development
 ```
 
-Python 3.10 or newer.
+Python 3.10 or newer. The package installs as `defacto-eval` and imports as
+`defacto`.
 
 ## Quickstart
 
@@ -76,6 +78,9 @@ A controlled experiment in `docs/case-study.md` injects a known amount of
 contamination into a test set and shows the metrics track it. The held-out
 identity probe reports 0.933 balanced accuracy against 0.500 chance on held-out
 documents.
+
+Leakage detection covers verbatim and near-verbatim overlap. A paraphrased test
+item needs an embedding model to catch, and DeFacto does not include one.
 
 ## Plots
 
@@ -131,14 +136,12 @@ repository.
 
 - `docs/case-study.md`: the contamination-recovery experiment
 - `docs/comparison.md`: how DeFacto compares to Evidently, Deepchecks, Cleanlab, and lm-eval-harness
-- `docs/evaluation-validity.md`: the research idea and a workshop submission outline
+- `docs/evaluation-validity.md`: the research idea behind the checks
 
 ## Roadmap
 
 - A verifier fine-tuning recipe (SFT then DPO on a small open model) that
   DeFacto audits in one loop.
-- MinHash for near-duplicate detection on very large corpora.
-- A held-out variant of the identity probe.
 - More governance frameworks: ISO/IEC 42001, Singapore FEAT, Canada's AIDA.
 
 ## Contributing

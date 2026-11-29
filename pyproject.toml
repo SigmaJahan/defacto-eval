@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "defacto"
+name = "defacto-eval"
 version = "0.2.0"
-description = "Evaluation-integrity and verifier-audit toolkit for LLM systems: leakage and contamination detection, LLM-judge and reward-model reliability, reward-hacking detection, distribution-drift monitoring, and governance-mapped audit reports."
+description = "Checks whether an LLM evaluation result is true. Detects benchmark leakage, measures LLM-judge and reward-model reliability, flags reward hacking and score drift, and writes governance-mapped audit reports."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -45,9 +45,9 @@ dev = ["pytest>=7", "pytest-cov>=4", "ruff>=0.4", "mypy>=1.8", "build>=1.0"]
 all = ["matplotlib>=3.7", "pandas>=2.0"]
 
 [project.urls]
-Homepage = "https://github.com/SigmaJahan/defacto"
-Documentation = "https://github.com/SigmaJahan/defacto#readme"
-Issues = "https://github.com/SigmaJahan/defacto/issues"
+Homepage = "https://github.com/SigmaJahan/defacto-eval"
+Documentation = "https://github.com/SigmaJahan/defacto-eval#readme"
+Issues = "https://github.com/SigmaJahan/defacto-eval/issues"
 
 [project.scripts]
 defacto = "defacto.cli:main"
