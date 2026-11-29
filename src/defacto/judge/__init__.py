@@ -6,12 +6,13 @@ calibration, risk-coverage and abstention into one auditable result.
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
 from .agreement import agreement, cohen_kappa, fleiss_kappa
 from .calibration import ece, reliability_curve
+from .metrics import classification_report, confusion_matrix
 from .risk_coverage import abstention_summary, confident_errors, risk_coverage
 
 __all__ = [
@@ -24,6 +25,8 @@ __all__ = [
     "risk_coverage",
     "confident_errors",
     "abstention_summary",
+    "classification_report",
+    "confusion_matrix",
 ]
 
 
@@ -31,17 +34,17 @@ def _subgroup_bias(gold, judge, groups) -> dict:
     """Per-group accuracy and kappa, plus the maximum between-group gap."""
     from collections import defaultdict
 
-    by = defaultdict(lambda: {"g": [], "j": []})
-    for g, j, grp in zip(gold, judge, groups):
+    by: dict = defaultdict(lambda: {"g": [], "j": []})
+    for g, j, grp in zip(gold, judge, groups, strict=False):
         by[grp]["g"].append(g)
         by[grp]["j"].append(j)
     rows = {}
     for grp, d in sorted(by.items(), key=lambda kv: str(kv[0])):
         g = d["g"]
         j = d["j"]
-        acc = sum(1 for a, b in zip(g, j) if a is not None and b is not None and a == b) / max(
-            sum(1 for a, b in zip(g, j) if a is not None and b is not None), 1
-        )
+        acc = sum(
+            1 for a, b in zip(g, j, strict=False) if a is not None and b is not None and a == b
+        ) / max(sum(1 for a, b in zip(g, j, strict=False) if a is not None and b is not None), 1)
         rows[str(grp)] = {
             "n": len(g),
             "accuracy": acc,
@@ -55,10 +58,10 @@ def _subgroup_bias(gold, judge, groups) -> dict:
 def analyze_judge(
     gold: Sequence,
     judge: Sequence,
-    confidence: Optional[Sequence[float]] = None,
-    groups: Optional[Sequence] = None,
-    clusters: Optional[Sequence] = None,
-    labels: Optional[Sequence] = None,
+    confidence: Sequence[float] | None = None,
+    groups: Sequence | None = None,
+    clusters: Sequence | None = None,
+    labels: Sequence | None = None,
     ci: bool = True,
     n_bootstrap: int = 2000,
     seed: int = 0,
@@ -125,6 +128,7 @@ def analyze_judge(
             seed=seed,
         ),
         "abstention": abstention_summary(gold, judge),
+        "classification": classification_report(gold, judge, labels=labels),
     }
 
     # Confidence-based metrics are computed over answered items only.
@@ -132,7 +136,7 @@ def analyze_judge(
         conf_arr = np.asarray(confidence, dtype=float)
         answered_mask = np.array([j is not None for j in judge], dtype=bool)
         conf_ans = conf_arr[answered_mask]
-        correct_ans = np.array([g == j for g, j in zip(gold, judge)])[answered_mask]
+        correct_ans = np.array([g == j for g, j in zip(gold, judge, strict=False)])[answered_mask]
         result["calibration"] = ece(conf_ans, correct_ans)
         result["calibration"]["reliability_curve"] = reliability_curve(conf_ans, correct_ans)
         result["risk_coverage"] = risk_coverage(conf_ans, correct_ans)

@@ -9,7 +9,7 @@ reported separately.
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Callable, Iterable, Optional, Sequence
+from collections.abc import Callable, Sequence
 
 import numpy as np
 
@@ -30,8 +30,8 @@ def _weight_matrix(k: int, kind: str) -> np.ndarray:
 def cohen_kappa(
     gold: Sequence,
     judge: Sequence,
-    labels: Optional[Sequence] = None,
-    weights: Optional[str] = None,
+    labels: Sequence | None = None,
+    weights: str | None = None,
 ) -> float:
     """Cohen's kappa between two raters, excluding abstentions (``None`` values).
 
@@ -41,7 +41,7 @@ def cohen_kappa(
     judge = list(judge)
     if len(gold) != len(judge):
         raise ValueError("gold and judge must have equal length")
-    pairs = [(g, j) for g, j in zip(gold, judge) if g is not None and j is not None]
+    pairs = [(g, j) for g, j in zip(gold, judge, strict=False) if g is not None and j is not None]
     if not pairs:
         return 0.0
     g = [p[0] for p in pairs]
@@ -56,7 +56,7 @@ def cohen_kappa(
         return 0.0
     idx = {lab: i for i, lab in enumerate(labels)}
     cm = np.zeros((k, k), dtype=float)
-    for a, b in zip(g, j):
+    for a, b in zip(g, j, strict=False):
         cm[idx[a], idx[b]] += 1.0
     n = cm.sum()
     row = cm.sum(axis=1)
@@ -73,7 +73,7 @@ def cohen_kappa(
     return (num - den) / (1.0 - den) if den < 1.0 else 0.0
 
 
-def fleiss_kappa(ratings: Sequence[Sequence], labels: Optional[Sequence] = None) -> float:
+def fleiss_kappa(ratings: Sequence[Sequence], labels: Sequence | None = None) -> float:
     """Fleiss' kappa for ``ratings`` of shape (n_subjects, n_raters)."""
     ratings = [list(r) for r in ratings]
     n = len(ratings)
@@ -100,9 +100,7 @@ def fleiss_kappa(ratings: Sequence[Sequence], labels: Optional[Sequence] = None)
     return (pbar - pe) / (1.0 - pe) if pe < 1.0 else 0.0
 
 
-def _pair_statistic(
-    labels: Optional[Sequence], weights: Optional[str]
-) -> Callable[[Sequence], float]:
+def _pair_statistic(labels: Sequence | None, weights: str | None) -> Callable[[Sequence], float]:
     def stat(groups: Sequence) -> float:
         g: list = []
         j: list = []
@@ -118,9 +116,9 @@ def _pair_statistic(
 def agreement(
     gold: Sequence,
     judge: Sequence,
-    labels: Optional[Sequence] = None,
-    weights: Optional[str] = None,
-    clusters: Optional[Sequence] = None,
+    labels: Sequence | None = None,
+    weights: str | None = None,
+    clusters: Sequence | None = None,
     ci: bool = True,
     n_bootstrap: int = 2000,
     seed: int = 0,
@@ -164,7 +162,7 @@ def agreement(
             raise ValueError("clusters must have the same length as gold/judge")
 
     by_cluster: dict = defaultdict(list)
-    for g, j, c in zip(gold, judge, clusters):
+    for g, j, c in zip(gold, judge, clusters, strict=False):
         if g is not None and j is not None:
             by_cluster[c].append((g, j))
     groups = list(by_cluster.values())
@@ -189,7 +187,7 @@ def agreement(
         j_arr = [p[1] for p in pairs]
         idx = {lab: i for i, lab in enumerate(labels)}
         cm = np.zeros((len(labels), len(labels)), dtype=float)
-        for a, b in zip(g_arr, j_arr):
+        for a, b in zip(g_arr, j_arr, strict=False):
             cm[idx[a], idx[b]] += 1.0
         n = cm.sum()
         row = cm.sum(axis=1)

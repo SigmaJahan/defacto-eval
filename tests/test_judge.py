@@ -59,9 +59,7 @@ def test_analyze_judge_end_to_end():
     judge = ["a"] * 28 + ["b"] * 2 + ["a"] * 6 + ["b"] * 24
     confidence = [0.9] * 60
     groups = ["g1"] * 30 + ["g2"] * 30
-    res = analyze_judge(
-        gold, judge, confidence=confidence, groups=groups, n_bootstrap=100, seed=0
-    )
+    res = analyze_judge(gold, judge, confidence=confidence, groups=groups, n_bootstrap=100, seed=0)
     assert "agreement" in res and "calibration" in res
     assert "subgroup_bias" in res and "confident_errors" in res
     assert res["agreement"]["kappa"] > 0.5

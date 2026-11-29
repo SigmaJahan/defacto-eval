@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "defacto"
-version = "0.1.0"
-description = "Evaluation-integrity and verifier-audit toolkit for LLM systems: leakage and contamination detection, LLM-judge and reward-model reliability, reward-hacking detection, and governance-mapped audit reports."
+version = "0.2.0"
+description = "Evaluation-integrity and verifier-audit toolkit for LLM systems: leakage and contamination detection, LLM-judge and reward-model reliability, reward-hacking detection, distribution-drift monitoring, and governance-mapped audit reports."
 readme = "README.md"
-requires-python = ">=3.9"
-license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+license = "Apache-2.0"
 authors = [{ name = "Sigma Jahan", email = "sigma.jahan1@gmail.com" }]
 keywords = [
     "llm",
@@ -21,20 +21,28 @@ keywords = [
     "ai-safety",
     "ai-governance",
     "model-validation",
+    "drift",
+    "monitoring",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+viz = ["matplotlib>=3.7"]
+pandas = ["pandas>=2.0"]
+dev = ["pytest>=7", "pytest-cov>=4", "ruff>=0.4", "mypy>=1.8", "build>=1.0"]
+all = ["matplotlib>=3.7", "pandas>=2.0"]
 
 [project.urls]
 Homepage = "https://github.com/SigmaJahan/defacto"
@@ -47,6 +55,40 @@ defacto = "defacto.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+defacto = ["py.typed"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src/defacto"]
+strict = false
+warn_unused_ignores = true
+ignore_missing_imports = true
+check_untyped_defs = true
+
+[tool.coverage.run]
+source = ["defacto"]
+omit = ["src/defacto/viz/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

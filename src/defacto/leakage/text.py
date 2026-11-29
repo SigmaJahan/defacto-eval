@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Optional, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 import numpy as np
 
+_Tokenizer = str | Callable[[str], Iterable[str]]
 
-def _tokenize(text: str, n: int, tokenizer: str) -> set:
-    if tokenizer == "word":
+
+def _tokenize(text: str, n: int, tokenizer: _Tokenizer) -> set:
+    if callable(tokenizer):
+        toks = list(tokenizer(text))
+    elif tokenizer == "word":
         toks = text.split()
-    elif tokenizer == "char":
-        toks = list(text)
     else:
-        toks = list(tokenizer(text))  # type: ignore[call-arg]
+        toks = list(text)
     if len(toks) < n:
         return set()
     return {tuple(toks[i : i + n]) for i in range(len(toks) - n + 1)}
@@ -24,7 +26,7 @@ def ngram_containment(
     train_texts: Sequence[str],
     test_texts: Sequence[str],
     n: int = 13,
-    tokenizer: str = "word",
+    tokenizer: _Tokenizer = "word",
 ) -> dict:
     """Measure how much of each test item already appears in the train set.
 
@@ -109,7 +111,7 @@ def near_duplicates(
     texts: Sequence[str],
     n: int = 13,
     threshold: float = 0.8,
-    tokenizer: str = "word",
+    tokenizer: _Tokenizer = "word",
 ) -> list:
     """Find near-duplicate pairs (Jaccard of n-gram sets >= threshold).
 

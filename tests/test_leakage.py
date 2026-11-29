@@ -35,9 +35,7 @@ def test_near_duplicates():
 def test_identity_probe_signal():
     texts = ["alpha beta gamma delta"] * 20 + ["epsilon zeta eta theta"] * 20
     groups = [0] * 20 + [1] * 20
-    res = identity_probe(
-        texts=texts, groups=groups, n_bootstrap=100, n_permutations=100, seed=0
-    )
+    res = identity_probe(texts=texts, groups=groups, n_bootstrap=100, n_permutations=100, seed=0)
     assert res["chance"] == pytest.approx(0.5)
     assert res["balanced_accuracy"] > 0.9
     assert res["verdict"] in ("leakage_signal", "strong_leakage_signal")
@@ -46,8 +44,6 @@ def test_identity_probe_signal():
 def test_identity_probe_no_signal():
     texts = ["same exact text"] * 20
     groups = [0] * 10 + [1] * 10
-    res = identity_probe(
-        texts=texts, groups=groups, n_bootstrap=50, n_permutations=50, seed=0
-    )
+    res = identity_probe(texts=texts, groups=groups, n_bootstrap=50, n_permutations=50, seed=0)
     assert res["balanced_accuracy"] == pytest.approx(0.5)
     assert res["verdict"] == "no_group_identity_signal"

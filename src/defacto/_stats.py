@@ -8,10 +8,11 @@ reproducible and auditable. The normal-distribution quantiles use
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from statistics import NormalDist
-from typing import Callable, Sequence
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 _NORMAL = NormalDist()
 
@@ -26,28 +27,28 @@ def norm_cdf(x: float) -> float:
     return float(_NORMAL.cdf(x))
 
 
-def pearson(x: Sequence[float], y: Sequence[float]) -> float:
+def pearson(x: ArrayLike, y: ArrayLike) -> float:
     """Pearson correlation coefficient."""
-    x = np.asarray(x, dtype=float)
-    y = np.asarray(y, dtype=float)
-    if x.shape != y.shape or x.size == 0:
+    xa = np.asarray(x, dtype=float)
+    ya = np.asarray(y, dtype=float)
+    if xa.shape != ya.shape or xa.size == 0:
         raise ValueError("x and y must be non-empty arrays of equal length")
-    xm = x - x.mean()
-    ym = y - y.mean()
+    xm = xa - xa.mean()
+    ym = ya - ya.mean()
     den = float(np.sqrt((xm * xm).sum() * (ym * ym).sum()))
     if den == 0.0:
         return 0.0
     return float((xm * ym).sum() / den)
 
 
-def rankdata(a: Sequence[float]) -> np.ndarray:
+def rankdata(a: ArrayLike) -> np.ndarray:
     """Return average ranks (ties get the mean of their ranks), SciPy-style."""
-    a = np.asarray(a, dtype=float)
-    n = a.size
+    aa = np.asarray(a, dtype=float)
+    n = aa.size
     if n == 0:
         return np.empty(0, dtype=float)
-    sorter = np.argsort(a, kind="mergesort")
-    sorted_a = a[sorter]
+    sorter = np.argsort(aa, kind="mergesort")
+    sorted_a = aa[sorter]
     obs = np.r_[True, sorted_a[1:] != sorted_a[:-1]]
     starts = np.nonzero(obs)[0]
     ranks = np.empty(n, dtype=float)
@@ -57,7 +58,7 @@ def rankdata(a: Sequence[float]) -> np.ndarray:
     return ranks
 
 
-def spearman(x: Sequence[float], y: Sequence[float]) -> float:
+def spearman(x: ArrayLike, y: ArrayLike) -> float:
     """Spearman rank correlation coefficient."""
     return pearson(rankdata(x), rankdata(y))
 
@@ -170,9 +171,9 @@ def _bca(boot, observed, groups, statistic, alpha):
 
 
 def permutation_test(
-    statistic: Callable[[np.ndarray, np.ndarray], float],
-    x: np.ndarray,
-    y: np.ndarray,
+    statistic: Callable[[ArrayLike, ArrayLike], float],
+    x: ArrayLike,
+    y: ArrayLike,
     n_permutations: int = 1000,
     seed: int | None = 0,
     alternative: str = "greater",
@@ -183,15 +184,15 @@ def permutation_test(
     is the standard Monte Carlo ``(1 + count) / (n_permutations + 1)`` so it can
     never report an exact zero.
     """
-    x = np.asarray(x)
-    y = np.asarray(y)
-    if len(x) != len(y):
+    xa = np.asarray(x)
+    ya = np.asarray(y)
+    if len(xa) != len(ya):
         raise ValueError("x and y must have equal length")
     rng = np.random.default_rng(seed)
-    observed = float(statistic(x, y))
+    observed = float(statistic(xa, ya))
     nulls = np.empty(n_permutations, dtype=float)
     for p in range(n_permutations):
-        nulls[p] = statistic(x, rng.permutation(y))
+        nulls[p] = statistic(xa, rng.permutation(ya))
 
     if alternative == "greater":
         count = int(np.sum(nulls >= observed))

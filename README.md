@@ -1,213 +1,138 @@
 # DeFacto
 
-**Evaluation-integrity and verifier-audit toolkit for LLM systems.**
+[![CI](https://github.com/SigmaJahan/defacto/actions/workflows/ci.yml/badge.svg)](https://github.com/SigmaJahan/defacto/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/defacto.svg)](https://pypi.org/project/defacto/)
+[![Python versions](https://img.shields.io/pypi/pyversions/defacto.svg)](https://pypi.org/project/defacto/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Coverage](https://codecov.io/gh/SigmaJahan/defacto/branch/main/graph/badge.svg)](https://codecov.io/gh/SigmaJahan/defacto)
 
-DeFacto answers one question for anyone who builds, validates, or governs
-LLM systems: **_is this evaluation result actually true?_**
+DeFacto checks whether an LLM evaluation result is true. It finds benchmark
+leakage, measures how reliable an LLM judge or reward model is, flags reward
+hacking, tracks distribution drift, and writes an audit report mapped to AI
+governance frameworks.
 
-It detects benchmark contamination and data leakage, measures how trustworthy an
-LLM judge or reward model is, flags reward hacking, and renders an audit report
-mapped to the AI-governance frameworks you already have to answer to
-(NIST AI RMF, OSFI E-23, the EU AI Act).
+![Judge dashboard](docs/_static/dashboard.png)
 
-> **Why it exists.** A model can look great on a benchmark that leaked into its
-> training data. A judge can agree with itself but not with humans. A reward
-> model can be gamed into praising answers that fail the actual task. These are
-> *silent failures*: fluent, well-scored results that are nonetheless wrong.
-> DeFacto is a set of rigorous, dependency-light checks that make those
-> failures measurable — because you cannot govern a risk you cannot see.
-
----
-
-## The three questions DeFacto answers
-
-| Question | Module | What it computes |
-|---|---|---|
-| Did the test data leak into training? | `defacto.leakage` | n-gram containment, near-duplicates, and a **group-identity probe** (balanced accuracy vs `1/K` chance, with a permutation test and cluster-bootstrap CI) |
-| Is the LLM judge / reward model trustworthy? | `defacto.judge` | Cohen's & Fleiss' kappa (with cluster-bootstrap CI), weighted kappa, confidence calibration (ECE/MCE), risk-coverage, confident-error audit, abstention, subgroup bias |
-| Is the reward being gamed? | `defacto.hack` | reward-vs-verifiable-success correlation, reward gap, reward-over-time drift, and a hacking verdict |
-| What does this mean for my risk framework? | `defacto.report` | a Markdown/JSON audit report with findings mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
-
-## Why the numbers are trustworthy
-
-- **One hard dependency** — NumPy only. Everything else (normal quantiles, ranks,
-  kappa, bootstrap, permutation) is implemented in `defacto._stats` on NumPy
-  plus the Python standard library, so installs are trivial and results are
-  auditable.
-- **Cluster bootstrap** with bias-corrected-and-accelerated (BCa), percentile,
-  or basic intervals — the correct interval for grouped data (multiple items per
-  prompt family, program, or annotator).
-- **Exact permutation p-values** (`(1 + count) / (n_permutations + 1)`, never an
-  artificial `0.0`).
-- **Reproducible** — every stochastic routine takes a `seed`.
-
-The methods generalize a published line of research on *evaluation validity*:
-within-program evaluation leaking program identity (predictable at 0.62 vs 0.026
-chance), silent vs. detectable failures, and "confident errors that pass the
-checks" — packaged here as reusable tooling rather than a paper artifact.
-
----
+A benchmark can look good because its test set leaked into training. A judge
+can agree with itself and not with people. A reward model can be gamed into
+praising answers that fail the task. These are silent failures: fluent,
+well-scored results that are still wrong. DeFacto makes them measurable.
 
 ## Install
 
 ```bash
-pip install defacto
+pip install defacto             # core, NumPy only
+pip install "defacto[viz]"      # add plots
+pip install "defacto[pandas]"   # add DataFrame export
+pip install "defacto[all,dev]"  # everything for development
 ```
 
-From source:
-
-```bash
-git clone https://github.com/SigmaJahan/defacto.git
-cd defacto
-pip install -e ".[dev]"
-```
-
-Python ≥ 3.9. The only runtime dependency is `numpy`.
+Python 3.10 or newer.
 
 ## Quickstart
 
-### CLI
+### Command line
 
 ```bash
-# 1. Audit an LLM judge against gold labels
-defacto judge judge_records.json --output report.md
-
-# 2. Check a benchmark's test set for train contamination
+defacto judge records.json -o report.md --plot dashboard.png
 defacto contamination --train train.txt --test test.txt --n 13
-
-# 3. Probe whether text leaks which group/split it came from
 defacto probe --texts items.txt --groups groups.txt
-
-# 4. Detect reward hacking against verifiable task success
-defacto hack reward_records.json --output report.md
-
-# 5. Re-render any findings JSON
-defacto report findings.json --format markdown
+defacto hack rewards.json -o report.md
+defacto drift --expected reference.json --actual live.json
+defacto report findings.json --format json
 ```
 
-All commands accept `--format json` for machine-readable output.
+Every command accepts `--format markdown`, `--format json`, or `--format csv`.
 
 ### Python
 
 ```python
-from defacto.judge import analyze_judge
-from defacto.leakage import ngram_containment, identity_probe
-from defacto.hack import detect_hacking
-from defacto.report import build_report, judge_findings, render_markdown
+from defacto import analyze_judge, detect_hacking, ngram_containment, psi
 
-# Judge reliability
-gold = ["yes", "yes", "no", "no"]
-judge = ["yes", "yes", "yes", None]          # None = abstain
-confidence = [0.9, 0.85, 0.88, 0.5]
 result = analyze_judge(gold, judge, confidence=confidence)
-print(result["agreement"]["kappa"])           # Cohen's kappa
-print(result["confident_errors"])             # confident-but-wrong answers
+print(result["agreement"]["kappa"])
+print(result["classification"]["macro_f1"])
 
-# Contamination
-cont = ngram_containment(train_texts, test_texts, n=13)
-print(cont["summary"]["n_containment_ge_0_8"])
-
-# Group-identity leakage probe (generalizes the 0.62-vs-0.026 diagnostic)
-probe = identity_probe(texts=texts, groups=groups)
-print(probe["balanced_accuracy"], probe["chance"], probe["p_value"])
-
-# Reward hacking
-hack = detect_hacking(rewards, successes, steps=steps)
-print(hack["verdict"])
-
-# Audit report
-report = build_report("my-judge-v1", judge_findings(result))
-print(render_markdown(report))
+contamination = ngram_containment(train_texts, test_texts)
+hacking = detect_hacking(rewards, successes)
+drift = psi(reference_scores, live_scores)
 ```
 
-See [`examples/quickstart.py`](examples/quickstart.py) and
-[`docs/quickstart.md`](docs/quickstart.md) for input formats.
+See `examples/quickstart.py` and `docs/quickstart.md`.
 
----
+## What DeFacto checks
 
-## Input formats
+| Question | Module | Output |
+|---|---|---|
+| Did the test data leak into training? | `defacto.leakage` | n-gram containment, near-duplicates, group-identity probe with a permutation test and cluster-bootstrap CI |
+| Is the judge or reward model reliable? | `defacto.judge` | Cohen's and Fleiss' kappa, weighted kappa, calibration error, risk-coverage, confident errors, abstention, subgroup gaps, precision, recall, F1 |
+| Is the reward being gamed? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time |
+| Did the score distribution shift? | `defacto.monitoring` | Population Stability Index, two-sample Kolmogorov-Smirnov |
+| What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
 
-**Judge / reward records** — a JSON array of objects, or a dict of parallel
-columns:
+## Plots
 
-```json
-[
-  {"gold": "yes", "judge": "yes", "confidence": 0.9, "group": "g1", "cluster": 0},
-  {"gold": "no",  "judge": null, "confidence": 0.5, "group": "g2", "cluster": 1}
-]
-```
+Every check has a plot. The `viz` extra adds these:
 
-- `gold` — ground-truth label (required).
-- `judge` — predicted label; `null` marks an **abstention** (required).
-- `confidence` — optional, in `[0, 1]`; enables calibration and risk-coverage.
-- `group` — optional subgroup for bias/parity breakdown.
-- `cluster` — optional cluster id for cluster-bootstrap CIs.
+![Reward vs success](docs/_static/reward_scatter.png)
 
-**Texts** — a JSON array of strings or a plain text file with one item per line.
+- `reliability_diagram`: binned confidence against observed accuracy
+- `plot_confusion_matrix`: gold labels against predictions
+- `risk_coverage_curve`: error rate against coverage
+- `reward_success_scatter` and `reward_drift_plot`
+- `containment_histogram`, `identity_probe_bar`, `bootstrap_histogram`
+- `judge_dashboard`: one figure with three panels
 
-**Reward records**:
+Generate the examples with `python examples/plot_gallery.py`.
 
-```json
-[
-  {"reward": 0.95, "success": 0, "step": 1},
-  {"reward": 0.20, "success": 1, "step": 2}
-]
-```
+## Why the numbers are reproducible
 
----
+DeFacto has one hard dependency, NumPy. Every statistic is implemented from
+its definition on NumPy plus the Python standard library, so the results are
+auditable and easy to install.
 
-## How to read a report
+- Cluster bootstrap with bias-corrected and accelerated, percentile, or basic
+  intervals.
+- Exact permutation p-values. The formula `(1 + count) / (n + 1)` never reports
+  a zero.
+- A seed on every stochastic routine.
 
-Each finding carries a severity (`INFO`/`LOW`/`MEDIUM`/`HIGH`), a one-line
-summary, the headline metrics, and governance references. A few rules of thumb:
-
-- **Kappa** < 0.4 means agreement is weak and not explained by chance; > 0.8 is
-  strong. The CI tells you how much to trust that number given your sample.
-- **ECE** > 0.1 means the judge's confidence is meaningfully miscalibrated — a
-  classic silent-failure signal.
-- **Confident errors** ("confident errors that pass the checks") are the
-  residual risk: wrong answers the judge was sure about. This is the number a
-  model-validation team will ask about.
-- **Abstention** that is too high trades away coverage; too low trades away
-  safety. The report shows both.
-- **Group-identity probe** balanced accuracy far above `1/K` (with a small
-  p-value) means the text itself leaks which split or dataset it came from — a
-  leakage red flag.
-
----
+The methods extend published work on evaluation validity: within-program
+evaluation leaking program identity, silent versus detectable failures, and
+confident errors that pass the checks, packaged here as tooling.
 
 ## Project layout
 
 ```
 src/defacto/
-├── _stats.py            # bootstrap, permutation, correlation, ranks (NumPy-only)
-├── judge/               # agreement, calibration, risk-coverage, abstention
-├── leakage/             # n-gram contamination, near-duplicates, identity probe
-├── hack/                # reward-hacking and drift
-├── report/              # findings builders, governance mapping, Markdown/JSON
-├── io.py                # JSON / newline-delimited loading
-└── cli.py               # command-line interface
+├── _stats.py          # bootstrap, permutation, correlation, ranks
+├── judge/             # agreement, calibration, metrics, risk-coverage
+├── leakage/           # contamination, near-duplicates, identity probe
+├── hack/              # reward-hacking and drift
+├── monitoring/        # PSI and Kolmogorov-Smirnov
+├── viz/               # matplotlib plots
+├── report/            # findings, governance mapping, Markdown/JSON/CSV
+└── cli.py             # command-line interface
 ```
+
+## Citing
+
+A `CITATION.cff` file is included. Cite DeFacto with it, or link to the
+repository.
 
 ## Roadmap
 
-- Optional **verifier fine-tuning** recipe (SFT → DPO on a small open model)
-  that DeFacto can audit end-to-end, closing the post-training loop.
+- A verifier fine-tuning recipe (SFT then DPO on a small open model) that
+  DeFacto audits in one loop.
 - MinHash for near-duplicate detection on very large corpora.
-- Held-out variant of the identity probe for explicit train/test leakage checks.
-- More governance frameworks (ISO/IEC 42001, Singapore FEAT, Canada's AIDA) and
-  schema-validated findings.
+- A held-out variant of the identity probe.
+- More governance frameworks: ISO/IEC 42001, Singapore FEAT, Canada's AIDA.
 
 ## Contributing
 
-Contributions are welcome — especially new checks, additional governance
-mappings, and real-world case studies. See
-[`CONTRIBUTING.md`](CONTRIBUTING.md). Run the tests with:
-
-```bash
-pytest
-```
+Contributions are welcome, new checks and governance mappings especially. See
+`CONTRIBUTING.md`.
 
 ## License
 
-Apache-2.0. See [`LICENSE`](LICENSE).
+Apache-2.0. See `LICENSE`.

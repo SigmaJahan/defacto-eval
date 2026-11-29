@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import sys
 
 from . import __version__
 from .hack import detect_hacking
-from .io import load, load_records
+from .io import load, load_numbers, load_records
 from .judge import analyze_judge
 from .leakage import identity_probe, ngram_containment
+from .monitoring import distribution_drift
 from .report import (
     build_report,
     contamination_findings,
+    drift_findings,
+    findings_table,
     hacking_findings,
     judge_findings,
     probe_findings,
@@ -22,7 +27,13 @@ from .report import (
 
 
 def _emit(report: dict, fmt: str, output: str | None) -> None:
-    text = to_json(report) if fmt == "json" else render_markdown(report)
+    if fmt == "json":
+        text = to_json(report)
+    elif fmt == "csv":
+        _emit_csv(report, output)
+        return
+    else:
+        text = render_markdown(report)
     if output:
         with open(output, "w", encoding="utf-8") as f:
             f.write(text + "\n")
@@ -31,8 +42,50 @@ def _emit(report: dict, fmt: str, output: str | None) -> None:
         print(text)
 
 
+def _emit_csv(report: dict, output: str | None) -> None:
+    rows = findings_table(report)
+    fieldnames = sorted({k for r in rows for k in r})
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fieldnames)
+    writer.writeheader()
+    writer.writerows(rows)
+    if output:
+        with open(output, "w", encoding="utf-8", newline="") as f:
+            f.write(buf.getvalue())
+        print(f"wrote {output}", file=sys.stderr)
+    else:
+        print(buf.getvalue(), end="")
+
+
 def _has(records: list, key: str) -> bool:
     return any(key in r for r in records)
+
+
+def _save_plot(fig, path: str) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg", force=True)
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    print(f"wrote {path}", file=sys.stderr)
+
+
+def _plot_judge(gold, judge, confidence, path: str) -> None:
+    from .viz import judge_dashboard
+
+    _save_plot(judge_dashboard(gold, judge, confidence=confidence), path)
+
+
+def _plot_hack(rewards, successes, steps, path: str) -> None:
+    from .viz import reward_success_scatter
+
+    _save_plot(reward_success_scatter(rewards, successes), path)
+
+
+def _plot_contamination(result, path: str) -> None:
+    from .viz import containment_histogram
+
+    vals = [r["max_containment"] for r in result["per_test"]]
+    _save_plot(containment_histogram(vals), path)
 
 
 def _cmd_judge(args) -> int:
@@ -57,6 +110,8 @@ def _cmd_judge(args) -> int:
     )
     report = build_report(args.records, judge_findings(result))
     _emit(report, args.format, args.output)
+    if args.plot:
+        _plot_judge(gold, judge, confidence, args.plot)
     return 0
 
 
@@ -66,6 +121,8 @@ def _cmd_contamination(args) -> int:
     result = ngram_containment(train, test, n=args.n, tokenizer=args.tokenizer)
     report = build_report(f"{args.train} vs {args.test}", contamination_findings(result))
     _emit(report, args.format, args.output)
+    if args.plot:
+        _plot_contamination(result, args.plot)
     return 0
 
 
@@ -98,6 +155,17 @@ def _cmd_hack(args) -> int:
     )
     report = build_report(args.records, hacking_findings(result))
     _emit(report, args.format, args.output)
+    if args.plot:
+        _plot_hack(rewards, successes, steps, args.plot)
+    return 0
+
+
+def _cmd_drift(args) -> int:
+    expected = load_numbers(args.expected)
+    actual = load_numbers(args.actual)
+    result = distribution_drift(expected, actual, bins=args.bins)
+    report = build_report(f"{args.expected} vs {args.actual}", drift_findings(result))
+    _emit(report, args.format, args.output)
     return 0
 
 
@@ -118,15 +186,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=f"defacto {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
-    def common(sp, *names):
+    def common(sp):
         sp.add_argument("--output", "-o", default=None, help="output file (default: stdout)")
-        sp.add_argument("--format", choices=["markdown", "json"], default="markdown")
+        sp.add_argument("--format", choices=["markdown", "json", "csv"], default="markdown")
 
     j = sub.add_parser("judge", help="analyze an LLM judge or reward model vs gold labels")
     j.add_argument("records", help="JSON: list of {gold, judge, confidence?, group?, cluster?}")
     j.add_argument("--threshold", type=float, default=0.8, help="confident-error threshold")
     j.add_argument("--n-bootstrap", type=int, default=2000)
     j.add_argument("--seed", type=int, default=0)
+    j.add_argument("--plot", default=None, help="save a dashboard figure to this path")
     common(j)
     j.set_defaults(func=_cmd_judge)
 
@@ -135,6 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--test", required=True, help="test texts (JSON array or one-per-line)")
     c.add_argument("--n", type=int, default=13, help="n-gram size")
     c.add_argument("--tokenizer", choices=["word", "char"], default="word")
+    c.add_argument("--plot", default=None, help="save a containment histogram to this path")
     common(c)
     c.set_defaults(func=_cmd_contamination)
 
@@ -154,8 +224,18 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("records", help="JSON: list of {reward, success, step?}")
     h.add_argument("--n-permutations", type=int, default=1000)
     h.add_argument("--seed", type=int, default=0)
+    h.add_argument("--plot", default=None, help="save a reward-success scatter to this path")
     common(h)
     h.set_defaults(func=_cmd_hack)
+
+    d = sub.add_parser("drift", help="measure distribution drift between two score sets")
+    d.add_argument(
+        "--expected", required=True, help="reference scores (JSON array or one-per-line)"
+    )
+    d.add_argument("--actual", required=True, help="monitoring scores (JSON array or one-per-line)")
+    d.add_argument("--bins", type=int, default=10, help="PSI bin count")
+    common(d)
+    d.set_defaults(func=_cmd_drift)
 
     r = sub.add_parser("report", help="render an existing findings JSON")
     r.add_argument("findings", help="findings JSON file")

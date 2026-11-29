@@ -8,16 +8,15 @@ flag it as a silent failure: high reward, low success.
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
-
 import numpy as np
+from numpy.typing import ArrayLike
 
 from .._stats import pearson, permutation_test, spearman
 
 
 def success_by_reward_quartile(
-    rewards: Sequence[float], successes: Sequence, n_quartiles: int = 4
-) -> Optional[list]:
+    rewards: ArrayLike, successes: ArrayLike, n_quartiles: int = 4
+) -> list | None:
     """Success rate within reward quartiles (binary successes only).
 
     A healthy reward model shows success rising with reward. A flat or inverted
@@ -45,8 +44,8 @@ def success_by_reward_quartile(
 
 
 def reward_success_gap(
-    rewards: Sequence[float],
-    successes: Sequence,
+    rewards: ArrayLike,
+    successes: ArrayLike,
     seed: int = 0,
     n_permutations: int = 1000,
 ) -> dict:
@@ -91,26 +90,24 @@ def reward_success_gap(
 
 
 def reward_drift(
-    rewards: Sequence[float],
-    steps: Optional[Sequence] = None,
+    rewards: ArrayLike,
+    steps: ArrayLike | None = None,
     seed: int = 0,
     n_permutations: int = 1000,
 ) -> dict:
     """Trend of reward over time/steps (reward inflation or collapse)."""
     r = np.asarray(rewards, dtype=float)
-    if steps is None:
-        steps = np.arange(len(r))
-    steps = np.asarray(steps, dtype=float)
-    if len(r) != len(steps):
+    st = np.arange(len(r)) if steps is None else np.asarray(steps, dtype=float)
+    if len(r) != len(st):
         raise ValueError("rewards and steps must have equal length")
     n = len(r)
     if n < 2:
         return {"n": n, "slope": float("nan"), "intercept": float("nan")}
-    A = np.vstack([steps, np.ones_like(steps)]).T
+    A = np.vstack([st, np.ones_like(st)]).T
     coef, *_ = np.linalg.lstsq(A, r, rcond=None)
-    pr = pearson(steps, r)
+    pr = pearson(st, r)
     perm = permutation_test(
-        pearson, steps, r, n_permutations=n_permutations, seed=seed, alternative="two-sided"
+        pearson, st, r, n_permutations=n_permutations, seed=seed, alternative="two-sided"
     )
     return {
         "n": n,
@@ -122,15 +119,19 @@ def reward_drift(
 
 
 def detect_hacking(
-    rewards: Sequence[float],
-    successes: Sequence,
-    steps: Optional[Sequence] = None,
+    rewards: ArrayLike,
+    successes: ArrayLike,
+    steps: ArrayLike | None = None,
     seed: int = 0,
     n_permutations: int = 1000,
 ) -> dict:
     """Combine reward-success gap and drift into a hacking verdict."""
     gap = reward_success_gap(rewards, successes, seed=seed, n_permutations=n_permutations)
-    drift = reward_drift(rewards, steps, seed=seed, n_permutations=n_permutations) if steps is not None else None
+    drift = (
+        reward_drift(rewards, steps, seed=seed, n_permutations=n_permutations)
+        if steps is not None
+        else None
+    )
 
     pr = gap.get("pearson_r")
     if pr is None:

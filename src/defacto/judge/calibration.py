@@ -7,14 +7,12 @@ signal ("the judge is confidently wrong").
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
 
-def _bin_indices(
-    conf: np.ndarray, n_bins: int, scheme: str
-) -> tuple[np.ndarray, np.ndarray]:
+def _bin_indices(conf: np.ndarray, n_bins: int, scheme: str) -> tuple[np.ndarray, np.ndarray]:
     """Return (bin_assignments, bin_edges) for confidence values in [0, 1]."""
     if scheme == "equal_width":
         edges = np.linspace(0.0, 1.0, n_bins + 1)
@@ -79,7 +77,7 @@ def ece(
     bins, edges = _bin_indices(conf, n_bins, scheme)
     ece_acc = 0.0
     mce = 0.0
-    detail = []
+    detail: list[dict | None] = []
     for b in range(n_bins):
         sel = bins == b
         count = int(sel.sum())

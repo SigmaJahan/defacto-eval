@@ -22,9 +22,9 @@ def render_markdown(report: dict) -> str:
     meta = report.get("meta", {})
     lines: list[str] = ["# DeFacto Audit Report", ""]
     if meta:
-        target = meta.get("target") or "—"
+        target = meta.get("target") or "n/a"
         lines.append(f"- **Target:** {target}")
-        lines.append(f"- **Generated:** {meta.get('generated_at', '—')}")
+        lines.append(f"- **Generated:** {meta.get('generated_at', 'n/a')}")
         lines.append(f"- **Tool:** defacto {meta.get('version', '?')}")
         lines.append("")
     findings = report.get("findings", [])
@@ -51,9 +51,7 @@ def render_markdown(report: dict) -> str:
         if frameworks:
             lines.append("**Governance references:**")
             for fr in frameworks:
-                lines.append(
-                    f"- {fr.get('framework')} — {fr.get('reference')}: {fr.get('note')}"
-                )
+                lines.append(f"- {fr.get('framework')}: {fr.get('reference')}. {fr.get('note')}")
             lines.append("")
     return "\n".join(lines)
 

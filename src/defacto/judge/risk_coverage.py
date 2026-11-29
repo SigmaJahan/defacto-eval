@@ -3,13 +3,13 @@
 These metrics express the core trade-off from regulated-domain evaluation:
 risk (error among answered items) versus coverage (share of items answered).
 A system that abstains or refuses low-confidence answers trades coverage for
-lower risk; the audit reports where confident-but-wrong answers survive —
+lower risk; the audit reports where confident-but-wrong answers survive:
 "confident errors that pass the checks".
 """
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
@@ -17,7 +17,7 @@ import numpy as np
 def risk_coverage(
     confidences: Sequence[float],
     correct: Sequence,
-    abstained: Optional[Sequence] = None,
+    abstained: Sequence | None = None,
     n_thresholds: int = 50,
 ) -> dict:
     """Risk-coverage curve for a judge/verifier with confidence scores.
@@ -30,12 +30,12 @@ def risk_coverage(
     if conf.shape != y.shape:
         raise ValueError("confidences and correct must have equal length")
     if abstained is None:
-        abstained = np.zeros(conf.shape, dtype=bool)
+        abst = np.zeros(conf.shape, dtype=bool)
     else:
-        abstained = np.asarray(abstained, dtype=bool)
-        if abstained.shape != conf.shape:
+        abst = np.asarray(abstained, dtype=bool)
+        if abst.shape != conf.shape:
             raise ValueError("abstained must have the same length as confidences")
-    answered = ~abstained
+    answered = ~abst
     n_answered = int(answered.sum())
     if n_answered == 0:
         return {"thresholds": [], "coverage": [], "risk": [], "n_answered": 0}
@@ -62,16 +62,16 @@ def confident_errors(
     confidences: Sequence[float],
     correct: Sequence,
     threshold: float = 0.8,
-    abstained: Optional[Sequence] = None,
+    abstained: Sequence | None = None,
 ) -> dict:
     """Confident-but-wrong items: high-confidence answers that fail the check."""
     conf = np.asarray(confidences, dtype=float)
     y = np.asarray(correct, dtype=int).astype(bool)
     if abstained is None:
-        abstained = np.zeros(conf.shape, dtype=bool)
+        abst = np.zeros(conf.shape, dtype=bool)
     else:
-        abstained = np.asarray(abstained, dtype=bool)
-    answered = ~abstained
+        abst = np.asarray(abstained, dtype=bool)
+    answered = ~abst
     covered = answered & (conf >= threshold)
     errors = covered & ~y
     n_covered = int(covered.sum())
@@ -97,7 +97,7 @@ def abstention_summary(gold: Sequence, judge: Sequence) -> dict:
     n_answered = int(sum(answered))
     n_abstained = n_total - n_answered
     correct_answered = sum(
-        1 for g, j, a in zip(gold, judge, answered) if a and g == j
+        1 for g, j, a in zip(gold, judge, answered, strict=False) if a and g == j
     )
     return {
         "n_total": n_total,

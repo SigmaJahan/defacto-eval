@@ -1,45 +1,49 @@
 # Contributing to DeFacto
 
-Thanks for your interest. DeFacto is a small, focused toolkit; contributions
-that add a rigorous, well-tested check or improve the documentation are very
-welcome.
+Thanks for your interest. DeFacto is a small, focused toolkit. Contributions
+that add a rigorous, tested check or improve the documentation are welcome.
 
 ## Ground rules
 
-1. **Correctness over cleverness.** Every statistic must be implemented from its
-   definition and tested against a hand-computed value. No "looks reasonable"
-   thresholds without a documented basis.
-2. **Stay NumPy-only.** Do not add SciPy, pandas, or scikit-learn as hard
-   dependencies. The single-dependency guarantee is a feature, not an accident.
-3. **Reproducibility.** Any stochastic routine must accept a `seed` and document
-   its default.
-4. **No silent failures.** Raise `ValueError` on malformed input rather than
+1. Correctness before cleverness. Implement every statistic from its definition
+   and test it against a hand-computed value. No threshold without a documented
+   basis.
+2. Stay NumPy-only in the core. Do not add SciPy, pandas, or scikit-learn as
+   hard dependencies. Plotting and DataFrame export are optional extras.
+3. Reproducibility. Any stochastic routine accepts a `seed` and documents its
+   default.
+4. No silent failures. Raise `ValueError` on malformed input instead of
    returning a quietly wrong number.
 
 ## Development
 
 ```bash
-pip install -e ".[dev]"
-pytest
+pip install -e ".[all,dev]"
+pytest                # run the tests
+ruff check .          # lint
+ruff format .         # format
+mypy                  # type check
+pytest --cov=defacto  # tests with coverage
 ```
 
 ## Adding a check
 
 1. Implement it as a pure function in the right module (`judge/`, `leakage/`,
-   or `hack/`).
+   `hack/`, or `monitoring/`).
 2. Add a finding builder in `report/build.py` and a governance mapping entry in
    `report/governance.py`.
 3. Add tests with a hand-computed expected value.
 4. Wire it into the CLI if it should be a top-level command.
+5. Add a plot in `viz/` if the check has a natural picture.
 
 ## Governance mappings
 
-Framework references are plain-language guidance at the function / principle /
-article level, not legal advice. Keep them accurate and conservative; when in
+Framework references are plain-language guidance at the function, principle, or
+article level, not legal advice. Keep them accurate and conservative. When in
 doubt, reference the framework at a coarser granularity rather than inventing a
 specific clause number.
 
 ## Code style
 
-Follow [PEP 8](https://peps.python.org/pep-0008/). No external formatter is
-required; keep functions short and docstrings complete.
+Follow PEP 8 and keep functions short with complete docstrings. Ruff and mypy
+are configured in `pyproject.toml` and run in CI.

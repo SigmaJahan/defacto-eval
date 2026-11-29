@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Optional
 
 from .. import __version__
 from .governance import governance_mapping
 
 
-def _num(v: Optional[float]) -> Optional[float]:
+def _num(v: float | None) -> float | None:
     if v is None:
         return None
     if isinstance(v, float) and v != v:  # NaN
@@ -21,7 +20,7 @@ def _clean(d: dict) -> dict:
     return {k: v for k, v in d.items() if v is not None}
 
 
-def _kappa_sev(k: Optional[float]) -> str:
+def _kappa_sev(k: float | None) -> str:
     if k is None:
         return "info"
     if k >= 0.8:
@@ -33,7 +32,19 @@ def _kappa_sev(k: Optional[float]) -> str:
     return "high"
 
 
-def _ece_sev(e: Optional[float]) -> str:
+def _f1_sev(f: float | None) -> str:
+    if f is None:
+        return "info"
+    if f >= 0.8:
+        return "info"
+    if f >= 0.6:
+        return "low"
+    if f >= 0.4:
+        return "medium"
+    return "high"
+
+
+def _ece_sev(e: float | None) -> str:
     if e is None:
         return "info"
     if e <= 0.05:
@@ -45,7 +56,7 @@ def _ece_sev(e: Optional[float]) -> str:
     return "high"
 
 
-def _rate_sev(r: Optional[float]) -> str:
+def _rate_sev(r: float | None) -> str:
     if r is None:
         return "info"
     if r <= 0.01:
@@ -57,7 +68,7 @@ def _rate_sev(r: Optional[float]) -> str:
     return "high"
 
 
-def _gap_sev(g: Optional[float]) -> str:
+def _gap_sev(g: float | None) -> str:
     if g is None:
         return "info"
     if g <= 0.05:
@@ -95,6 +106,29 @@ def judge_findings(result: dict) -> list:
             ),
         }
     )
+
+    cls = result.get("classification", {})
+    if cls and cls.get("n"):
+        macro = _num(cls.get("macro_f1"))
+        acc = _num(cls.get("accuracy"))
+        fs.append(
+            {
+                "type": "judge_classification",
+                "severity": _f1_sev(macro),
+                "title": "Classification quality vs gold",
+                "summary": (
+                    f"Macro F1 {macro:.3f}, accuracy {acc:.3f} over {cls.get('n')} answered items."
+                ),
+                "metrics": _clean(
+                    {
+                        "accuracy": acc,
+                        "macro_f1": macro,
+                        "weighted_f1": _num(cls.get("weighted_f1")),
+                        "n": cls.get("n"),
+                    }
+                ),
+            }
+        )
 
     ab = result.get("abstention", {})
     if ab:
@@ -324,7 +358,62 @@ def hacking_findings(result: dict) -> list:
     return fs
 
 
-def build_report(target: str, findings: list, extra_meta: Optional[dict] = None) -> dict:
+def drift_findings(result: dict) -> list:
+    """Findings for a distribution drift result (PSI plus KS)."""
+    fs: list[dict] = []
+    psi_res = result.get("psi", {})
+    if psi_res:
+        p = _num(psi_res.get("psi"))
+        verdict = psi_res.get("verdict", "stable")
+        sev = {"stable": "info", "moderate_shift": "medium", "significant_shift": "high"}.get(
+            verdict, "info"
+        )
+        fs.append(
+            {
+                "type": "distribution_drift",
+                "severity": sev,
+                "title": "Population Stability Index (PSI)",
+                "summary": (
+                    f"PSI {p:.4f} between reference ({psi_res.get('n_expected')}) and "
+                    f"monitoring ({psi_res.get('n_actual')}) windows. Verdict: {verdict}."
+                ),
+                "metrics": _clean(
+                    {
+                        "psi": p,
+                        "verdict": verdict,
+                        "n_expected": psi_res.get("n_expected"),
+                        "n_actual": psi_res.get("n_actual"),
+                    }
+                ),
+            }
+        )
+    ks_res = result.get("ks", {})
+    if ks_res:
+        d = _num(ks_res.get("d"))
+        pv = _num(ks_res.get("p_value"))
+        fs.append(
+            {
+                "type": "distribution_drift",
+                "severity": "medium" if ks_res.get("significant") else "info",
+                "title": "Two-sample Kolmogorov-Smirnov",
+                "summary": (
+                    f"KS statistic D {d:.4f}"
+                    + (f" (asymptotic p {pv:.4g})." if pv is not None else ".")
+                ),
+                "metrics": _clean(
+                    {
+                        "d": d,
+                        "p_value": pv,
+                        "n_expected": ks_res.get("n_expected"),
+                        "n_actual": ks_res.get("n_actual"),
+                    }
+                ),
+            }
+        )
+    return fs
+
+
+def build_report(target: str, findings: list, extra_meta: dict | None = None) -> dict:
     meta: dict = {
         "tool": "defacto",
         "version": __version__,

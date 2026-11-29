@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import defaultdict
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
@@ -85,19 +85,19 @@ def _balanced_accuracy(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 def _as_int_labels(groups: Sequence) -> np.ndarray:
     raw = list(groups)
-    uniq = sorted({g for g in raw}, key=lambda x: str(x))
+    uniq = sorted(set(raw), key=lambda x: str(x))
     idx = {g: i for i, g in enumerate(uniq)}
     return np.array([idx[g] for g in raw], dtype=int)
 
 
 def identity_probe(
-    texts: Optional[Sequence[str]] = None,
-    groups: Optional[Sequence] = None,
-    features: Optional[np.ndarray] = None,
+    texts: Sequence[str] | None = None,
+    groups: Sequence | None = None,
+    features: np.ndarray | None = None,
     n: int = 3,
     tokenizer: str = "word",
     feature_dim: int = _DEFAULT_DIM,
-    clusters: Optional[Sequence] = None,
+    clusters: Sequence | None = None,
     n_bootstrap: int = 2000,
     n_permutations: int = 1000,
     seed: int = 0,
@@ -135,7 +135,9 @@ def identity_probe(
     k = int(y.max()) + 1
     chance = 1.0 / k
 
-    stat = lambda X_, y_: _balanced_accuracy(y_, _fit_predict(X_, y_))
+    def stat(X_, y_):
+        return _balanced_accuracy(y_, _fit_predict(X_, y_))
+
     observed = float(stat(X, y))
 
     perm = permutation_test(
@@ -146,7 +148,7 @@ def identity_probe(
     cluster_rows: dict = defaultdict(list)
     for r, c in enumerate(clusters):
         cluster_rows[c].append(r)
-    groups_of_rows = [rows for rows in cluster_rows.values()]
+    groups_of_rows = list(cluster_rows.values())
 
     def bootstrap_stat(rows_list):
         rows = [r for rows in rows_list for r in rows]

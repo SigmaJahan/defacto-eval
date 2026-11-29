@@ -1,4 +1,4 @@
-"""End-to-end DeFacto demo.
+"""DeFacto demo.
 
 Run from the repo root:
 
@@ -10,9 +10,11 @@ Each section builds a small, self-contained example and prints the audit report.
 from defacto.hack import detect_hacking
 from defacto.judge import analyze_judge
 from defacto.leakage import identity_probe, ngram_containment
+from defacto.monitoring import distribution_drift
 from defacto.report import (
     build_report,
     contamination_findings,
+    drift_findings,
     hacking_findings,
     judge_findings,
     probe_findings,
@@ -46,9 +48,7 @@ def demo_probe():
     # Two datasets with distinct style; the probe should detect group identity.
     texts = ["alpha beta gamma delta epsilon"] * 30 + ["zeta eta theta iota kappa"] * 30
     groups = ["dataset-a"] * 30 + ["dataset-b"] * 30
-    result = identity_probe(
-        texts=texts, groups=groups, n_bootstrap=200, n_permutations=200, seed=0
-    )
+    result = identity_probe(texts=texts, groups=groups, n_bootstrap=200, n_permutations=200, seed=0)
     return build_report("demo-datasets", probe_findings(result))
 
 
@@ -60,7 +60,17 @@ def demo_hack():
     return build_report("demo-reward-model", hacking_findings(result))
 
 
+def demo_drift():
+    import numpy as np
+
+    reference = np.random.default_rng(0).normal(0, 1, 2000)
+    live = np.random.default_rng(1).normal(0.6, 1, 2000)
+    result = distribution_drift(reference, live)
+    return build_report("demo-score-distribution", drift_findings(result))
+
+
 if __name__ == "__main__":
-    for report in (demo_judge(), demo_contamination(), demo_probe(), demo_hack()):
+    reports = (demo_judge(), demo_contamination(), demo_probe(), demo_hack(), demo_drift())
+    for report in reports:
         print(render_markdown(report))
         print()
