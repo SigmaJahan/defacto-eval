@@ -79,6 +79,11 @@ contamination into a test set and shows the metrics track it. The held-out
 identity probe reports 0.933 balanced accuracy against 0.500 chance on held-out
 documents.
 
+`docs/gsm8k-overlap.md` runs the same checks on the real GSM8K train and test
+questions, with no GPU and no model. No test question reaches 0.8 13-gram
+containment against the train split. No near-duplicate pair crosses the split.
+The identity probe scores 0.522 against 0.500 chance (p = 0.14).
+
 Leakage detection covers verbatim and near-verbatim overlap. A paraphrased test
 item needs an embedding model to catch, and DeFacto does not include one.
 
@@ -135,6 +140,7 @@ repository.
 ## Further reading
 
 - `docs/case-study.md`: the contamination-recovery experiment
+- `docs/gsm8k-overlap.md`: train/test overlap on GSM8K
 - `docs/comparison.md`: how DeFacto compares to Evidently, Deepchecks, Cleanlab, and lm-eval-harness
 - `docs/evaluation-validity.md`: the research idea behind the checks
 
