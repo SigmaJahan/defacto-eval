@@ -1,4 +1,4 @@
-from veriscope.report import (
+from defacto.report import (
     build_report,
     governance_mapping,
     hacking_findings,
@@ -10,7 +10,7 @@ from veriscope.report import (
 
 def test_build_report_attaches_frameworks():
     report = build_report("example", [{"type": "judge_agreement", "title": "T"}])
-    assert report["meta"]["tool"] == "veriscope"
+    assert report["meta"]["tool"] == "defacto"
     f = report["findings"][0]
     assert f["severity"] == "info"
     assert any("NIST" in fr["framework"] for fr in f["frameworks"])
@@ -39,10 +39,10 @@ def test_render_markdown_and_json():
         ),
     )
     md = render_markdown(report)
-    assert "# VeriScope Audit Report" in md
+    assert "# DeFacto Audit Report" in md
     assert "Judge agreement" in md
     data = to_json(report)
-    assert '"veriscope"' in data
+    assert '"defacto"' in data
 
 
 def test_hacking_findings():

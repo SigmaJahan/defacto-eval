@@ -1,8 +1,8 @@
-# VeriScope
+# DeFacto
 
 **Evaluation-integrity and verifier-audit toolkit for LLM systems.**
 
-VeriScope answers one question for anyone who builds, validates, or governs
+DeFacto answers one question for anyone who builds, validates, or governs
 LLM systems: **_is this evaluation result actually true?_**
 
 It detects benchmark contamination and data leakage, measures how trustworthy an
@@ -14,24 +14,24 @@ mapped to the AI-governance frameworks you already have to answer to
 > training data. A judge can agree with itself but not with humans. A reward
 > model can be gamed into praising answers that fail the actual task. These are
 > *silent failures*: fluent, well-scored results that are nonetheless wrong.
-> VeriScope is a set of rigorous, dependency-light checks that make those
+> DeFacto is a set of rigorous, dependency-light checks that make those
 > failures measurable — because you cannot govern a risk you cannot see.
 
 ---
 
-## The three questions VeriScope answers
+## The three questions DeFacto answers
 
 | Question | Module | What it computes |
 |---|---|---|
-| Did the test data leak into training? | `veriscope.leakage` | n-gram containment, near-duplicates, and a **group-identity probe** (balanced accuracy vs `1/K` chance, with a permutation test and cluster-bootstrap CI) |
-| Is the LLM judge / reward model trustworthy? | `veriscope.judge` | Cohen's & Fleiss' kappa (with cluster-bootstrap CI), weighted kappa, confidence calibration (ECE/MCE), risk-coverage, confident-error audit, abstention, subgroup bias |
-| Is the reward being gamed? | `veriscope.hack` | reward-vs-verifiable-success correlation, reward gap, reward-over-time drift, and a hacking verdict |
-| What does this mean for my risk framework? | `veriscope.report` | a Markdown/JSON audit report with findings mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
+| Did the test data leak into training? | `defacto.leakage` | n-gram containment, near-duplicates, and a **group-identity probe** (balanced accuracy vs `1/K` chance, with a permutation test and cluster-bootstrap CI) |
+| Is the LLM judge / reward model trustworthy? | `defacto.judge` | Cohen's & Fleiss' kappa (with cluster-bootstrap CI), weighted kappa, confidence calibration (ECE/MCE), risk-coverage, confident-error audit, abstention, subgroup bias |
+| Is the reward being gamed? | `defacto.hack` | reward-vs-verifiable-success correlation, reward gap, reward-over-time drift, and a hacking verdict |
+| What does this mean for my risk framework? | `defacto.report` | a Markdown/JSON audit report with findings mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
 
 ## Why the numbers are trustworthy
 
 - **One hard dependency** — NumPy only. Everything else (normal quantiles, ranks,
-  kappa, bootstrap, permutation) is implemented in `veriscope._stats` on NumPy
+  kappa, bootstrap, permutation) is implemented in `defacto._stats` on NumPy
   plus the Python standard library, so installs are trivial and results are
   auditable.
 - **Cluster bootstrap** with bias-corrected-and-accelerated (BCa), percentile,
@@ -51,14 +51,14 @@ checks" — packaged here as reusable tooling rather than a paper artifact.
 ## Install
 
 ```bash
-pip install veriscope
+pip install defacto
 ```
 
 From source:
 
 ```bash
-git clone https://github.com/SigmaJahan/veriscope.git
-cd veriscope
+git clone https://github.com/SigmaJahan/defacto.git
+cd defacto
 pip install -e ".[dev]"
 ```
 
@@ -70,19 +70,19 @@ Python ≥ 3.9. The only runtime dependency is `numpy`.
 
 ```bash
 # 1. Audit an LLM judge against gold labels
-veriscope judge judge_records.json --output report.md
+defacto judge judge_records.json --output report.md
 
 # 2. Check a benchmark's test set for train contamination
-veriscope contamination --train train.txt --test test.txt --n 13
+defacto contamination --train train.txt --test test.txt --n 13
 
 # 3. Probe whether text leaks which group/split it came from
-veriscope probe --texts items.txt --groups groups.txt
+defacto probe --texts items.txt --groups groups.txt
 
 # 4. Detect reward hacking against verifiable task success
-veriscope hack reward_records.json --output report.md
+defacto hack reward_records.json --output report.md
 
 # 5. Re-render any findings JSON
-veriscope report findings.json --format markdown
+defacto report findings.json --format markdown
 ```
 
 All commands accept `--format json` for machine-readable output.
@@ -90,10 +90,10 @@ All commands accept `--format json` for machine-readable output.
 ### Python
 
 ```python
-from veriscope.judge import analyze_judge
-from veriscope.leakage import ngram_containment, identity_probe
-from veriscope.hack import detect_hacking
-from veriscope.report import build_report, judge_findings, render_markdown
+from defacto.judge import analyze_judge
+from defacto.leakage import ngram_containment, identity_probe
+from defacto.hack import detect_hacking
+from defacto.report import build_report, judge_findings, render_markdown
 
 # Judge reliability
 gold = ["yes", "yes", "no", "no"]
@@ -179,7 +179,7 @@ summary, the headline metrics, and governance references. A few rules of thumb:
 ## Project layout
 
 ```
-src/veriscope/
+src/defacto/
 ├── _stats.py            # bootstrap, permutation, correlation, ranks (NumPy-only)
 ├── judge/               # agreement, calibration, risk-coverage, abstention
 ├── leakage/             # n-gram contamination, near-duplicates, identity probe
@@ -192,7 +192,7 @@ src/veriscope/
 ## Roadmap
 
 - Optional **verifier fine-tuning** recipe (SFT → DPO on a small open model)
-  that VeriScope can audit end-to-end, closing the post-training loop.
+  that DeFacto can audit end-to-end, closing the post-training loop.
 - MinHash for near-duplicate detection on very large corpora.
 - Held-out variant of the identity probe for explicit train/test leakage checks.
 - More governance frameworks (ISO/IEC 42001, Singapore FEAT, Canada's AIDA) and

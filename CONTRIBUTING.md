@@ -1,6 +1,6 @@
-# Contributing to VeriScope
+# Contributing to DeFacto
 
-Thanks for your interest. VeriScope is a small, focused toolkit; contributions
+Thanks for your interest. DeFacto is a small, focused toolkit; contributions
 that add a rigorous, well-tested check or improve the documentation are very
 welcome.
 

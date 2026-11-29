@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "veriscope"
+name = "defacto"
 version = "0.1.0"
 description = "Evaluation-integrity and verifier-audit toolkit for LLM systems: leakage and contamination detection, LLM-judge and reward-model reliability, reward-hacking detection, and governance-mapped audit reports."
 readme = "README.md"
@@ -37,12 +37,12 @@ dependencies = ["numpy>=1.24"]
 dev = ["pytest>=7"]
 
 [project.urls]
-Homepage = "https://github.com/SigmaJahan/veriscope"
-Documentation = "https://github.com/SigmaJahan/veriscope#readme"
-Issues = "https://github.com/SigmaJahan/veriscope/issues"
+Homepage = "https://github.com/SigmaJahan/defacto"
+Documentation = "https://github.com/SigmaJahan/defacto#readme"
+Issues = "https://github.com/SigmaJahan/defacto/issues"
 
 [project.scripts]
-veriscope = "veriscope.cli:main"
+defacto = "defacto.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,8 +1,8 @@
 import pytest
 
-from veriscope.judge import analyze_judge
-from veriscope.judge.calibration import ece, reliability_curve
-from veriscope.judge.risk_coverage import (
+from defacto.judge import analyze_judge
+from defacto.judge.calibration import ece, reliability_curve
+from defacto.judge.risk_coverage import (
     abstention_summary,
     confident_errors,
     risk_coverage,

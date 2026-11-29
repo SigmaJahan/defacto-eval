@@ -1,6 +1,6 @@
 import pytest
 
-from veriscope.leakage import identity_probe, near_duplicates, ngram_containment
+from defacto.leakage import identity_probe, near_duplicates, ngram_containment
 
 
 def test_containment_identical():

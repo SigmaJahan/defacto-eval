@@ -1,4 +1,4 @@
-"""Map VeriScope findings to common AI-governance frameworks.
+"""Map DeFacto findings to common AI-governance frameworks.
 
 The references are plain-language guidance, not legal advice, and point at the
 function/principle/article level so they stay correct as the underlying texts

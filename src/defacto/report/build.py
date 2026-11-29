@@ -326,7 +326,7 @@ def hacking_findings(result: dict) -> list:
 
 def build_report(target: str, findings: list, extra_meta: Optional[dict] = None) -> dict:
     meta: dict = {
-        "tool": "veriscope",
+        "tool": "defacto",
         "version": __version__,
         "target": target,
         "generated_at": datetime.now(timezone.utc).isoformat(),

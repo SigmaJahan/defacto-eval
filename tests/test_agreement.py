@@ -1,6 +1,6 @@
 import pytest
 
-from veriscope.judge import agreement, cohen_kappa, fleiss_kappa
+from defacto.judge import agreement, cohen_kappa, fleiss_kappa
 
 
 def _example():

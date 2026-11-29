@@ -144,7 +144,7 @@ def agreement(
     ci:
         Whether to compute a bootstrap confidence interval.
     n_bootstrap, seed, alpha, method:
-        Passed to :func:`veriscope._stats.cluster_bootstrap`.
+        Passed to :func:`defacto._stats.cluster_bootstrap`.
 
     Returns
     -------

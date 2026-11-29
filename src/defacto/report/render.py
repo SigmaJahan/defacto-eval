@@ -20,12 +20,12 @@ def _fmt(v: Any) -> str:
 
 def render_markdown(report: dict) -> str:
     meta = report.get("meta", {})
-    lines: list[str] = ["# VeriScope Audit Report", ""]
+    lines: list[str] = ["# DeFacto Audit Report", ""]
     if meta:
         target = meta.get("target") or "—"
         lines.append(f"- **Target:** {target}")
         lines.append(f"- **Generated:** {meta.get('generated_at', '—')}")
-        lines.append(f"- **Tool:** veriscope {meta.get('version', '?')}")
+        lines.append(f"- **Tool:** defacto {meta.get('version', '?')}")
         lines.append("")
     findings = report.get("findings", [])
     if not findings:

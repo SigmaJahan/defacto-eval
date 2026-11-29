@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from veriscope._stats import (
+from defacto._stats import (
     cluster_bootstrap,
     pearson,
     permutation_test,

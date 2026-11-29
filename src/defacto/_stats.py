@@ -1,4 +1,4 @@
-"""Dependency-free statistics used across VeriScope.
+"""Dependency-free statistics used across DeFacto.
 
 Everything here is implemented on NumPy plus the Python standard library so the
 package has exactly one hard dependency and every number it emits is

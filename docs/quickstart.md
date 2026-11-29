@@ -41,11 +41,11 @@ analysis.
 ## CLI
 
 ```bash
-veriscope judge judge_records.json -o report.md
-veriscope contamination --train train.txt --test test.txt --n 13
-veriscope probe --texts items.txt --groups groups.txt
-veriscope hack reward_records.json -o report.md
-veriscope report findings.json --format markdown
+defacto judge judge_records.json -o report.md
+defacto contamination --train train.txt --test test.txt --n 13
+defacto probe --texts items.txt --groups groups.txt
+defacto hack reward_records.json -o report.md
+defacto report findings.json --format markdown
 ```
 
 Every command accepts `--format json` for machine-readable output.

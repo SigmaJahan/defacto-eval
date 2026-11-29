@@ -1,6 +1,6 @@
-"""VeriScope: evaluation-integrity and verifier-audit toolkit for LLM systems.
+"""DeFacto: evaluation-integrity and verifier-audit toolkit for LLM systems.
 
-VeriScope answers one question for people who build, validate, or govern LLM
+DeFacto answers one question for people who build, validate, or govern LLM
 systems: *is this evaluation result actually true?* It detects data leakage and
 benchmark contamination, measures how trustworthy an LLM judge or reward model
 is (agreement, calibration, risk-coverage, abstention), flags reward hacking,

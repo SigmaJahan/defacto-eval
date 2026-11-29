@@ -1,4 +1,4 @@
-"""Command-line interface for VeriScope."""
+"""Command-line interface for DeFacto."""
 
 from __future__ import annotations
 
@@ -112,10 +112,10 @@ def _cmd_report(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="veriscope",
+        prog="defacto",
         description="Evaluation-integrity and verifier-audit toolkit for LLM systems.",
     )
-    p.add_argument("--version", action="version", version=f"veriscope {__version__}")
+    p.add_argument("--version", action="version", version=f"defacto {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
     def common(sp, *names):

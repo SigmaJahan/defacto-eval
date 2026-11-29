@@ -1,4 +1,4 @@
-"""End-to-end VeriScope demo.
+"""End-to-end DeFacto demo.
 
 Run from the repo root:
 
@@ -7,10 +7,10 @@ Run from the repo root:
 Each section builds a small, self-contained example and prints the audit report.
 """
 
-from veriscope.hack import detect_hacking
-from veriscope.judge import analyze_judge
-from veriscope.leakage import identity_probe, ngram_containment
-from veriscope.report import (
+from defacto.hack import detect_hacking
+from defacto.judge import analyze_judge
+from defacto.leakage import identity_probe, ngram_containment
+from defacto.report import (
     build_report,
     contamination_findings,
     hacking_findings,

@@ -1,6 +1,6 @@
 import pytest
 
-from veriscope.hack import detect_hacking, reward_drift, reward_success_gap
+from defacto.hack import detect_hacking, reward_drift, reward_success_gap
 
 
 def test_reward_success_gap_healthy():
