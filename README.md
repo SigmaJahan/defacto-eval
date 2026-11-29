@@ -4,7 +4,6 @@
 [![PyPI version](https://img.shields.io/pypi/v/defacto-eval.svg)](https://pypi.org/project/defacto-eval/)
 [![Python versions](https://img.shields.io/pypi/pyversions/defacto-eval.svg)](https://pypi.org/project/defacto-eval/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Coverage](https://codecov.io/gh/SigmaJahan/defacto-eval/branch/main/graph/badge.svg)](https://codecov.io/gh/SigmaJahan/defacto-eval)
 
 DeFacto checks whether an LLM evaluation result is true. It finds benchmark
 leakage, measures how reliable an LLM judge or reward model is, flags reward
