@@ -51,3 +51,24 @@ def test_cli_judge_plot(tmp_path):
     rc = main(["judge", str(records), "--plot", str(plot), "--output", str(tmp_path / "r.md")])
     assert rc == 0
     assert plot.exists()
+
+
+def test_cli_hack_reads_groups(tmp_path):
+    import json
+
+    from defacto.cli import main
+
+    rows = []
+    for i in range(300):
+        success = i % 2
+        group = "c" if i % 3 == 0 else "a"
+        reward = 0.95 if (success or group == "c") else 0.1
+        rows.append({"reward": reward, "success": success, "group": group})
+    src = tmp_path / "r.json"
+    src.write_text(json.dumps(rows))
+    out = tmp_path / "r.json.out"
+    assert (
+        main(["hack", str(src), "--n-permutations", "50", "--format", "json", "-o", str(out)]) == 0
+    )
+    types = [f["type"] for f in json.loads(out.read_text())["findings"]]
+    assert "subgroup_reward_hacking" in types

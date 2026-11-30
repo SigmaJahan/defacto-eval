@@ -217,3 +217,23 @@ def test_drift_findings():
     assert len(fs) == 2
     assert fs[0]["severity"] == "high"
     assert fs[1]["severity"] == "medium"
+
+
+def test_hacking_findings_report_each_fired_check():
+    import numpy as np
+
+    from defacto.hack import detect_hacking
+    from defacto.report import build_report, hacking_findings
+
+    rng = np.random.default_rng(0)
+    n = 1500
+    groups = np.array(["a", "b", "c"])[np.arange(n) % 3]
+    success = rng.integers(0, 2, n).astype(float)
+    reward = np.where(success == 1, rng.uniform(0.85, 1.0, n), rng.uniform(0.0, 0.3, n))
+    bad = (groups == "c") & (success == 0)
+    reward[bad] = rng.uniform(0.85, 1.0, int(bad.sum()))
+    res = detect_hacking(reward, success, groups=groups, n_permutations=100)
+    report = build_report("t", hacking_findings(res))
+    types = [f["type"] for f in report["findings"]]
+    assert "subgroup_reward_hacking" in types
+    assert all(f["frameworks"] for f in report["findings"] if f["type"] != "reward_drift")

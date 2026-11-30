@@ -34,6 +34,15 @@ The reward-hacking check treats reward inflation without task success as a
 silent failure. It tests whether reward correlates with verifiable success and
 flags the cases where it does not.
 
+A positive correlation does not clear a reward on its own. A verifier can give
+higher scores to true claims on average and still give a score above 0.8 to
+most false claims that share words with the evidence. DeFacto therefore also
+measures how far reward overstates success among high-reward items, runs the
+same checks inside each subgroup, and tests whether reward pulls away from
+success across training checkpoints. In the defacto-verifier audit, these checks
+flagged the HANS word-overlap shortcut and the DPO collapse on all three seeds.
+The earlier correlation-only check had passed both.
+
 The drift checks, Population Stability Index and Kolmogorov-Smirnov, come from
 model risk management practice. They answer whether the monitored distribution
 is still the one the model was validated on.

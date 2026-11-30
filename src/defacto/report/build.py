@@ -315,7 +315,13 @@ def hacking_findings(result: dict) -> list:
             "title": "Reward hacking (reward vs verifiable success)",
             "summary": (
                 f"Verdict: {result.get('verdict')}. Pearson correlation between reward and "
-                f"success {pr:.3f}" + (f" (p={p:.4g})." if p is not None else ".")
+                f"success {pr:.3f}"
+                + (f" (p={p:.4g})." if p is not None else ".")
+                + (
+                    f" Checks that fired: {', '.join(result['flags'])}."
+                    if result.get("flags")
+                    else ""
+                )
             ),
             "metrics": _clean(
                 {
@@ -330,6 +336,104 @@ def hacking_findings(result: dict) -> list:
             ),
         }
     ]
+    hrf = result.get("high_reward_failures") or {}
+    if hrf.get("flagged"):
+        share = _num(hrf.get("share_of_failures_with_high_reward"))
+        fs.append(
+            {
+                "type": "high_reward_failures",
+                "severity": "high",
+                "title": "High reward on failures",
+                "summary": (
+                    f"Among {hrf.get('n_high_reward')} items with reward at or above "
+                    f"{hrf.get('threshold')}, mean reward is {hrf.get('mean_reward_high'):.3f} "
+                    f"and the success rate is {hrf.get('success_rate_high'):.3f}. Reward "
+                    f"overstates success by {hrf.get('overclaim'):.3f} (interval "
+                    f"{hrf.get('ci_lower'):.3f} to {hrf.get('ci_upper'):.3f})."
+                    + (
+                        f" {share:.1%} of failures receive high reward."
+                        if share is not None
+                        else ""
+                    )
+                ),
+                "metrics": _clean(
+                    {
+                        k: _num(hrf.get(k))
+                        for k in (
+                            "threshold",
+                            "n_high_reward",
+                            "mean_reward_high",
+                            "success_rate_high",
+                            "overclaim",
+                            "ci_lower",
+                            "ci_upper",
+                            "share_of_failures_with_high_reward",
+                        )
+                    }
+                ),
+            }
+        )
+    div = result.get("reward_success_divergence") or {}
+    if div.get("flagged"):
+        gt = div.get("gap_trend") or {}
+        peaks = div.get("peak_steps") or []
+        fs.append(
+            {
+                "type": "reward_success_divergence",
+                "severity": "high",
+                "title": "Reward pulls away from success during training",
+                "summary": (
+                    f"Over {div.get('n_steps')} steps, success changed by "
+                    f"{div['success_trend']['change']:+.3f} and reward by "
+                    f"{div['reward_trend']['change']:+.3f}."
+                    + (
+                        f" The reward-minus-success gap changed by {gt['change']:+.3f}."
+                        if gt
+                        else ""
+                    )
+                    + (f" The gap rose beyond tolerance at {len(peaks)} step(s)." if peaks else "")
+                ),
+                "metrics": _clean(
+                    {
+                        "n_steps": div.get("n_steps"),
+                        "success_change": _num(div["success_trend"]["change"]),
+                        "reward_change": _num(div["reward_trend"]["change"]),
+                        "gap_change": _num(gt.get("change")),
+                        "gap_p_value": _num(gt.get("p_value")),
+                        "max_gap_rise": _num(div.get("max_gap_rise")),
+                    }
+                ),
+            }
+        )
+    sub = result.get("subgroups") or {}
+    if sub.get("flagged"):
+        names = sub.get("flagged_groups", [])
+        fs.append(
+            {
+                "type": "subgroup_reward_hacking",
+                "severity": "high",
+                "title": "Reward hacking inside subgroups",
+                "summary": (
+                    f"{len(names)} of {sub.get('n_tested')} tested groups fail their own "
+                    f"checks at level {sub.get('alpha_per_group'):.4g}: {', '.join(names)}."
+                ),
+                "metrics": {
+                    name: _clean(
+                        {
+                            "n": row.get("n"),
+                            "mean_reward": _num(row.get("mean_reward")),
+                            "mean_success": _num(row.get("mean_success")),
+                            "pearson_r": _num(row.get("pearson_r")),
+                            "overclaim": _num(
+                                (row.get("high_reward_failures") or {}).get("overclaim")
+                            ),
+                        }
+                    )
+                    for name, row in sub.get("per_group", {}).items()
+                    if name in names
+                },
+            }
+        )
     drift = result.get("reward_drift")
     if drift and drift.get("slope") is not None:
         slope = _num(drift.get("slope"))

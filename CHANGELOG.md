@@ -3,6 +3,32 @@
 Notable changes to DeFacto, newest first. Versioning follows Semantic
 Versioning.
 
+## Unreleased
+
+### Added
+
+- `high_reward_failures` in `defacto.hack`. It measures how far reward
+  overstates success among items with reward at or above a threshold, with a
+  bootstrap interval, and reports the share of failures that get high reward.
+- `reward_success_divergence`. It tests whether the gap between reward and
+  success grows over training steps, and it also catches a collapse that later
+  recovers.
+- `subgroup_hacking`. It runs the correlation and high-reward checks inside
+  each group with a Bonferroni-corrected level.
+- `detect_hacking` takes `groups`, `reward_threshold`, `tolerance`,
+  `drift_tolerance` and `n_bootstrap`, and returns `flags`, the list of every
+  check that fired.
+- The `hack` command reads an optional `group` field and takes
+  `--reward-threshold` and `--tolerance`.
+- Report findings and governance references for the three new checks.
+
+### Changed
+
+- `detect_hacking` no longer returns `no_hacking_signal` from a positive
+  correlation alone. Any fired check now sets the verdict, and the step trend
+  now feeds into the verdict. Results that passed under 0.2.0 can now be
+  flagged.
+
 ## 0.2.0 - 2026-11-29
 
 ### Added

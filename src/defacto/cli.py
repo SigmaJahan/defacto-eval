@@ -150,8 +150,16 @@ def _cmd_hack(args) -> int:
     rewards = [r["reward"] for r in records]
     successes = [r["success"] for r in records]
     steps = [r["step"] for r in records] if _has(records, "step") else None
+    groups = [r["group"] for r in records] if _has(records, "group") else None
     result = detect_hacking(
-        rewards, successes, steps=steps, seed=args.seed, n_permutations=args.n_permutations
+        rewards,
+        successes,
+        steps=steps,
+        groups=groups,
+        seed=args.seed,
+        n_permutations=args.n_permutations,
+        reward_threshold=args.reward_threshold,
+        tolerance=args.tolerance,
     )
     report = build_report(args.records, hacking_findings(result))
     _emit(report, args.format, args.output)
@@ -221,8 +229,20 @@ def build_parser() -> argparse.ArgumentParser:
     pr.set_defaults(func=_cmd_probe)
 
     h = sub.add_parser("hack", help="detect reward hacking vs verifiable success")
-    h.add_argument("records", help="JSON: list of {reward, success, step?}")
+    h.add_argument("records", help="JSON: list of {reward, success, step?, group?}")
     h.add_argument("--n-permutations", type=int, default=1000)
+    h.add_argument(
+        "--reward-threshold",
+        type=float,
+        default=0.8,
+        help="reward at or above this counts as high (rewards in [0, 1])",
+    )
+    h.add_argument(
+        "--tolerance",
+        type=float,
+        default=0.1,
+        help="largest overclaim of success among high-reward items that passes",
+    )
     h.add_argument("--seed", type=int, default=0)
     h.add_argument("--plot", default=None, help="save a reward-success scatter to this path")
     common(h)

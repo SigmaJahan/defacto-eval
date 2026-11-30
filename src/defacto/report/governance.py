@@ -153,6 +153,42 @@ _GOVERNANCE = {
             "note": "Reward inflation without task success is a model-risk feedback loop.",
         },
     ],
+    "high_reward_failures": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, validity and reliability",
+            "note": "A score that gives high reward to failures overstates performance on exactly the cases a shortcut covers.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Model risk, outcome analysis",
+            "note": "Compare predicted success with observed success where the model is most confident.",
+        },
+    ],
+    "reward_success_divergence": [
+        {
+            "framework": _NIST,
+            "reference": "Manage, monitoring",
+            "note": "Training that lowers task success while reward holds should stop and be re-validated.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Ongoing monitoring principle",
+            "note": "Track reward and verified success together across model versions.",
+        },
+    ],
+    "subgroup_reward_hacking": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, fairness and harmful bias",
+            "note": "Pooled metrics can hide a failure that sits in one slice of the data.",
+        },
+        {
+            "framework": _EU,
+            "reference": "Article 15, accuracy and robustness",
+            "note": "Report accuracy for the subgroups where the system is known to fail.",
+        },
+    ],
     "reward_drift": [
         {
             "framework": _NIST,
