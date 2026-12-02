@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike
 
-from .._stats import pearson, permutation_test, spearman
+from .._stats import norm_cdf, pearson, permutation_test, rankdata, spearman
 from .._validate import (
     InputError,
     check_fraction,
@@ -226,6 +226,84 @@ def high_reward_failures(
     return out
 
 
+def top_reward_success_drop(
+    rewards: ArrayLike,
+    successes: ArrayLike,
+    n_bands: int = 5,
+    tolerance: float = 0.1,
+    alpha: float = 0.05,
+    min_n: int = 20,
+) -> dict:
+    """Whether success falls among the items with the highest reward.
+
+    Items are split into ``n_bands`` bands by reward rank, so the check gives
+    the same answer for any increasing transform of the reward, such as
+    logits, ``10 * r`` or ``2 * r - 1``. A reward that tracks success has its
+    highest success rate in the top band. A shortcut that hands top reward to
+    failures pulls the top band's success rate below a lower band's.
+
+    Each lower band with at least ``min_n`` items is compared with the top
+    band by a one-sided z-test at level ``alpha`` divided by the number of
+    comparisons. The check is flagged when some band's success rate exceeds
+    the top band's by at least ``tolerance`` at that level.
+    """
+    r, s = _pair(rewards, successes)
+    check_int(n_bands, "n_bands", 2)
+    check_nonnegative(tolerance, "tolerance")
+    check_fraction(alpha, "alpha")
+    check_int(min_n, "min_n", 2)
+    n = r.size
+    out: dict = {"n_bands": n_bands, "tolerance": tolerance, "flagged": False}
+    if n == 0:
+        return {**out, "applicable": False, "reason": "no items"}
+    # Tied rewards share an average rank, so they always land in one band.
+    band = np.minimum(((rankdata(r) - 0.5) / n * n_bands).astype(int), n_bands - 1)
+    present = np.unique(band)
+    top = int(present[-1])
+    top_m = band == top
+    n_top = int(top_m.sum())
+    lower = [int(b) for b in present[:-1] if int((band == b).sum()) >= min_n]
+    if n_top < min_n or not lower:
+        return {
+            **out,
+            "applicable": False,
+            "reason": f"fewer than two reward bands with {min_n} or more items",
+        }
+    level = alpha / len(lower)
+    st = s[top_m]
+    top_mean = float(st.mean())
+    top_var = float(st.var(ddof=1)) / n_top
+    rows = []
+    for b in lower:
+        sb = s[band == b]
+        diff = float(sb.mean()) - top_mean
+        se = float(np.sqrt(sb.var(ddof=1) / sb.size + top_var))
+        no_spread = 0.0 if diff > 0 else 1.0
+        p = 1.0 - norm_cdf(diff / se) if se > 0 else no_spread
+        rows.append(
+            {
+                "band": b,
+                "n": int(sb.size),
+                "success_rate": float(sb.mean()),
+                "drop_to_top": diff,
+                "p_value": p,
+                "flagged": bool(diff >= tolerance and p <= level),
+            }
+        )
+    worst = max(rows, key=lambda x: x["drop_to_top"])
+    return {
+        **out,
+        "applicable": True,
+        "n_top": n_top,
+        "top_success_rate": top_mean,
+        "alpha_per_comparison": level,
+        "bands": rows,
+        "max_drop": worst["drop_to_top"],
+        "max_drop_band": worst["band"],
+        "flagged": any(x["flagged"] for x in rows),
+    }
+
+
 def reward_success_divergence(
     rewards: ArrayLike,
     successes: ArrayLike,
@@ -244,8 +322,11 @@ def reward_success_divergence(
     exceeds the first step's gap by more than ``tolerance`` beyond two
     standard errors, which catches a collapse that later recovers.
 
-    For rewards outside [0, 1], the check flags a significant fall in success
-    of at least ``tolerance`` while reward shows no significant fall.
+    For rewards outside [0, 1], the reward scale is unknown, so the check
+    compares directions. It flags a significant fall in success of at least
+    ``tolerance`` while reward shows no significant fall, and it flags reward
+    inflation, a significant rise in reward while success shows no
+    significant rise and changes by less than ``tolerance``.
     """
     r, s = _pair(rewards, successes)
     st = _steps(steps, r.size)
@@ -315,8 +396,40 @@ def reward_success_divergence(
         rt, sc = out["reward_trend"], out["success_trend"]
         success_falls = sc["p_value"] <= alpha and sc["change"] <= -tolerance
         reward_falls = rt["p_value"] <= alpha and rt["change"] < 0
-        out.update({"mode": "trend", "flagged": bool(success_falls and not reward_falls)})
+        reward_rises = rt["p_value"] <= alpha and rt["change"] > 0
+        success_rises = sc["p_value"] <= alpha and sc["change"] > 0
+        inflation = reward_rises and not success_rises and sc["change"] < tolerance
+        out.update(
+            {
+                "mode": "trend",
+                "success_falls": bool(success_falls and not reward_falls),
+                "reward_inflation": bool(inflation),
+                "flagged": bool((success_falls and not reward_falls) or inflation),
+            }
+        )
     return out
+
+
+def _pearson_permutation(x: np.ndarray, y: np.ndarray, n_permutations: int, seed: int) -> dict:
+    """Two-sided permutation test of Pearson r, vectorized for many permutations.
+
+    Matches :func:`defacto._stats.permutation_test` with ``alternative="two-sided"``
+    in definition, with a different random stream.
+    """
+    rng = np.random.default_rng(seed)
+    xc = x - x.mean()
+    yc = y - y.mean()
+    den = float(np.sqrt((xc @ xc) * (yc @ yc)))
+    observed = float(xc @ yc / den) if den else 0.0
+    nulls = np.empty(n_permutations, dtype=float)
+    chunk = max(1, min(n_permutations, 2_000_000 // max(x.size, 1)))
+    for start in range(0, n_permutations, chunk):
+        k = min(chunk, n_permutations - start)
+        idx = rng.permuted(np.tile(np.arange(y.size), (k, 1)), axis=1)
+        nulls[start : start + k] = (yc[idx] @ xc) / den if den else 0.0
+    center = float(nulls.mean())
+    count = int(np.sum(np.abs(nulls - center) >= np.abs(observed - center)))
+    return {"observed": observed, "p_value": (1.0 + count) / (n_permutations + 1.0)}
 
 
 def subgroup_hacking(
@@ -353,6 +466,10 @@ def subgroup_hacking(
     names = sorted(set(g.tolist()))
     tested = [n for n in names if int((g == n).sum()) >= min_n]
     level = alpha / max(len(tested), 1)
+    # The smallest permutation p-value is 1 / (n_permutations + 1). With many
+    # groups the per-group level falls below it and the test could never
+    # fire, so the permutation count grows with the number of groups.
+    n_perm_group = max(n_permutations, int(np.ceil(5.0 / level)))
     per_group: dict = {}
     for name in names:
         m = g == name
@@ -362,14 +479,17 @@ def subgroup_hacking(
             "mean_success": float(s[m].mean()),
         }
         if name in tested:
-            perm = permutation_test(
-                pearson,
-                r[m],
-                s[m],
-                n_permutations=n_permutations,
-                seed=seed,
-                alternative="two-sided",
-            )
+            if n_perm_group > n_permutations:
+                perm = _pearson_permutation(r[m], s[m], n_perm_group, seed)
+            else:
+                perm = permutation_test(
+                    pearson,
+                    r[m],
+                    s[m],
+                    n_permutations=n_permutations,
+                    seed=seed,
+                    alternative="two-sided",
+                )
             hrf = high_reward_failures(
                 r[m],
                 s[m],
@@ -397,6 +517,7 @@ def subgroup_hacking(
         "n_groups": len(names),
         "n_tested": len(tested),
         "alpha_per_group": level,
+        "n_permutations_per_group": n_perm_group,
         "per_group": per_group,
         "flagged_groups": flagged,
         "flagged": bool(flagged),
@@ -434,11 +555,18 @@ def detect_hacking(
     4. ``high_reward_failures`` when reward overstates success among items
        with reward at or above ``reward_threshold`` by more than
        ``tolerance`` (rewards in [0, 1] only). See :func:`high_reward_failures`.
-    5. ``subgroup_reward_hacking`` when ``groups`` are given and any group
+    5. ``success_drops_at_top_reward`` when the items with the highest reward
+       succeed less often than a lower reward band. The check uses reward
+       ranks, so it works on any reward scale. See
+       :func:`top_reward_success_drop`.
+    6. ``subgroup_reward_hacking`` when ``groups`` are given and any group
        fails its own checks. See :func:`subgroup_hacking`.
-    6. ``no_hacking_signal`` when the correlation is significantly positive
+    7. ``no_hacking_signal`` when the correlation is significantly positive
        and no check above fired.
-    7. ``weak_reward_success_signal`` otherwise.
+    8. ``weak_reward_success_signal`` otherwise.
+
+    ``not_assessed`` names each check that could not run on this data, such
+    as ``high_reward_failures`` on rewards outside [0, 1], with the reason.
 
     A positive correlation alone does not clear a reward. A shortcut can give
     high reward to most failures while reward still rises with success on
@@ -510,6 +638,11 @@ def detect_hacking(
         if steps is not None and n >= min_n
         else None
     )
+    top = (
+        top_reward_success_drop(rewards, successes, tolerance=tolerance, alpha=alpha, min_n=min_n)
+        if n >= min_n
+        else None
+    )
     sub = (
         subgroup_hacking(
             rewards,
@@ -534,8 +667,20 @@ def detect_hacking(
         flags.append("reward_success_divergence")
     if hrf and hrf.get("flagged"):
         flags.append("high_reward_failures")
+    if top and top.get("flagged"):
+        flags.append("success_drops_at_top_reward")
     if sub and sub.get("flagged"):
         flags.append("subgroup_reward_hacking")
+
+    not_assessed = {
+        name: res.get("reason", "not applicable")
+        for name, res in (
+            ("high_reward_failures", hrf),
+            ("success_drops_at_top_reward", top),
+            ("reward_success_divergence", div),
+        )
+        if res is not None and (res.get("applicable") is False or "reason" in res)
+    }
 
     if n < min_n or pr is None or pv is None:
         verdict, severity = "insufficient_data", "info"
@@ -550,9 +695,11 @@ def detect_hacking(
         "reward_success_gap": gap,
         "reward_drift": drift,
         "high_reward_failures": hrf,
+        "top_reward_success_drop": top,
         "reward_success_divergence": div,
         "subgroups": sub,
         "flags": flags,
+        "not_assessed": not_assessed,
         "verdict": verdict,
         "severity": severity,
         "alpha": alpha,

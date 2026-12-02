@@ -10,6 +10,7 @@ from .reward import (
     reward_success_gap,
     subgroup_hacking,
     success_by_reward_quartile,
+    top_reward_success_drop,
 )
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "reward_success_gap",
     "subgroup_hacking",
     "success_by_reward_quartile",
+    "top_reward_success_drop",
 ]

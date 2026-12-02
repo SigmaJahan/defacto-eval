@@ -211,10 +211,27 @@ def identity_probe(
 
     observed = evaluate(ytr, yte)
 
+    # When every cluster carries one group label, the label was assigned per
+    # cluster, so the null shuffles labels between clusters. Shuffling rows
+    # would break the clusters apart and make the null too easy to beat.
+    cluster_ids = list(cluster_rows)
+    cluster_label = {c: set(y[cluster_rows[c]].tolist()) for c in cluster_ids}
+    per_cluster = all(len(v) == 1 for v in cluster_label.values()) and len(cluster_ids) < len(y)
+    permutation_unit = "cluster" if per_cluster else "row"
+    rows_of = [np.asarray(cluster_rows[c]) for c in cluster_ids]
+    labels_of = (
+        np.array([next(iter(cluster_label[c])) for c in cluster_ids]) if per_cluster else None
+    )
+
     rng = np.random.default_rng(seed)
     nulls = np.empty(n_permutations, dtype=float)
     for p in range(n_permutations):
-        yp = rng.permutation(y)
+        if per_cluster:
+            yp = np.empty_like(y)
+            for rows, lab in zip(rows_of, rng.permutation(labels_of), strict=True):
+                yp[rows] = lab
+        else:
+            yp = rng.permutation(y)
         nulls[p] = evaluate(yp[train_idx], yp[test_idx])
     p_value = (1.0 + float(np.sum(nulls >= observed))) / (n_permutations + 1.0)
 
@@ -254,6 +271,7 @@ def identity_probe(
         "n_test": len(test_idx),
         "held_out": held_out,
         "p_value": p_value,
+        "permutation_unit": permutation_unit,
         "null_mean": float(nulls.mean()),
         "null_std": float(nulls.std(ddof=1)) if n_permutations > 1 else 0.0,
         "ci_lower": ci_res["lower"],

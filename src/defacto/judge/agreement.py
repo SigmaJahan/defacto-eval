@@ -16,6 +16,9 @@ import numpy as np
 from .._stats import cluster_bootstrap
 from .._validate import InputError, check_choice, check_fraction, check_int, same_length
 
+# Stands in for an abstention when abstentions are scored as errors.
+ABSTAINED = "__defacto_abstained__"
+
 
 def _label_index(labels: list, values) -> dict:
     """Map each label to its position, refusing data labels missing from ``labels``."""
@@ -175,6 +178,10 @@ def agreement(
     -------
     dict with ``kappa``, ``po``, ``pe``, ``n_pairs``, ``n_total``,
     ``n_abstained``, ``labels`` and (when ``ci``) ``ci_lower``/``ci_upper``.
+    When the judge abstains on any item with a gold label (and ``weights`` is
+    ``None``), it also has ``kappa_abstain_as_error`` and
+    ``accuracy_abstain_as_error``, which count each abstention as a wrong
+    answer, with ``abstain_as_error_ci_lower``/``_upper`` when ``ci``.
     """
     gold = list(gold)
     judge = list(judge)
@@ -187,8 +194,12 @@ def agreement(
     clusters = list(range(n_total)) if clusters is None else list(clusters)
 
     by_cluster: dict = defaultdict(list)
+    by_cluster_all: dict = defaultdict(list)
     for g, j, c in zip(gold, judge, clusters, strict=False):
-        if g is not None and j is not None:
+        if g is None:
+            continue
+        by_cluster_all[c].append((g, ABSTAINED if j is None else j))
+        if j is not None:
             by_cluster[c].append((g, j))
     groups = list(by_cluster.values())
 
@@ -232,4 +243,26 @@ def agreement(
         result["ci_upper"] = ci_res["upper"]
         result["ci_se"] = ci_res["se"]
         result["ci_method"] = method
+
+    # A judge that abstains on the items it would get wrong looks perfect on
+    # the items it answers. Scoring each abstention as a wrong answer, an
+    # extra category that never matches gold, shows that cost.
+    n_gold_abstained = sum(len(v) for v in by_cluster_all.values()) - len(pairs)
+    if n_gold_abstained and weights is None:
+        groups_all = list(by_cluster_all.values())
+        stat_all = _pair_statistic(labels + [ABSTAINED], None)
+        result["kappa_abstain_as_error"] = stat_all(groups_all)
+        correct = sum(1 for grp in groups_all for g, j in grp if g == j)
+        result["accuracy_abstain_as_error"] = correct / sum(len(v) for v in groups_all)
+        if ci:
+            ci_all = cluster_bootstrap(
+                groups_all,
+                stat_all,
+                n_bootstrap=n_bootstrap,
+                seed=seed,
+                alpha=alpha,
+                method=method,
+            )
+            result["abstain_as_error_ci_lower"] = ci_all["lower"]
+            result["abstain_as_error_ci_upper"] = ci_all["upper"]
     return result

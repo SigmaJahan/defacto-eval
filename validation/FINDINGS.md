@@ -141,5 +141,46 @@ regression test.
   gets a normal severity. Step 3 handles that case.
 - **Tier 4, docs, partly fixed.** The README now calls the p-values Monte
   Carlo. The `judge_risk_coverage` governance reference waits for step 4.
-- **#5, not fixed yet.** The input checks do not change short-item scoring.
-  Step 2 adds exact-match hashing.
+- **#5.** Fixed in step 2.
+
+### Step 2, Tier 1 misses (2026-12-01)
+
+`tests/test_tier1_fixes.py` holds the regression tests. The numbers below
+come from re-running the stress scenarios on the changed code, with 100 to 400
+seeds unless noted.
+
+| # | Fix | Before | After |
+|---|---|---|---|
+| 1 | Rank-based check `success_drops_at_top_reward`, same answer on any reward scale | `no_hacking_signal` in 100% of rescaled-shortcut runs | caught in 89% at n = 1,000 with 20% of failures shortcut, 100% at 40% or at n = 10,000, identical across logit, `10r`, `2r-1` and `0.79r` |
+| 3 | Kappa with abstentions scored as errors, severity from the lower kappa | kappa 1.0, interval [1.0, 1.0], "info" | 0.604, interval 0.570 to 0.637, rated "low" |
+| 4 | Normalized text (NFKC, case folding, punctuation and zero-width characters removed) and token coverage | recall 1%, 0.1% and 30% for lowercased, punctuation-stripped and one-word-swapped copies | 100%, 100% and 75% at coverage of 0.8 or more (98% at 0.5 or more) |
+| 5 | Whole-item exact match for items shorter than n | short verbatim copies 0%, severity "low" | 100%, severity "high", clean short items 0% |
+| 6 | PSI bins at reference quantiles, open at both ends | 1 SD shift with one outlier caught 0% | 100% |
+| 8 | Probe shuffles labels between clusters when each cluster has one label | false-positive rate 0.265 | 0.05 (text) and 0.058 (features), 120 seeds |
+| 9 | Reward inflation flagged on unbounded rewards | flagged 4% | 96% |
+| 10 | Permutations per group grow with the number of groups | caught 0% at 51 or more groups | 100% at 51 and 100 groups, no wrong group flagged, 40 seeds |
+
+Side effects measured:
+
+- The rank check raised no false alarm in 32 clean settings (8 reward
+  distributions by 4 sample sizes, half the runs on logit rewards).
+- The inflation rule adds at most 1.5% false alarms on clean unbounded data.
+  The peak check with few items per step (#14) remains the larger source and
+  belongs to step 3.
+- On clean GSM8K, no test item reaches coverage of 0.8. One item reaches 0.5,
+  as one item reached containment of 0.5 before.
+- PSI false alarms at n = 200 fell from 64% to 35%. At n = 50 they stay near
+  98%, which step 3 handles.
+
+Still open after step 2:
+
+- A rescaled reward with a 10% shortcut is caught in 2 to 18% of runs. The
+  rank check needs the shortcut to pull the whole top fifth of rewards below
+  a lower band. On rewards in [0, 1] the overclaim check still catches that
+  case 80% of the time at n = 1,000.
+- Copies with 5% homoglyphs or with 10% of words replaced by synonyms reach
+  coverage of 0.5 in 75% and 46% of cases.
+- Two edits pull against each other. Deleting punctuation matches
+  punctuation-stripped copies (100%) but splits "3.5" differently from a copy
+  that spaces out punctuation ("3 . 5"), which now reaches coverage of 0.8 in
+  80% of cases.

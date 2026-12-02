@@ -31,8 +31,50 @@ Versioning.
   sets or labels that differ only in case. The report shows them as a
   `judge_label_mismatch` finding.
 
+- `top_reward_success_drop` in `defacto.hack`. It splits items into bands
+  by reward rank and flags a top band that succeeds less often than a lower
+  band. It works on any reward scale, so `detect_hacking` now catches a
+  shortcut on logit or rescaled rewards, which 0.2.0 missed in every run.
+  It feeds the verdict as `success_drops_at_top_reward`.
+- `detect_hacking` returns `not_assessed`, the checks that could not run on
+  the data and why. The report lists them.
+- `ngram_containment` reports `coverage`, the share of a test item's tokens
+  inside n-grams shared with its best-matching train item. One changed word
+  breaks up to `n` n-grams but only one token.
+- `normalize_text` and a `normalize` argument (on by default) for
+  `ngram_containment`, `near_duplicates` and `near_duplicates_minhash`.
+- `agreement` and `analyze_judge` return `kappa_abstain_as_error` and
+  `accuracy_abstain_as_error`, with an interval, whenever the judge abstains.
+- `psi` takes `binning`, `"quantile"` (the new default) or `"uniform"`.
+- The identity probe returns `permutation_unit`.
+
 ### Changed
 
+- Text is normalized before n-gram matching (NFKC, case folding, punctuation
+  removed, zero-width characters removed). A lowercased GSM8K copy was found
+  1% of the time and is now found 100% of the time. Pass `normalize=False`
+  for the 0.2.0 behavior.
+- Test items shorter than `n` tokens are matched whole against the train
+  set. A verbatim short copy scored 0.0 and now scores 1.0. Identical short
+  texts are now reported as near-duplicates.
+- The contamination finding counts items by token coverage. Its severity can
+  rise on data where 0.2.0 reported low.
+- PSI bins at the reference sample's quantiles by default. One outlier hid a
+  1 SD shift in every run with fixed-width bins. It is now caught in every
+  run. PSI values differ from 0.2.0. Pass `binning="uniform"` for the old
+  bins.
+- The identity probe shuffles group labels between clusters when every
+  cluster carries one label. Shuffling rows gave a false-positive rate of
+  0.265 at a nominal 0.05. It is now 0.05.
+- The judge agreement finding reports kappa with abstentions scored as
+  errors, and its severity follows the lower of the two kappas. A judge that
+  abstained on every error was rated "info" with kappa 1.0.
+- On rewards outside [0, 1], `reward_success_divergence` also flags reward
+  inflation, a significant rise in reward while success does not rise. It was
+  flagged in 4% of runs and is now flagged in 96%.
+- `subgroup_hacking` raises the permutation count with the number of groups.
+  With more than 50 groups the per-group level fell below the smallest
+  possible p-value, so a bad group was never caught.
 - A NaN or infinite value now raises an error by default. Before, one NaN
   reward turned every hacking check off, and one NaN in a PSI reference hid a
   2 SD shift.

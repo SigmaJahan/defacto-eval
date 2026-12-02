@@ -177,6 +177,18 @@ _GOVERNANCE = {
             "note": "Compare predicted success with observed success where the model is most confident.",
         },
     ],
+    "success_drops_at_top_reward": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, validity and reliability",
+            "note": "A reward that ranks failures above successes at the top of its range rewards a shortcut.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Model risk, outcome analysis",
+            "note": "Observed outcomes should improve with the model score across its whole range.",
+        },
+    ],
     "reward_success_divergence": [
         {
             "framework": _NIST,

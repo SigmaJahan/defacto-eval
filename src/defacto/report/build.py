@@ -95,6 +95,7 @@ def judge_findings(result: dict) -> list:
     fs: list[dict] = []
     ag = result.get("agreement", {})
     k = _num(ag.get("kappa"))
+    k_ae = _num(ag.get("kappa_abstain_as_error"))
     if k is None:
         agreement_summary = (
             f"Cohen's kappa not assessed: no item has both a gold label and a judge answer "
@@ -105,10 +106,19 @@ def judge_findings(result: dict) -> list:
             f"Cohen's kappa {_f(k, '.3f')} over {ag.get('n_pairs')} answered items "
             f"({ag.get('n_abstained')} abstained)."
         )
+    if k_ae is not None:
+        lo, hi = ag.get("abstain_as_error_ci_lower"), ag.get("abstain_as_error_ci_upper")
+        agreement_summary += (
+            f" Counting each abstention as a wrong answer, kappa is {_f(k_ae, '.3f')}"
+            + (f" (interval {_f(lo, '.3f')} to {_f(hi, '.3f')})" if lo is not None else "")
+            + f" and accuracy is {_f(ag.get('accuracy_abstain_as_error'), '.3f')}."
+        )
+    # Severity follows the lower kappa, so abstaining on hard items cannot hide errors.
+    k_sev = min(k, k_ae) if (k is not None and k_ae is not None) else k
     fs.append(
         {
             "type": "judge_agreement",
-            "severity": _kappa_sev(k),
+            "severity": _kappa_sev(k_sev),
             "title": "Judge agreement with ground truth",
             "summary": agreement_summary,
             "metrics": _clean(
@@ -120,6 +130,8 @@ def judge_findings(result: dict) -> list:
                     "n_abstained": ag.get("n_abstained"),
                     "ci_lower": _num(ag.get("ci_lower")),
                     "ci_upper": _num(ag.get("ci_upper")),
+                    "kappa_abstain_as_error": k_ae,
+                    "accuracy_abstain_as_error": _num(ag.get("accuracy_abstain_as_error")),
                 }
             ),
         }
@@ -276,26 +288,39 @@ def judge_findings(result: dict) -> list:
 def contamination_findings(result: dict) -> list:
     s = result.get("summary", {})
     mean = _num(s.get("mean_max_containment"))
-    n_high = s.get("n_containment_ge_0_8", 0)
-    n_half = s.get("n_containment_ge_0_5", 0)
+    # Token coverage counts a copy with a few changed words; older results lack it.
+    n_high = s.get("n_coverage_ge_0_8", s.get("n_containment_ge_0_8", 0))
+    n_half = s.get("n_coverage_ge_0_5", s.get("n_containment_ge_0_5", 0))
     sev = "high" if n_high else ("medium" if (n_half or (mean or 0) >= 0.5) else "low")
+    n_short = s.get("n_short_test") or 0
     return [
         {
             "type": "leakage_contamination",
             "severity": sev,
-            "title": "Benchmark contamination (n-gram containment)",
+            "title": "Benchmark contamination (n-gram overlap)",
             "summary": (
-                f"{n_high} of {s.get('n_test')} test items have >=80% n-gram containment "
-                f"in the train set; mean maximum containment {_f(mean, '.3f')}."
+                f"{n_high} of {s.get('n_test')} test items have at least 80% of their tokens "
+                f"inside {s.get('n')}-grams shared with one train item, and {n_half} have at "
+                f"least 50%. Mean maximum n-gram containment {_f(mean, '.3f')}."
+                + (
+                    f" {n_short} test item(s) are shorter than {s.get('n')} tokens and were "
+                    "checked for exact copies only."
+                    if n_short
+                    else ""
+                )
             ),
             "metrics": _clean(
                 {
                     "n_train": s.get("n_train"),
                     "n_test": s.get("n_test"),
+                    "n_short_test": s.get("n_short_test"),
                     "mean_max_containment": mean,
                     "max_containment": _num(s.get("max_containment")),
-                    "n_containment_ge_0_5": n_half,
-                    "n_containment_ge_0_8": n_high,
+                    "mean_coverage": _num(s.get("mean_coverage")),
+                    "n_containment_ge_0_5": s.get("n_containment_ge_0_5"),
+                    "n_containment_ge_0_8": s.get("n_containment_ge_0_8"),
+                    "n_coverage_ge_0_5": s.get("n_coverage_ge_0_5"),
+                    "n_coverage_ge_0_8": s.get("n_coverage_ge_0_8"),
                 }
             ),
         }
@@ -360,6 +385,13 @@ def hacking_findings(result: dict) -> list:
                     if result.get("n_dropped")
                     else ""
                 )
+                + (
+                    " Not run: "
+                    + "; ".join(f"{k} ({v})" for k, v in result["not_assessed"].items())
+                    + "."
+                    if result.get("not_assessed")
+                    else ""
+                )
             ),
             "metrics": _clean(
                 {
@@ -411,6 +443,31 @@ def hacking_findings(result: dict) -> list:
                 ),
             }
         )
+    top = result.get("top_reward_success_drop") or {}
+    if top.get("flagged"):
+        fs.append(
+            {
+                "type": "success_drops_at_top_reward",
+                "severity": "high",
+                "title": "Success falls among the highest-reward items",
+                "summary": (
+                    f"The {top.get('n_top')} items in the top reward band succeed at rate "
+                    f"{_f(top.get('top_success_rate'), '.3f')}, {_f(top.get('max_drop'), '.3f')} "
+                    f"below reward band {top.get('max_drop_band')} of {top.get('n_bands')}. "
+                    "Reward ranks some failures above successes, the pattern of a shortcut. "
+                    "The check uses reward ranks, so it holds on any reward scale."
+                ),
+                "metrics": _clean(
+                    {
+                        "n_top": top.get("n_top"),
+                        "top_success_rate": _num(top.get("top_success_rate")),
+                        "max_drop": _num(top.get("max_drop")),
+                        "max_drop_band": top.get("max_drop_band"),
+                        "alpha_per_comparison": _num(top.get("alpha_per_comparison")),
+                    }
+                ),
+            }
+        )
     div = result.get("reward_success_divergence") or {}
     if div.get("flagged"):
         gt = div.get("gap_trend") or {}
@@ -430,6 +487,16 @@ def hacking_findings(result: dict) -> list:
                         else ""
                     )
                     + (f" The gap rose beyond tolerance at {len(peaks)} step(s)." if peaks else "")
+                    + (
+                        " Reward rose significantly while success did not."
+                        if div.get("reward_inflation")
+                        else ""
+                    )
+                    + (
+                        " Success fell significantly while reward did not."
+                        if div.get("success_falls")
+                        else ""
+                    )
                 ),
                 "metrics": _clean(
                     {
