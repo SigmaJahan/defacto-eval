@@ -87,13 +87,15 @@ item needs an embedding model to catch, and DeFacto does not include one.
 
 ## Validation
 
-We ran each check against planted problems and clean controls with 200 to 400
+We ran each diagnostic against planted problems and clean controls with 200 to 400
 random seeds per scenario, and measured its false alarm rate and how often it
 catches a real problem. The scenarios are regression tests in
 `tests/`. Results and open issues are in
 [`validation/FINDINGS.md`](validation/FINDINGS.md).
 
-| Check, clean data | 0.2.0 | Current |
+![Study design: planted problems and clean controls for each module, the 21 failures found, and false alarm rates before and after the fixes](docs/_static/study_design.png)
+
+| Diagnostic, clean data | 0.2.0 | Current |
 |---|---|---|
 | PSI, no shift, n = 50 | 98% alarms | 5% |
 | Judge subgroup gap, 8 groups of 25 | 99% rated medium or high | 1.7% |
@@ -117,7 +119,7 @@ Every check has a plot. The `viz` extra adds these:
 
 Generate the examples with `python examples/plot_gallery.py`.
 
-The overview figure at the top comes from `python docs/figures/overview.py`.
+The overview figure at the top comes from `python docs/figures/overview.py`, and the study design figure from `python docs/figures/study_design.py`.
 
 ## Project layout
 
