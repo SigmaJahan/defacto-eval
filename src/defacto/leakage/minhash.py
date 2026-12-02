@@ -93,8 +93,13 @@ def near_duplicates_minhash(
     toks = [_tokens(t, tokenizer, normalize) for t in texts]
     shingle_sets = [set(_shingles(t, n)) for t in toks]
     mh = MinHash(num_perm=num_perm, seed=seed)
-    signatures = np.stack([mh.signature(s) for s in shingle_sets])
-    pairs = _lsh_candidates(signatures, num_bands)
+    # Texts with no n-grams share one empty signature and would all fall in
+    # one bucket. They are matched exactly by _short_exact_pairs instead.
+    keep = [i for i, sh in enumerate(shingle_sets) if sh]
+    pairs: set = set()
+    if len(keep) > 1:
+        signatures = np.stack([mh.signature(shingle_sets[i]) for i in keep])
+        pairs = {(keep[a], keep[b]) for a, b in _lsh_candidates(signatures, num_bands)}
     out = _short_exact_pairs(toks, n)
     for i, j in pairs:
         a, b = shingle_sets[i], shingle_sets[j]

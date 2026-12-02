@@ -169,6 +169,60 @@ def _pair_statistic(labels: Sequence | None, weights: str | None) -> Callable[[S
     return stat
 
 
+def _kappa_from_tables(tables: np.ndarray, k: int, weights: str | None) -> np.ndarray:
+    """Cohen's kappa for each flattened k-by-k confusion table in ``tables``."""
+    t = tables.reshape(-1, k, k)
+    n = t.sum(axis=(1, 2))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        o = t / n[:, None, None]
+        row = o.sum(axis=2)
+        col = o.sum(axis=1)
+        e = row[:, :, None] * col[:, None, :]
+        if weights is None:
+            po = np.trace(o, axis1=1, axis2=2)
+            pe = np.trace(e, axis1=1, axis2=2)
+        else:
+            w = _weight_matrix(k, weights)
+            po = (w * o).sum(axis=(1, 2))
+            pe = (w * e).sum(axis=(1, 2))
+        kappa = np.where(pe < 1.0, (po - pe) / np.where(pe < 1.0, 1.0 - pe, 1.0), 0.0)
+    return np.where(n > 0, kappa, np.nan)
+
+
+def _fast_kappa_path(groups: list, labels: list, weights: str | None) -> dict:
+    """Per-cluster confusion tables for the vectorized bootstrap."""
+    k = len(labels)
+    if k < 2:
+        return {}
+    idx = {lab: i for i, lab in enumerate(labels)}
+    feats = np.zeros((len(groups), k * k))
+    for c, grp in enumerate(groups):
+        for a, b in grp:
+            feats[c, idx[a] * k + idx[b]] += 1.0
+    return {"features": feats, "from_sums": lambda s: _kappa_from_tables(s, k, weights)}
+
+
+MIN_CI_CLUSTERS = 30
+MIN_CI_ITEMS = 100
+
+
+def _ci_warning(n_units: int, n_items: int, clustered: bool) -> str | None:
+    """A note when the bootstrap interval is likely to be too narrow."""
+    if clustered and n_units < MIN_CI_CLUSTERS:
+        return (
+            f"The interval resamples {n_units} clusters. With fewer than "
+            f"{MIN_CI_CLUSTERS}, a 95% interval covered 79% to 89% of the time with 5 "
+            "clusters and 88% to 94% with 10 in our stress tests."
+        )
+    if n_items < MIN_CI_ITEMS:
+        return (
+            f"The interval comes from {n_items} items. With fewer than {MIN_CI_ITEMS}, a "
+            "95% interval for kappa covered as little as 78% of the time in our stress "
+            "tests."
+        )
+    return None
+
+
 def agreement(
     gold: Sequence,
     judge: Sequence,
@@ -206,6 +260,8 @@ def agreement(
     -------
     dict with ``kappa``, ``po``, ``pe``, ``n_pairs``, ``n_total``,
     ``n_abstained``, ``labels`` and (when ``ci``) ``ci_lower``/``ci_upper``.
+    ``ci_warning`` explains when the interval is likely too narrow: fewer
+    than 30 clusters, or fewer than 100 answered items.
     When the judge abstains on any item with a gold label (and ``weights`` is
     ``None``), it also has ``kappa_abstain_as_error`` and
     ``accuracy_abstain_as_error``, which count each abstention as a wrong
@@ -219,6 +275,7 @@ def agreement(
     check_fraction(alpha, "alpha")
     if ci:
         check_int(n_bootstrap, "n_bootstrap", 1)
+    clustered = clusters is not None
     clusters = list(range(n_total)) if clusters is None else list(clusters)
 
     by_cluster: dict = defaultdict(list)
@@ -265,12 +322,21 @@ def agreement(
 
     if ci and pairs:
         ci_res = cluster_bootstrap(
-            groups, stat, n_bootstrap=n_bootstrap, seed=seed, alpha=alpha, method=method
+            groups,
+            stat,
+            n_bootstrap=n_bootstrap,
+            seed=seed,
+            alpha=alpha,
+            method=method,
+            **_fast_kappa_path(groups, labels, weights),
         )
         result["ci_lower"] = ci_res["lower"]
         result["ci_upper"] = ci_res["upper"]
         result["ci_se"] = ci_res["se"]
         result["ci_method"] = method
+        warning = _ci_warning(len(groups), len(pairs), clustered)
+        if warning:
+            result["ci_warning"] = warning
 
     # A judge that abstains on the items it would get wrong looks perfect on
     # the items it answers. Scoring each abstention as a wrong answer, an
@@ -290,6 +356,7 @@ def agreement(
                 seed=seed,
                 alpha=alpha,
                 method=method,
+                **_fast_kappa_path(groups_all, labels + [ABSTAINED], None),
             )
             result["abstain_as_error_ci_lower"] = ci_all["lower"]
             result["abstain_as_error_ci_upper"] = ci_all["upper"]

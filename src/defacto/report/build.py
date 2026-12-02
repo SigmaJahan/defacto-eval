@@ -141,6 +141,8 @@ def judge_findings(result: dict) -> list:
         # Too few items to tell a good judge from a bad one in either direction.
         kappa_severity = "low"
         agreement_summary += _few_items_note(ag.get("n_pairs"))
+    if ag.get("ci_warning"):
+        agreement_summary += " " + ag["ci_warning"]
     fs.append(
         {
             "type": "judge_agreement",
@@ -449,6 +451,7 @@ def probe_findings(result: dict) -> list:
                 )
                 + " This probe does not test whether test items were copied into "
                 "training. The contamination check does."
+                + (" " + result["ci_warning"] if result.get("ci_warning") else "")
             ),
             "metrics": _clean(
                 {

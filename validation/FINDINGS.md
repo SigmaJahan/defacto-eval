@@ -361,3 +361,41 @@ p-value when the samples share a tied value or the smaller has fewer than
 
 **Governance.** `judge_risk_coverage` and the three miscalibration findings
 now have governance references.
+
+### Step 5, speed and interval coverage (2026-12-02)
+
+| Case | 0.2.0 | Now |
+|---|---|---|
+| `analyze_judge` with intervals, 4,000 rows | 17.2 s | 0.21 s |
+| Same, 8,000 rows | 58 s | 0.31 s |
+| Same, 100,000 rows | about 1.8 hours, projected | 4.3 s |
+| Identity probe, 2,000 texts | 27.7 s | 8.0 s |
+| Identity probe, 10,000 texts | 401 s | 42 s |
+| MinHash, 10,000 texts shorter than n | 409 s, 3.9 GB | 0.04 s, 52 MB |
+| MinHash, 100,000 texts | 38 s | 19 s |
+| Containment with a shared template, 10k by 10k | 191 s | 1.5 s |
+| Same, 100k by 10k | over 30 minutes | 15 s, 2.8 GB peak |
+
+The kappa intervals are the same intervals. Kappa depends only on a confusion
+table, so each bootstrap resample is a sum of per-cluster tables and the BCa
+jackknife subtracts one cluster's table from the total. The new intervals
+match the old ones to within 1e-15 at 1,000 to 8,000 rows.
+
+The identity probe reuses one ridge solve for every label permutation, which
+gives the same fit. Its balanced accuracy and p-value at 2,000 and 10,000
+texts match 0.2.0 exactly. Above 1,000 clusters the BCa jackknife leaves out
+one of 1,000 random blocks of clusters at a time instead of one cluster. Both
+moments in the acceleration add over the clusters in a block, so the blocked
+estimate targets the same value. The probe interval at 2,000 texts moved by
+about 4e-5.
+
+MinHash gave every text shorter than `n` the same empty signature, so they
+all shared one LSH bucket and produced 50 million candidate pairs at 10,000
+texts. Those texts now stay out of LSH and are matched exactly, as before.
+
+Interval coverage now comes with a warning. `agreement` returns
+`ci_warning` below 30 clusters or 100 items, where a 95% interval covered
+79% to 89% of the time with 5 clusters and 78% for kappa at 30 items. The
+identity probe interval covered 82% to 92% at every size we tried, and 48.5%
+with 60 items split 90/10, so it always carries a warning that points to the
+permutation p-value. Fixing the probe interval itself is still open.

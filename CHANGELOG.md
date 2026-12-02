@@ -90,6 +90,11 @@ Versioning.
   `"permutation"`), `n_permutations` and `seed`, and returns `p_method` and
   `ties`.
 - A governance reference for `judge_risk_coverage`.
+- `cluster_bootstrap` takes `features` and `from_sums`, a fast path for
+  statistics that depend only on sums over clusters. Kappa uses it.
+- `agreement` returns `ci_warning` when the interval resamples fewer than 30
+  clusters or fewer than 100 items, and `identity_probe` always returns one
+  with the probe interval's measured coverage. The report shows both.
 
 ### Changed
 
@@ -195,6 +200,20 @@ Versioning.
   p-value rejects 4.5% to 5%. A shift on 5-point scores at n = 200 is now
   found in 66.5% of runs, up from 37%. Pass `method="asymptotic"` for the
   0.2.0 behavior.
+- Kappa intervals sum per-cluster confusion tables in one matrix product
+  per batch of resamples, and the BCa jackknife subtracts one cluster's
+  table from the total. The intervals match the earlier code to within
+  1e-15. `analyze_judge` with intervals took 58 s at 8,000 rows and now
+  takes 0.3 s. 100,000 rows take 4.3 s.
+- With more than 1,000 clusters, the BCa jackknife for other statistics
+  leaves out one of 1,000 random blocks of clusters at a time. The interval
+  moves by about 4e-5 on a 2,000-cluster probe.
+- The identity probe solves the ridge system once and reuses it for every
+  permutation of the labels.
+- `near_duplicates_minhash` keeps texts with no n-grams out of the LSH
+  buckets. They all shared one empty signature, so 10,000 texts shorter than
+  `n` made 50 million candidate pairs, took 409 s and used 3.9 GB. They are
+  still matched exactly.
 - `detect_hacking` no longer returns `no_hacking_signal` from a positive
   correlation alone. Any fired check now sets the verdict, and the step trend
   now feeds into the verdict. Results that passed under 0.2.0 can now be
