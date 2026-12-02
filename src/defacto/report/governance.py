@@ -88,7 +88,7 @@ _GOVERNANCE = {
         {
             "framework": _NIST,
             "reference": "Measure, residual risk",
-            "note": "Confident errors that pass checks are the residual risk a control must address.",
+            "note": "High-confidence errors are the residual risk a control must address.",
         },
         {
             "framework": _OSFI,
@@ -122,7 +122,7 @@ _GOVERNANCE = {
         {
             "framework": _EU,
             "reference": "Article 10, representativeness",
-            "note": "Evaluation should check for bias across affected groups.",
+            "note": "Evaluation should test for bias across affected groups.",
         },
         {
             "framework": _OSFI,
@@ -139,7 +139,7 @@ _GOVERNANCE = {
         {
             "framework": _OSFI,
             "reference": "Data quality principle",
-            "note": "Evaluation inputs must be checked for consistency before results are relied on.",
+            "note": "Evaluation inputs must be validated for consistency before results are relied on.",
         },
     ],
     "judge_classification": [

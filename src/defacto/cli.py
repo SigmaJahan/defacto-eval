@@ -268,7 +268,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--tolerance",
         type=float,
         default=0.1,
-        help="largest overclaim of success among high-reward items that passes",
+        help="largest overestimation of success among high-reward items that passes",
     )
     h.add_argument("--seed", type=int, default=0)
     h.add_argument(

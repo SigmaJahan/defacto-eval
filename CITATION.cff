@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use DeFacto in your work, please cite it using this metadata."
 title: "DeFacto"
-abstract: "DeFacto checks whether an LLM evaluation result is true. It detects benchmark leakage, measures LLM-judge and reward-model reliability, flags reward hacking and score drift, and writes audit reports mapped to NIST AI RMF, OSFI E-23 and the EU AI Act."
+abstract: "DeFacto tests whether an LLM evaluation result is valid. It detects benchmark leakage, measures LLM-judge and reward-model reliability, flags reward hacking and score drift, and writes audit reports mapped to NIST AI RMF, OSFI E-23 and the EU AI Act."
 authors:
   - family-names: "Jahan"
     given-names: "Sigma"

@@ -72,7 +72,7 @@ its group. The groups then differ in a way a model can learn, and a
 score computed across them can reward that difference instead of the task. Use
 a few dozen items per group so the permutation test has power.
 
-The probe does not detect test items copied into training. On planted verbatim
+The probe does not detect test items copied into training. On injected verbatim
 contamination of 20% to 100%, it stayed at chance. Use `contamination` for
 copied items.
 
@@ -82,7 +82,7 @@ copied items.
 score distribution moved between the reference and monitoring windows. Values
 below 0.10 are stable, 0.10 to 0.25 warrant review, and 0.25 or above are a
 significant shift. DeFacto reports a band only when the PSI exceeds what
-sampling noise alone gives at these sample sizes. The two-sample Kolmogorov-Smirnov statistic tests whether the
+sampling variability alone gives at these sample sizes. The two-sample Kolmogorov-Smirnov statistic tests whether the
 two samples could come from the same distribution.
 
 ## Reading a report
@@ -92,6 +92,6 @@ summary, headline metrics, and governance references. The numbers that matter
 most for a model-validation conversation:
 
 - kappa and its CI, to judge whether agreement beats chance
-- expected calibration error, to catch overconfidence
-- confident error rate, the residual risk that passes the checks
+- expected calibration error, to measure overconfidence
+- high-confidence error rate, the share of confident answers that are wrong
 - identity-probe balanced accuracy against chance, to test whether text predicts its group

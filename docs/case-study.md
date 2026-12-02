@@ -9,7 +9,7 @@ any production system.
 We build a synthetic corpus. Documents come from several sources, each with its
 own disjoint vocabulary. A test set is assembled from two kinds of item:
 
-- Clean items drawn from sources the training set never saw.
+- Uncontaminated items drawn from sources the training set never saw.
 - Contaminated items that are near-copies of training documents, with one word
   replaced.
 
@@ -30,7 +30,7 @@ Run with `python examples/contamination_recovery.py`.
 | 100% | 0.875 | 200 |
 
 The metric tracks the injected share closely. At 25 percent injection, 50 of 200
-items are flagged. At 100 percent, all 200 are flagged. The clean baseline stays
+items are flagged. At 100 percent, all 200 are flagged. The uncontaminated baseline stays
 at zero.
 
 ## Identity probe
@@ -53,10 +53,10 @@ labels and refits, puts the result at p = 0.005.
 ## What this shows and what it does not
 
 The experiment shows that both containment measures move in the right direction
-and scale with the amount of injected contamination. That result checks the
-tool's correctness.
+and scale with the amount of injected contamination. That result supports the
+correctness of the implementation.
 
-The experiment does not show real-world detection rates, because the corpus is synthetic and
+The experiment does not show real-world recall, because the corpus is synthetic and
 the contamination is verbatim near-copy. Semantic leakage, where a test example
 is a paraphrase rather than a copy, is not captured by n-gram containment and
 would need an embedding model. The README states this limitation.

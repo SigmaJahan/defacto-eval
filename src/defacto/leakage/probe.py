@@ -123,7 +123,7 @@ def _cluster_split(clusters: list, test_size: float, seed: int) -> tuple[list, l
 
 
 PROBE_CI_WARNING = (
-    "The interval scores one held-out split of each resample, and in our stress tests "
+    "The interval scores one held-out split of each resample, and in our simulation study "
     "a 95% interval covered the true value 82% to 92% of the time, and 48.5% with 60 "
     "items split 90/10 between two groups. Decide from the permutation p-value."
 )
@@ -158,7 +158,7 @@ def identity_probe(
     such as its source, split or program. A signal means the groups differ in
     a way a model can learn, so a score computed across them can reward that
     difference instead of the task. The probe does not detect test items
-    copied into training. On planted verbatim contamination of 20% to 100% it
+    copied into training. On injected verbatim contamination of 20% to 100% it
     stayed at chance. Use :func:`ngram_containment` for copied items.
     """
     if groups is None:

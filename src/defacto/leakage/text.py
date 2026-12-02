@@ -85,7 +85,7 @@ def ngram_containment(
 
     An n-gram found in more than ``max_train_freq`` train items is treated as
     boilerplate, such as a prompt template wrapped around every question, and
-    is ignored on both sides. Without this rule a clean split that shares a
+    is ignored on both sides. Without this rule an uncontaminated split that shares a
     template matches every train item on the template alone. Overlaps and
     coverage then count only the tokens of the test item that sit in at least
     one n-gram that is not boilerplate. The default, ``None``, uses the larger

@@ -11,17 +11,17 @@ Versioning.
   overstates success among items with reward at or above a threshold, with a
   bootstrap interval, and reports the share of failures that get high reward.
 - `reward_success_divergence`, which tests whether the gap between reward and
-  success grows over training steps and also catches a collapse that later
+  success grows over training steps and also detects a collapse that later
   recovers.
-- `subgroup_hacking`, which runs the correlation and high-reward checks inside
+- `subgroup_hacking`, which runs the correlation and high-reward tests inside
   each group with a Bonferroni-corrected level.
 - `detect_hacking` takes `groups`, `reward_threshold`, `tolerance`,
   `drift_tolerance` and `n_bootstrap`, and returns `flags`, the list of every
-  check that fired.
+  detector that fired.
 - The `hack` command reads an optional `group` field and takes
   `--reward-threshold` and `--tolerance`.
-- Report findings and governance references for the three new checks.
-- Input checks on every public function, in `defacto._validate`. Bad inputs
+- Report findings and governance references for the three new detectors.
+- Input validation on every public function, in `defacto._validate`. Bad inputs
   raise `InputError`, a subclass of `ValueError`, with a message that names
   the argument and the row.
 - `nan_policy` on `detect_hacking`, `psi`, `ks_two_sample` and
@@ -33,10 +33,10 @@ Versioning.
 
 - `top_reward_success_drop` in `defacto.hack`, which splits items into bands
   by reward rank and flags a top band that succeeds less often than a lower
-  band. The check works on any reward scale, so `detect_hacking` now catches a
+  band. The test works on any reward scale, so `detect_hacking` now detects a
   shortcut on logit or rescaled rewards, which 0.2.0 missed in every run.
   It feeds the verdict as `success_drops_at_top_reward`.
-- `detect_hacking` returns `not_assessed`, the checks that could not run on
+- `detect_hacking` returns `not_assessed`, the tests that could not run on
   the data and why. The report lists them.
 - `ngram_containment` reports `coverage`, the share of a test item's tokens
   inside n-grams shared with its best-matching train item. One changed word
@@ -69,9 +69,9 @@ Versioning.
   0.1 drop, was flagged in 46% of runs and is now flagged in 74%. The report
   states the shift and the step where it starts.
 - `high_reward_failures` returns `cause`. The function rescales the reward through
-  one increasing curve fitted to success (Platt scaling) and checks the
+  one increasing curve fitted to success (Platt scaling) and tests the
   rescaled reward on the same high-reward items. `"miscalibration"` means
-  the rescaling removes the overclaim, so the reward ranks items correctly
+  the rescaling removes the overestimation, so the reward ranks items correctly
   and promises too much success. `"shortcut"` means it does not, or the
   reward has fewer than 10 distinct values or does not rank success. The function also
   returns `rescaled_overclaim`, its interval, and `rescaled_fit_p_value`, a
@@ -81,7 +81,7 @@ Versioning.
   rescaling and the success a given reward buys does not fall
   significantly over the run.
 - `detect_hacking` returns `miscalibrated` and the verdict
-  `reward_miscalibrated` (severity "medium") when the only checks that fired
+  `reward_miscalibrated` (severity "medium") when the only tests that fired
   are explained by miscalibration. `subgroup_hacking` returns
   `miscalibrated_groups`. The report has findings `reward_miscalibrated`,
   `reward_divergence_miscalibrated` and `subgroup_reward_miscalibrated`,
@@ -108,7 +108,7 @@ Versioning.
 - The contamination finding counts items by token coverage. Its severity can
   rise on data where 0.2.0 reported low.
 - PSI bins at the reference sample's quantiles by default. One outlier hid a
-  1 SD shift in every run with fixed-width bins. Quantile bins catch it in
+  1 SD shift in every run with fixed-width bins. Quantile bins detect it in
   every run. PSI values differ from 0.2.0. Pass `binning="uniform"` for the old
   bins.
 - The identity probe shuffles group labels between clusters when every
@@ -122,9 +122,9 @@ Versioning.
   flagged in 4% of runs and is now flagged in 96%.
 - `subgroup_hacking` raises the permutation count with the number of groups.
   With more than 50 groups the per-group level fell below the smallest
-  possible p-value, so a bad group was never caught.
+  possible p-value, so a group with inverted reward was never detected.
 - A NaN or infinite value now raises an error by default. Before, one NaN
-  reward turned every hacking check off, and one NaN in a PSI reference hid a
+  reward turned every hacking test off, and one NaN in a PSI reference hid a
   2 SD shift.
 - `cohen_kappa` and `agreement` return NaN when no item has both a gold label
   and a judge answer. The report says kappa was not assessed. Before, it
@@ -133,23 +133,23 @@ Versioning.
   input. Before, they counted only answered rows, so they were wrong whenever
   the judge abstained.
 - The CLI prints a one-line error and exits with code 2 on bad input. Before,
-  28 of 48 malformed inputs in the stress tests ended in a traceback. A record
+  28 of 48 malformed inputs in the simulation study ended in a traceback. A record
   missing a required field, an optional field given on only some records, and
   a file of the wrong shape are now all named in the error.
-- Arguments are checked: `n` below 1, an unknown tokenizer name, `bins` below
+- Arguments are validated: `n` below 1, an unknown tokenizer name, `bins` below
   2, `alpha` outside (0, 1) and group keys that print alike (`1` and `"1"`)
   now raise errors instead of returning a wrong result.
 - The identity probe needs at least two groups and says so.
 - The README described permutation p-values as exact. They are Monte Carlo.
 
 - A PSI in the moderate or significant band now reads `not_significant`,
-  rated "info", when chance alone gives a PSI that large. With no shift, two
+  rated "info", when sampling variability alone gives a PSI that large. With no shift, two
   samples of 50 read as a shift in 98% of runs. They now do in 5%.
 - KS drift is rated "medium" only when `D` is at least `min_effect`. A shift
   of 0.01 standard deviations in a million rows was rated "medium" in every
   run.
 - The judge subgroup gap and calibration findings are rated "info" when the
-  test finds no effect beyond sampling noise, and at least "low" when it
+  test finds no effect beyond sampling variability, and at least "low" when it
   does. With no group effect, 8 groups of 25 items were rated medium or high
   in 99% of runs, now 2%. A calibrated judge with 30 items was rated medium
   or worse in 98% of runs, now 5%. A real 0.04 gap at 5,000 items per group
@@ -158,22 +158,22 @@ Versioning.
   gap. Its accuracy is now NaN and it is left out of the gap.
 - Kappa and F1 from fewer than 30 answered items are rated "low", with a note
   that the sample is too small. Kappa 1.0 from 4 items was rated "info".
-- The divergence peak check tests each step against the first at a
-  Bonferroni level with a pooled variance. With 100 clean steps of 10 items
+- The divergence peak test compares each step against the first at a
+  Bonferroni level with a pooled variance. With 100 null steps of 10 items
   it flagged a peak in 34.5% of runs, now 1%. Steps with one item no longer
   raise NumPy warnings.
 - `ngram_containment` ignores n-grams found in more than `max_train_freq`
   train items (by default the larger of 10 and 1% of the train set), such as
   a prompt template wrapped around every question. With a shared 32-word
-  template around clean GSM8K, token coverage rated the split "high". The rating is
+  template around unmodified GSM8K, token coverage rated the split "high". The rating is
   now "low", and wrapped copies of train items are still found. The same
   rule cuts a 10k by 10k run with a shared template from 191 s to 1.4 s. A
   100k by 10k run that did not finish in 30 minutes now takes 13 s.
 - The contamination finding is rated "medium" from partial matches only when
   at least 3 items, and at least 0.2% of the test set, reach 50% coverage.
-  The clean GSM8K test set was rated "medium" over one item.
-- The divergence trend, peak and change-point checks each run at `alpha / 2`.
-  Clean runs are flagged in 0.3% to 4.3% of our tests, against 2% to 5%
+  The unmodified GSM8K test set was rated "medium" over one item.
+- The divergence trend, peak and change-point tests each run at `alpha / 2`.
+  Null runs are flagged in 0.3% to 4.3% of our simulations, against 2% to 5%
   before the change-point test. A collapse-and-recover of 0.3 over 20 steps
   of 10 items is flagged in 23% of runs, down from 29%.
 - A reward that ranks items correctly but is overconfident (temperature 3)
@@ -186,7 +186,7 @@ Versioning.
 - The identity probe verdicts are now `group_identity_signal` and
   `strong_group_identity_signal` (were `leakage_signal` and
   `strong_leakage_signal`). The probe tests whether text predicts its group.
-  It stayed at chance on planted verbatim contamination, so the finding,
+  It stayed at chance on injected verbatim contamination, so the finding,
   docstring, CLI help and README now say it does not detect copied items.
   The report still reads the old verdict names.
 - Weighted kappa on text labels with more than two categories raises an
@@ -215,7 +215,7 @@ Versioning.
   `n` made 50 million candidate pairs, took 409 s and used 3.9 GB. They are
   still matched exactly.
 - `detect_hacking` no longer returns `no_hacking_signal` from a positive
-  correlation alone. Any fired check now sets the verdict, and the step trend
+  correlation alone. Any detector that fires now sets the verdict, and the step trend
   now feeds into the verdict. Results that passed under 0.2.0 can now be
   flagged.
 
@@ -241,7 +241,7 @@ Versioning.
   the README states the paraphrase limitation, and the roadmap drops MinHash
   and the held-out probe, which shipped in 0.2.0.
 - Python 3.10 is the minimum version.
-- CI lints, type-checks, and uploads coverage.
+- CI runs the linter, static type analysis and the coverage upload.
 - Report prose rewritten in plain language.
 
 ## 0.1.0 - 2026-11-29

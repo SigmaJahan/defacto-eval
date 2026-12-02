@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "defacto-eval"
 version = "0.2.0"
-description = "Checks whether an LLM evaluation result is true. Detects benchmark leakage, measures LLM-judge and reward-model reliability, flags reward hacking and score drift, and writes governance-mapped audit reports."
+description = "Tests whether an LLM evaluation result is valid. Detects benchmark leakage, measures LLM-judge and reward-model reliability, flags reward hacking and score drift, and writes governance-mapped audit reports."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"

@@ -1,6 +1,6 @@
 # GSM8K train/test overlap
 
-We ran three DeFacto leakage checks on the questions in the GSM8K train and
+We ran three DeFacto leakage tests on the questions in the GSM8K train and
 test splits. The run needs no GPU and no model. The run takes about a minute on a
 laptop CPU.
 
@@ -18,7 +18,7 @@ duplicates for GSM8K, so we treated the amount of overlap as an open question.
 
 - The data is `train.jsonl` and `test.jsonl` from
   [openai/grade-school-math](https://github.com/openai/grade-school-math) at
-  commit `3101c7d`, MIT license. The script checks the SHA-256 hash of each
+  commit `3101c7d`, MIT license. The script verifies the SHA-256 hash of each
   file.
 - We used the `question` field only and left the answers out. We lowercased
   each question and collapsed its whitespace. Punctuation stays attached to
@@ -96,12 +96,12 @@ With these settings, we found no test question that is a verbatim or
 near-verbatim copy of a train question. The overlap we found is template
 reuse with changed names and numbers.
 
-The checks have limits.
+These tests have limits.
 
-- N-gram checks measure word-for-word overlap. A test question that reuses a
+- N-gram tests measure word-for-word overlap. A test question that reuses a
   train template with new numbers can score low, as the stamps pair does. A
   paraphrase scores near zero.
-- The checks compare the two GSM8K splits with each other. They say nothing
+- The tests compare the two GSM8K splits with each other. They say nothing
   about whether a given model saw GSM8K test questions during pretraining.
 - The probe result means this ridge probe, at this sample size, separated the
   splits no better than chance. Other features or a larger sample might

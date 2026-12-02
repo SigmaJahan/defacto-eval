@@ -207,7 +207,7 @@ def _contamination(n_test, n_half, n_high=0):
 def test_one_partial_match_is_low():
     f = contamination_findings(_contamination(1319, 1))[0]
     assert f["severity"] == "low"
-    assert "Check them by hand" in f["summary"]
+    assert "Inspect them by hand" in f["summary"]
 
 
 def test_several_partial_matches_are_medium():

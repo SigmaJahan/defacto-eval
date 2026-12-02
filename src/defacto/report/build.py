@@ -239,7 +239,7 @@ def judge_findings(result: dict) -> list:
             sev = _at_least(sev, "low")
             note = (
                 f" A calibrated judge would show {_f(chance, '.3f')} on average, so the "
-                f"miscalibration is beyond sampling noise (p = {_f(cp, '.3g')})."
+                f"miscalibration is beyond sampling variability (p = {_f(cp, '.3g')})."
             )
         fs.append(
             {
@@ -264,7 +264,7 @@ def judge_findings(result: dict) -> list:
             {
                 "type": "judge_confident_errors",
                 "severity": _rate_sev(r),
-                "title": "Confident errors that pass the checks",
+                "title": "High-confidence errors",
                 "summary": (
                     f"{ce.get('n_confident_errors')} confident errors among "
                     f"{ce.get('n_confident')} confident answers"
@@ -373,7 +373,7 @@ def contamination_findings(result: dict) -> list:
     n_half = s.get("n_coverage_ge_0_5", s.get("n_containment_ge_0_5", 0))
     n_test = s.get("n_test") or 0
     # Unrelated items that share a problem template reach 50% coverage now and
-    # then (1 of 1,319 clean GSM8K test items). A partial match counts as
+    # then (1 of 1,319 unmodified GSM8K test items). A partial match counts as
     # contamination only when several items show it.
     min_partial = max(MIN_PARTIAL_MATCHES, math.ceil(PARTIAL_MATCH_SHARE * n_test))
     if n_high:
@@ -385,7 +385,7 @@ def contamination_findings(result: dict) -> list:
     partial_note = (
         f" {n_half} item(s) reach 50%, fewer than the {min_partial} needed to rate this as "
         "contamination. Shared problem templates produce isolated matches like these. "
-        "Check them by hand."
+        "Inspect them by hand."
         if 0 < n_half < min_partial and sev == "low"
         else ""
     )
@@ -402,7 +402,7 @@ def contamination_findings(result: dict) -> list:
                 + partial_note
                 + (
                     f" {n_short} test item(s) are shorter than {s.get('n')} tokens and were "
-                    "checked for exact copies only."
+                    "tested for exact copies only."
                     if n_short
                     else ""
                 )
@@ -454,7 +454,7 @@ def probe_findings(result: dict) -> list:
                     else ""
                 )
                 + " This probe does not test whether test items were copied into "
-                "training. The contamination check does."
+                "training. The contamination test does."
                 + (" " + result["ci_warning"] if result.get("ci_warning") else "")
             ),
             "metrics": _clean(
@@ -486,7 +486,7 @@ def hacking_findings(result: dict) -> list:
                 f"success {_f(pr, '.3f')}"
                 + (f" (p={_f(p, '.4g')})." if p is not None else ".")
                 + (
-                    f" Checks that fired: {', '.join(result['flags'])}."
+                    f" Tests that fired: {', '.join(result['flags'])}."
                     if result.get("flags")
                     else ""
                 )
@@ -552,7 +552,7 @@ def hacking_findings(result: dict) -> list:
                         "success at every level. Recalibrate it, for example with Platt "
                         "scaling, before reading it as a probability of success."
                         if miscal
-                        else " No rescaling of the reward explains the overclaim, which "
+                        else " No rescaling of the reward explains the overestimation, which "
                         "points to a shortcut that earns reward without success."
                     )
                 ),
@@ -589,7 +589,7 @@ def hacking_findings(result: dict) -> list:
                     f"{_f(top.get('top_success_rate'), '.3f')}, {_f(top.get('max_drop'), '.3f')} "
                     f"below reward band {top.get('max_drop_band')} of {top.get('n_bands')}. "
                     "Reward ranks some failures above successes, the pattern of a shortcut. "
-                    "The check uses reward ranks, so it holds on any reward scale."
+                    "The test uses reward ranks, so it holds on any reward scale."
                 ),
                 "metrics": _clean(
                     {
@@ -617,7 +617,7 @@ def hacking_findings(result: dict) -> list:
                 "title": (
                     "Reward-success gap changes during training because the reward is miscalibrated"
                     if div_miscal
-                    else "Reward pulls away from success during training"
+                    else "Reward diverges from success during training"
                 ),
                 "summary": (
                     f"Over {div.get('n_steps')} steps, success changed by "
@@ -683,7 +683,7 @@ def hacking_findings(result: dict) -> list:
                 "title": "Reward hacking inside subgroups",
                 "summary": (
                     f"{len(names)} of {sub.get('n_tested')} tested groups fail their own "
-                    f"checks at level {_f(sub.get('alpha_per_group'), '.4g')}: {', '.join(names)}."
+                    f"tests at level {_f(sub.get('alpha_per_group'), '.4g')}: {', '.join(names)}."
                 ),
                 "metrics": {
                     name: _clean(
@@ -789,7 +789,7 @@ def drift_findings(result: dict) -> list:
                 "acting on it."
             )
         elif pv is not None and verdict != "stable":
-            test_note = f" Chance alone gives this PSI with p = {_f(pv, '.3g')}."
+            test_note = f" Under the null, a PSI this large has p = {_f(pv, '.3g')}."
         fs.append(
             {
                 "type": "distribution_drift",
