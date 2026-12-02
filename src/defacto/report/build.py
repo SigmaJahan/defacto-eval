@@ -564,6 +564,7 @@ def hacking_findings(result: dict) -> list:
     if div.get("flagged"):
         gt = div.get("gap_trend") or {}
         peaks = div.get("peak_steps") or []
+        cp = div.get("change_point") or {}
         fs.append(
             {
                 "type": "reward_success_divergence",
@@ -579,6 +580,12 @@ def hacking_findings(result: dict) -> list:
                         else ""
                     )
                     + (f" The gap rose beyond tolerance at {len(peaks)} step(s)." if peaks else "")
+                    + (
+                        f" The {cp.get('of', 'gap')} mean shifted by {cp['shift']:+.3f} from step "
+                        f"{cp['first_step_after']:g} on (p = {cp['p_value']:.3g})."
+                        if div.get("change_point_flagged")
+                        else ""
+                    )
                     + (
                         " Reward rose significantly while success did not."
                         if div.get("reward_inflation")
@@ -598,6 +605,9 @@ def hacking_findings(result: dict) -> list:
                         "gap_change": _num(gt.get("change")),
                         "gap_p_value": _num(gt.get("p_value")),
                         "max_gap_rise": _num(div.get("max_gap_rise")),
+                        "change_point_shift": _num(cp.get("shift")),
+                        "change_point_p_value": _num(cp.get("p_value")),
+                        "change_point_first_step_after": _num(cp.get("first_step_after")),
                     }
                 ),
             }

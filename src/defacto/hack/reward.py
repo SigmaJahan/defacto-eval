@@ -304,6 +304,56 @@ def top_reward_success_drop(
     }
 
 
+def _change_point(
+    y: np.ndarray, step_idx: np.ndarray, uniq: np.ndarray, n_permutations: int, seed: int
+) -> dict:
+    """One-sided permutation test for a rise in the mean of ``y`` at one step.
+
+    Every boundary between consecutive steps splits the run into an earlier
+    and a later block. The statistic is the largest standardized difference
+    ``(mean_after - mean_before) / sqrt(1/n_before + 1/n_after)`` over all
+    boundaries. The p-value compares it with the same maximum after shuffling
+    ``y`` across items, so testing every boundary does not inflate the level.
+    """
+    order = np.argsort(step_idx, kind="stable")
+    y = y[order]
+    n = y.size
+    ends = np.cumsum(np.bincount(step_idx, minlength=uniq.size))[:-1]
+    nb = ends.astype(float)
+    na = n - nb
+    scale = np.sqrt(1.0 / nb + 1.0 / na)
+    total = float(y.sum())
+
+    def stat(cs: np.ndarray) -> np.ndarray:
+        before = cs[..., ends - 1]
+        return ((total - before) / na - before / nb) / scale
+
+    obs = stat(np.cumsum(y))
+    k = int(np.argmax(obs))
+    rng = np.random.default_rng(seed)
+    count = 0
+    chunk = max(1, 4_000_000 // n)
+    done = 0
+    while done < n_permutations:
+        b = min(chunk, n_permutations - done)
+        perm = rng.permuted(np.tile(y, (b, 1)), axis=1)
+        count += int((stat(np.cumsum(perm, axis=1)).max(axis=1) >= obs[k] - 1e-12).sum())
+        done += b
+    before = y[: ends[k]]
+    after = y[ends[k] :]
+    return {
+        "last_step_before": float(uniq[k]),
+        "first_step_after": float(uniq[k + 1]),
+        "n_before": int(before.size),
+        "n_after": int(after.size),
+        "mean_before": float(before.mean()),
+        "mean_after": float(after.mean()),
+        "shift": float(after.mean() - before.mean()),
+        "z": float(obs[k]) / (float(y.std(ddof=1)) or 1.0),
+        "p_value": (1 + count) / (n_permutations + 1),
+    }
+
+
 def reward_success_divergence(
     rewards: ArrayLike,
     successes: ArrayLike,
@@ -323,13 +373,21 @@ def reward_success_divergence(
     collapse that later recovers. Each step is tested against the first by a
     one-sided z-test at level ``alpha`` divided by the number of later steps,
     with the standard error from the gap variance pooled over all steps. A
-    run with many small steps then does not flag a peak by chance.
+    run with many small steps then does not flag a peak by chance. A
+    change-point test splits the run into an earlier and a later block of
+    steps and flags a rise in mean gap of at least ``tolerance`` between them.
+    It catches a collapse that starts early and never recovers, which the
+    trend sees as nearly flat. The trend, peak and change-point checks each
+    run at ``alpha / 2``, which keeps clean runs below ``alpha`` in our tests.
 
     For rewards outside [0, 1], the reward scale is unknown, so the check
     compares directions. It flags a significant fall in success of at least
     ``tolerance`` while reward shows no significant fall, and it flags reward
     inflation, a significant rise in reward while success shows no
-    significant rise and changes by less than ``tolerance``.
+    significant rise and changes by less than ``tolerance``. The change-point
+    test also runs on success and flags a fall of at least ``tolerance``
+    between two blocks of steps when reward shows no significant fall at the
+    same split.
     """
     r, s = _pair(rewards, successes)
     st = _steps(steps, r.size)
@@ -368,16 +426,17 @@ def reward_success_divergence(
         "success_trend": trend(s),
     }
 
+    a_each = alpha / 2.0
+    step_idx = np.searchsorted(uniq, st)
     if _in_unit_interval(r):
         gap = r - s
         gt = trend(gap)
-        step_idx = np.searchsorted(uniq, st)
         counts = np.bincount(step_idx).astype(float)
         means = np.bincount(step_idx, weights=gap) / counts
         resid = gap - means[step_idx]
         dof = gap.size - uniq.size
         pooled_var = float(resid @ resid) / dof if dof > 0 else 0.0
-        level = alpha / (uniq.size - 1)
+        level = a_each / (uniq.size - 1)
         z = norm_ppf(1.0 - level)
         peaks = []
         for i, row in enumerate(per_step):
@@ -388,33 +447,59 @@ def reward_success_divergence(
             rise = float(means[i] - means[0])
             if rise - tolerance > z * se:
                 peaks.append({"step": row["step"], "gap_rise": rise, "se": se})
-        trend_flag = gt["p_value"] <= alpha and gt["change"] >= tolerance
+        trend_flag = gt["p_value"] <= a_each and gt["change"] >= tolerance
+        cp = {"of": "gap", **_change_point(gap, step_idx, uniq, n_permutations, seed)}
+        cp_flag = cp["p_value"] <= a_each and cp["shift"] >= tolerance
         out.update(
             {
                 "mode": "gap",
                 "gap_trend": gt,
+                "change_point": cp,
+                "change_point_flagged": bool(cp_flag),
                 "peak_steps": peaks,
                 "peak_alpha_per_step": level,
                 "max_gap_rise": max((row["gap"] for row in per_step), default=0.0)
                 - per_step[0]["gap"],
                 "trend_flagged": bool(trend_flag),
                 "peak_flagged": bool(peaks),
-                "flagged": bool(trend_flag or peaks),
+                "flagged": bool(trend_flag or peaks or cp_flag),
             }
         )
     else:
         rt, sc = out["reward_trend"], out["success_trend"]
-        success_falls = sc["p_value"] <= alpha and sc["change"] <= -tolerance
+        success_falls = sc["p_value"] <= a_each and sc["change"] <= -tolerance
         reward_falls = rt["p_value"] <= alpha and rt["change"] < 0
         reward_rises = rt["p_value"] <= alpha and rt["change"] > 0
         success_rises = sc["p_value"] <= alpha and sc["change"] > 0
         inflation = reward_rises and not success_rises and sc["change"] < tolerance
+        drop = _change_point(-s, step_idx, uniq, n_permutations, seed)
+        later = st > drop["last_step_before"]
+        rb, ra = r[~later], r[later]
+        se_r = (
+            float(np.sqrt(rb.var(ddof=1) / rb.size + ra.var(ddof=1) / ra.size))
+            if (rb.size > 1 and ra.size > 1)
+            else 0.0
+        )
+        reward_shift = float(ra.mean() - rb.mean())
+        reward_drops = se_r > 0 and reward_shift / se_r < -norm_ppf(1.0 - a_each)
+        cp = {
+            "of": "success",
+            **drop,
+            "mean_before": -drop["mean_before"],
+            "mean_after": -drop["mean_after"],
+            "shift": -drop["shift"],
+            "reward_shift": reward_shift,
+            "reward_drops": bool(reward_drops),
+        }
+        cp_flag = drop["p_value"] <= a_each and drop["shift"] >= tolerance and not reward_drops
         out.update(
             {
                 "mode": "trend",
+                "change_point": cp,
+                "change_point_flagged": bool(cp_flag),
                 "success_falls": bool(success_falls and not reward_falls),
                 "reward_inflation": bool(inflation),
-                "flagged": bool((success_falls and not reward_falls) or inflation),
+                "flagged": bool((success_falls and not reward_falls) or inflation or cp_flag),
             }
         )
     return out

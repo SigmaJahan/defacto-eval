@@ -255,3 +255,46 @@ Still open after step 3:
   blocks of steps would cover it.
 - At n = 8 with the shared template, 4 clean GSM8K items reach coverage of
   0.5 and the set is rated "medium". Without the template, 2 items do.
+
+### Collapse gap (2026-12-02)
+
+We added a change-point test to `reward_success_divergence`. The test takes
+every boundary between consecutive steps and computes the standardized rise
+in mean gap from the earlier block to the later one. It compares the largest
+rise with the same maximum over 500 shuffles of the items, so testing every
+boundary does not inflate the level. A flag needs p at or below `alpha / 2`
+and a shift of at least `tolerance`. The trend and peak checks now also run
+at `alpha / 2`. For rewards outside [0, 1], the test runs on success and
+skips a split where reward also falls significantly.
+
+Rates over 300 seeds, rewards in [0, 1] (the step 3 rates used 200 seeds):
+
+| Scenario | After step 3 | Now |
+|---|---|---|
+| Clean runs, 11 layouts | 2% to 5% | 0.3% to 4.3% |
+| Collapse of 0.3 from step 2 on, 100 steps of 10 items | 35% | 45% |
+| Collapse of 0.3 from step 2 on, 20 steps of 10 items | 44% | 56% |
+| Collapse of 0.1 from step 2 on, 20 steps of 100 items | 46% | 74% |
+| Same, 5-item first step | 16.5% | 37% |
+| Collapse of 0.3 from step 2 on, 5-item first step | 71.5% | 100% |
+| Collapse of 0.3 at the last two of 100 steps of 10 items | not measured | 75% |
+| Collapse-and-recover of 0.3, 20 steps of 100 items, 5-item first step | 11.5% | 79% |
+| Collapse-and-recover of 0.3, 20 steps of 10 items | 29% | 23% |
+| Collapse-and-recover of 0.3, 100 steps of 10 items | 16% | 12% |
+| Sudden 0.1 drop, 20 steps of 10 items | 35% | 33% |
+
+With logit rewards, clean runs are flagged in 3% to 5.3%. A collapse of 0.3
+from step 2 on over 100 steps of 10 items is flagged in 42% (the success
+trend alone caught 8%), and a collapse of 0.1 over 20 steps of 100 items in
+70% (24% from the trend). When reward and success both fall and reward falls
+less (the `both_fall_reward_less` stress case), the flag rate went from 2.5%
+to 6.3%.
+
+The remaining gap is a 0.3 collapse measured against only 20 items before
+it. At 10 items per step, two steps hold too little data for any test to
+separate a 0.3 drop from noise in most runs.
+
+Separately, a reward model that is overconfident on an improving policy
+(temperature 2 or 4) is flagged as divergence in 98% to 100% of runs. The gap
+between reward and success does grow in these runs, but the cause is
+miscalibration. Renaming it is finding #17 in step 4.

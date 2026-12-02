@@ -67,7 +67,7 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
 |---|---|---|
 | Did the test data leak into training? | `defacto.leakage` | n-gram containment and token coverage on normalized text with shared templates ignored, exact matching for short items, MinHash near-duplicates, a held-out ridge identity probe with a cluster-level permutation test and cluster-bootstrap CI |
 | Is the judge or reward model reliable? | `defacto.judge` | Cohen's and Fleiss' kappa (also with abstentions scored as errors), weighted kappa, calibration error and subgroup gaps, each tested against sampling noise, risk-coverage, confident errors, abstention, label-mismatch warnings, precision, recall, F1 |
-| Is the reward being gamed? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time, high reward on failures, success falling at the top of the reward ranking (any reward scale), per-subgroup checks, reward pulling away from success during training |
+| Is the reward being gamed? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time, high reward on failures, success falling at the top of the reward ranking (any reward scale), per-subgroup checks, reward pulling away from success during training, including a collapse that never recovers |
 | Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins with a test against sampling noise, two-sample Kolmogorov-Smirnov with a minimum effect size |
 | What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
 

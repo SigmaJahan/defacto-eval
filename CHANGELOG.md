@@ -61,6 +61,13 @@ Versioning.
 - `analyze_judge` takes `n_permutations` for both tests.
 - `ngram_containment` takes `max_train_freq` and reports
   `n_boilerplate_ngrams`.
+- `reward_success_divergence` runs a change-point test and returns
+  `change_point` and `change_point_flagged`. It finds the split between two
+  blocks of steps with the largest rise in mean gap (or fall in success, for
+  rewards outside [0, 1]) and tests it against shuffled items. A collapse
+  from step 2 on that never recovers, over 20 steps of 100 items with a
+  0.1 drop, was flagged in 46% of runs and is now flagged in 74%. The report
+  states the shift and the step where it starts.
 
 ### Changed
 
@@ -138,6 +145,10 @@ Versioning.
 - The contamination finding is rated "medium" from partial matches only when
   at least 3 items, and at least 0.2% of the test set, reach 50% coverage.
   The clean GSM8K test set was rated "medium" over one item.
+- The divergence trend, peak and change-point checks each run at `alpha / 2`.
+  Clean runs are flagged in 0.3% to 4.3% of our tests, against 2% to 5%
+  before the change-point test. A collapse-and-recover of 0.3 over 20 steps
+  of 10 items is flagged in 23% of runs, down from 29%.
 - `detect_hacking` no longer returns `no_hacking_signal` from a positive
   correlation alone. Any fired check now sets the verdict, and the step trend
   now feeds into the verdict. Results that passed under 0.2.0 can now be

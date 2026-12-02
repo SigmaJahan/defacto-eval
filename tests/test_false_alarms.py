@@ -243,3 +243,40 @@ def test_shared_template_is_ignored_but_wrapped_copies_are_found():
     assert contamination_findings(clean)[0]["severity"] == "low"
     kept = ngram_containment(train, test[:100], max_train_freq=len(train))
     assert kept["summary"]["n_coverage_ge_0_5"] == 100
+
+
+# Still open after step 3: a collapse from step 2 that never recovers was flagged
+# in 35% of runs with 100 steps of 10 items. The change-point test covers it.
+def test_change_point_catches_early_collapse_that_never_recovers():
+    rng = np.random.default_rng(12)
+    r, s, st = _steps(20, 100, rng, drop=0.3, at=set(range(2, 20)), first=5)
+    res = reward_success_divergence(r, s, st, n_permutations=300)
+    assert not res["peak_flagged"]
+    assert res["change_point_flagged"]
+    cp = res["change_point"]
+    assert cp["first_step_after"] in (1.0, 2.0, 3.0)
+    assert cp["shift"] > 0.2
+
+
+def test_change_point_is_quiet_on_clean_runs():
+    rng = np.random.default_rng(13)
+    flagged = 0
+    for _ in range(60):
+        r, s, st = _steps(100, 10, rng)
+        flagged += reward_success_divergence(r, s, st, n_permutations=200)["flagged"]
+    assert flagged / 60 <= 0.1
+
+
+def test_change_point_on_unbounded_rewards():
+    rng = np.random.default_rng(14)
+    st = np.repeat(np.arange(20.0), 100)
+    r = rng.normal(size=st.size)
+    s = (rng.random(st.size) < np.where(st >= 2, 0.55, 0.85)).astype(float)
+    res = reward_success_divergence(r, s, st, n_permutations=300)
+    assert res["mode"] == "trend"
+    assert res["change_point_flagged"]
+    assert res["change_point"]["of"] == "success"
+    assert res["change_point"]["shift"] < -0.2
+    both = reward_success_divergence(r - 2.0 * (st >= 2), s, st, n_permutations=300)
+    assert both["change_point"]["reward_drops"]
+    assert not both["change_point_flagged"]
