@@ -10,7 +10,7 @@ benchmark leakage, measures how reliable an LLM judge or reward model is, flags 
 hacking, tracks distribution drift, and writes an audit report mapped to AI
 governance frameworks.
 
-![Judge dashboard](docs/_static/dashboard.png)
+![How DeFacto decides whether to flag a result](docs/_static/overview.png)
 
 A benchmark can look good because its test set leaked into training. A judge
 can agree with itself and not with people. A reward model can be gamed into
@@ -104,6 +104,8 @@ catches a real problem. The scenarios are regression tests in
 
 Every check has a plot. The `viz` extra adds these:
 
+![Judge dashboard](docs/_static/dashboard.png)
+
 ![Reward vs success](docs/_static/reward_scatter.png)
 
 - `reliability_diagram`: binned confidence against observed accuracy
@@ -114,6 +116,8 @@ Every check has a plot. The `viz` extra adds these:
 - `judge_dashboard`: one figure with three panels
 
 Generate the examples with `python examples/plot_gallery.py`.
+
+The overview figure at the top is built from `docs/figures/overview.tex`.
 
 ## Project layout
 
