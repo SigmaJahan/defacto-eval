@@ -52,7 +52,7 @@ covers crashes, speed and input handling.
 - **CLI.** 28 of 48 malformed inputs end in a traceback. One null confidence
   value crashes `defacto judge`.
 - **Judge intervals at scale.** The default BCa jackknife grows with the square
-  of n. It takes 64 s at 8,000 rows and projects to about 1.8 hours at 100,000.
+  of n. The judge analysis takes 64 s at 8,000 rows and projects to about 1.8 hours at 100,000.
 - **Leakage at scale.** A shared 20-word template slows 10k by 10k containment
   from 1.8 s to 191 s. MinHash on 10k short texts took 409 s and 3.9 GB.
 - **Interval coverage.** Nominal 95% intervals cover 80 to 89% with 5
@@ -222,7 +222,7 @@ Real problems are still caught:
 
 The tests cost power where the 0.2.0 rules were close to guessing:
 
-- PSI at n = 50 catches a 0.5 SD shift in 33% of runs. It reported 100%,
+- PSI at n = 50 catches a 0.5 SD shift in 33% of runs. The 0.2.0 rule reported 100%,
   but it also reported a shift in 98% of clean runs.
 - A 0.15 subgroup gap with 50 items per group is rated medium or high in 32%
   of runs, down from 69%.
@@ -260,7 +260,7 @@ Still open after step 3:
 
 We added a change-point test to `reward_success_divergence`. The test takes
 every boundary between consecutive steps and computes the standardized rise
-in mean gap from the earlier block to the later one. It compares the largest
+in mean gap from the earlier block to the later one. The test compares the largest
 rise with the same maximum over 500 shuffles of the items, so testing every
 boundary does not inflate the level. A flag needs p at or below `alpha / 2`
 and a shift of at least `tolerance`. The trend and peak checks now also run

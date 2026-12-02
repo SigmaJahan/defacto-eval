@@ -17,21 +17,21 @@ change as those projects evolve.
 
 ## What each tool is for
 
-- **Evidently** is ML monitoring. It tracks data drift, data quality, and model
-  performance over time, with dashboards and reports. It does not audit an LLM
-  judge against ground truth, and it does not detect benchmark leakage.
-- **Deepchecks** validates data and models, with some LLM property checks. Its
-  focus is data quality and distribution checks, not evaluation integrity.
-- **Cleanlab** finds label errors in datasets using confident learning. It is
-  about fixing the labels, not about whether a judge, reward model, or
-  benchmark is trustworthy.
-- **lm-eval-harness** runs benchmarks like MMLU and reports scores. It executes
-  the evaluation. It does not check whether the evaluation itself leaked.
+- **Evidently** is ML monitoring. Evidently tracks data drift, data quality,
+  and model performance over time, with dashboards and reports. Evidently does
+  not audit an LLM judge against ground truth or detect benchmark leakage.
+- **Deepchecks** validates data and models, with some LLM property checks.
+  Deepchecks focuses on data quality and distribution checks.
+- **Cleanlab** finds and fixes label errors in datasets using confident
+  learning. Cleanlab does not test whether a judge, reward model, or benchmark
+  is trustworthy.
+- **lm-eval-harness** runs benchmarks like MMLU and reports scores.
+  lm-eval-harness does not check whether the evaluation itself leaked.
 
 ## Where DeFacto is distinct
 
 DeFacto is the only tool in this table that treats the evaluation itself as the
-object of study. It asks whether a benchmark leaked, whether a judge agrees with
+object of study. DeFacto asks whether a benchmark leaked, whether a judge agrees with
 people, whether a reward model can be gamed, and whether the score distribution
 shifted. Then it writes the answer as an audit mapped to AI governance
 frameworks.
@@ -43,7 +43,7 @@ with a governance-mapped report, DeFacto is the narrower fit.
 
 ## Gaps
 
-DeFacto does not have Evidently's dashboards or integrations. It does not run
-benchmarks like lm-eval-harness. It does not fix labels like Cleanlab. Its
-leakage detection covers verbatim n-gram overlap. Paraphrase detection would
+DeFacto does not have Evidently's dashboards or integrations, does not run
+benchmarks like lm-eval-harness, and does not fix labels like Cleanlab.
+DeFacto's leakage detection covers verbatim and near-verbatim overlap. Paraphrase detection would
 need an embedding model.

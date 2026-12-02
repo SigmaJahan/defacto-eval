@@ -1,7 +1,7 @@
 # Case study: contamination recovery
 
 This page shows DeFacto detecting a known, injected amount of benchmark
-contamination. The experiment is controlled and reproducible. It makes no claim about
+contamination. The experiment is controlled and reproducible, and it makes no claim about
 any production system.
 
 ## Method
@@ -52,11 +52,11 @@ labels and refits, puts the result at p = 0.005.
 
 ## What this shows and what it does not
 
-This shows that both leakage metrics move in the right direction and scale with
-the amount of injected contamination. It is a sanity check on the tool's
-correctness.
+The experiment shows that both containment measures move in the right direction
+and scale with the amount of injected contamination. That result checks the
+tool's correctness.
 
-It does not show real-world detection rates, because the corpus is synthetic and
+The experiment does not show real-world detection rates, because the corpus is synthetic and
 the contamination is verbatim near-copy. Semantic leakage, where a test example
 is a paraphrase rather than a copy, is not captured by n-gram containment and
 would need an embedding model. The README states this limitation.
