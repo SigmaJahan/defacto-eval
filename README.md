@@ -10,7 +10,7 @@ benchmark leakage, measures how reliable an LLM judge or reward model is, flags 
 hacking, tracks distribution drift, and writes an audit report mapped to AI
 governance frameworks.
 
-![Six failures DeFacto detects, each drawn from a DeFacto run on simulated data](docs/_static/overview.png)
+![Five failures DeFacto detects, placed where each enters a model's lifecycle from training data to deployment, each drawn from a DeFacto run on simulated data](docs/_static/overview.png)
 
 A benchmark can look good because its test set leaked into training. A judge
 can agree with itself and not with people. A reward model can be exploited so
@@ -62,13 +62,13 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
 
 ## What DeFacto measures
 
-| Question | Module | Output |
-|---|---|---|
-| Did the test data leak into training? | `defacto.leakage` | n-gram containment and token coverage on normalized text with shared templates ignored, exact matching for short items, MinHash near-duplicates, and a held-out ridge probe that tests whether text predicts its group (source, split or program), with a cluster-level permutation test and cluster-bootstrap CI. The probe does not detect copied items. |
-| Is the judge or reward model reliable? | `defacto.judge` | Cohen's and Fleiss' kappa (also with abstentions scored as errors), weighted kappa, calibration error and subgroup gaps, each tested against sampling variability, risk-coverage, high-confidence errors, abstention, label-mismatch warnings, precision, recall, F1 |
-| Is the reward model being exploited? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time, high reward on failures, success falling at the top of the reward ranking (any reward scale), per-subgroup tests, reward-success divergence during training, including a collapse that never recovers |
-| Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins with a test against sampling variability, two-sample Kolmogorov-Smirnov with a minimum effect size |
-| What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
+| Question | Module | Output | Plots (`viz` extra) |
+|---|---|---|---|
+| Did the test data leak into training? | `defacto.leakage` | n-gram containment and token coverage on normalized text with shared templates ignored, exact matching for short items, MinHash near-duplicates, and a held-out ridge probe that tests whether text predicts its group (source, split or program), with a cluster-level permutation test and cluster-bootstrap CI. The probe does not detect copied items. | `containment_histogram`, `identity_probe_bar` |
+| Is the judge or reward model reliable? | `defacto.judge` | Cohen's and Fleiss' kappa (also with abstentions scored as errors), weighted kappa, calibration error and subgroup gaps, each tested against sampling variability, risk-coverage, high-confidence errors, abstention, label-mismatch warnings, precision, recall, F1 | `judge_dashboard`, `reliability_diagram`, `plot_confusion_matrix`, `risk_coverage_curve`, `bootstrap_histogram` |
+| Is the reward model being exploited? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time, high reward on failures, success falling at the top of the reward ranking (any reward scale), per-subgroup tests, reward-success divergence during training, including a collapse that never recovers | `reward_success_scatter`, `reward_drift_plot` |
+| Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins with a test against sampling variability, two-sample Kolmogorov-Smirnov with a minimum effect size | |
+| What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act | |
 
 ## Examples
 
@@ -92,7 +92,7 @@ random seeds per scenario, and measured its Type I error rate and its power.
 The scenarios are regression tests in `tests/`. Results and open issues are in
 [`validation/FINDINGS.md`](validation/FINDINGS.md).
 
-![Study design: injected faults and null cases for each module, the 21 failures found, and Type I error rates before and after the fixes](docs/_static/study_design.png)
+![Study design: each seed draws a null case and an injected fault, the diagnostic returns a p-value for each, and the Type I error rate of twelve null scenarios falls from up to 100% under the v0.2.0 rules to at most 5.5%](docs/_static/study_design.png)
 
 | Diagnostic, null case | 0.2.0 | Current |
 |---|---|---|
@@ -100,25 +100,6 @@ The scenarios are regression tests in `tests/`. Results and open issues are in
 | Judge subgroup gap, 8 groups of 25 | 99% rated medium or high | 1.7% |
 | ECE of a calibrated judge, n = 30 | 98% rated medium or worse | 5% |
 | KS on tied Likert scores, nominal 5% | 0.5 to 1.3% rejections | 4.5 to 5% |
-
-## Plots
-
-Every diagnostic has a plot. The `viz` extra adds these:
-
-![Judge dashboard](docs/_static/dashboard.png)
-
-![Reward vs success](docs/_static/reward_scatter.png)
-
-- `reliability_diagram`: binned confidence against observed accuracy
-- `plot_confusion_matrix`: gold labels against predictions
-- `risk_coverage_curve`: error rate against coverage
-- `reward_success_scatter` and `reward_drift_plot`
-- `containment_histogram`, `identity_probe_bar`, `bootstrap_histogram`
-- `judge_dashboard`: one figure with three panels
-
-Generate the examples with `python examples/plot_gallery.py`.
-
-The overview figure at the top comes from `python docs/figures/overview.py`, and the study design figure from `python docs/figures/study_design.py`.
 
 ## Project layout
 
