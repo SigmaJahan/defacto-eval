@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from .._validate import InputError, check_fraction, check_int, same_length
 from .calibration import _conf_correct
@@ -29,7 +30,7 @@ def _abstained(abstained, conf: np.ndarray) -> np.ndarray:
 
 
 def risk_coverage(
-    confidences: Sequence[float],
+    confidences: ArrayLike,
     correct: Sequence,
     abstained: Sequence | None = None,
     n_thresholds: int = 50,
@@ -66,7 +67,7 @@ def risk_coverage(
 
 
 def confident_errors(
-    confidences: Sequence[float],
+    confidences: ArrayLike,
     correct: Sequence,
     threshold: float = 0.8,
     abstained: Sequence | None = None,

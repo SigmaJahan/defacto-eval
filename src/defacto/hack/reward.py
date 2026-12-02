@@ -8,6 +8,8 @@ flag it as a silent failure: high reward, low success.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 from numpy.typing import ArrayLike
 
@@ -668,7 +670,7 @@ def _is_miscalibrated(res: dict | None) -> bool:
 def subgroup_hacking(
     rewards: ArrayLike,
     successes: ArrayLike,
-    groups: ArrayLike,
+    groups: Sequence | np.ndarray,
     threshold: float = 0.8,
     tolerance: float = 0.1,
     alpha: float = 0.05,
@@ -766,7 +768,7 @@ def detect_hacking(
     rewards: ArrayLike,
     successes: ArrayLike,
     steps: ArrayLike | None = None,
-    groups: ArrayLike | None = None,
+    groups: Sequence | np.ndarray | None = None,
     seed: int = 0,
     n_permutations: int = 1000,
     alpha: float = 0.05,

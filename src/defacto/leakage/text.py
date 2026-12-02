@@ -176,7 +176,9 @@ def ngram_containment(
         row.update(
             {
                 "max_containment": ic / len(ts),
-                "coverage": float(covered.sum() / counted.sum()),
+                "coverage": (
+                    int(covered.sum()) / int(counted.sum()) if counted.any() else float("nan")
+                ),
                 "max_jaccard": ic / union if union else 0.0,
                 "best_train_index": j,
                 "overlap_shingles": ic,

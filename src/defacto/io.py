@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import math
-from typing import Any
+from typing import Any, Literal, overload
 
 from ._validate import InputError
 
@@ -82,6 +82,14 @@ def load_records(path: str) -> list:
         n = lengths[keys[0]]
         return [{k: data[k][i] for k in keys} for i in range(n)]
     raise InputError(f"{path}: expected a JSON list or dict of columns, got {type(data).__name__}")
+
+
+@overload
+def column(records: list, key: str, path: str, required: Literal[True] = True) -> list: ...
+
+
+@overload
+def column(records: list, key: str, path: str, required: bool) -> list | None: ...
 
 
 def column(records: list, key: str, path: str, required: bool = True) -> list | None:

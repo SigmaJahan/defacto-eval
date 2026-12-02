@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from .._validate import InputError, check_choice, check_int, finite_rows, numeric_array
 
@@ -47,7 +48,7 @@ def _bin_indices(conf: np.ndarray, n_bins: int, scheme: str) -> tuple[np.ndarray
 
 
 def reliability_curve(
-    confidences: Sequence[float],
+    confidences: ArrayLike,
     correct: Sequence,
     n_bins: int = 10,
     scheme: str = "equal_width",
@@ -103,7 +104,7 @@ def _calibrated_ece_null(
 
 
 def ece(
-    confidences: Sequence[float],
+    confidences: ArrayLike,
     correct: Sequence,
     n_bins: int = 15,
     scheme: str = "equal_width",
