@@ -202,7 +202,11 @@ def judge_findings(result: dict) -> list:
                 "summary": (
                     f"Judge abstained on {ab.get('n_abstained')}/{ab.get('n_total')} items"
                     + (f" ({_f(rate, '.1%')})" if rate is not None else "")
-                    + (f"; accuracy on answered items {_f(acc, '.3f')}" if acc is not None else ".")
+                    + (
+                        f". Accuracy on answered items is {_f(acc, '.3f')}."
+                        if acc is not None
+                        else "."
+                    )
                 ),
                 "metrics": _clean(
                     {
@@ -288,7 +292,7 @@ def judge_findings(result: dict) -> list:
                 "title": "Risk-coverage profile",
                 "summary": (
                     f"Error rate at full coverage {_f(full_risk, '.3f')} over {rc.get('n_answered')} "
-                    "answered items; see JSON for the full curve."
+                    "answered items. The JSON output has the full curve."
                 ),
                 "metrics": _clean(
                     {

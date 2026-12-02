@@ -7,13 +7,13 @@ Versioning.
 
 ### Added
 
-- `high_reward_failures` in `defacto.hack`. It measures how far reward
+- `high_reward_failures` in `defacto.hack`, which measures how far reward
   overstates success among items with reward at or above a threshold, with a
   bootstrap interval, and reports the share of failures that get high reward.
-- `reward_success_divergence`. It tests whether the gap between reward and
-  success grows over training steps, and it also catches a collapse that later
+- `reward_success_divergence`, which tests whether the gap between reward and
+  success grows over training steps and also catches a collapse that later
   recovers.
-- `subgroup_hacking`. It runs the correlation and high-reward checks inside
+- `subgroup_hacking`, which runs the correlation and high-reward checks inside
   each group with a Bonferroni-corrected level.
 - `detect_hacking` takes `groups`, `reward_threshold`, `tolerance`,
   `drift_tolerance` and `n_bootstrap`, and returns `flags`, the list of every
@@ -31,9 +31,9 @@ Versioning.
   sets or labels that differ only in case. The report shows them as a
   `judge_label_mismatch` finding.
 
-- `top_reward_success_drop` in `defacto.hack`. It splits items into bands
+- `top_reward_success_drop` in `defacto.hack`, which splits items into bands
   by reward rank and flags a top band that succeeds less often than a lower
-  band. It works on any reward scale, so `detect_hacking` now catches a
+  band. The check works on any reward scale, so `detect_hacking` now catches a
   shortcut on logit or rescaled rewards, which 0.2.0 missed in every run.
   It feeds the verdict as `success_drops_at_top_reward`.
 - `detect_hacking` returns `not_assessed`, the checks that could not run on
@@ -49,7 +49,7 @@ Versioning.
 - The identity probe returns `permutation_unit`.
 - `psi` returns `p_value`, `chance_psi` and `band`. The p-value tests whether
   the PSI exceeds what two samples of these sizes from one distribution
-  produce. It costs one draw per bin per simulation, whatever the sample size.
+  produce. The test costs one draw per bin per simulation, whatever the sample size.
 - `ks_two_sample` takes `alpha` and `min_effect` (default 0.1) and returns
   `flagged`, which needs both a significant p-value and `D >= min_effect`.
   `distribution_drift` passes them on, and the `drift` command takes
@@ -62,18 +62,18 @@ Versioning.
 - `ngram_containment` takes `max_train_freq` and reports
   `n_boilerplate_ngrams`.
 - `reward_success_divergence` runs a change-point test and returns
-  `change_point` and `change_point_flagged`. It finds the split between two
+  `change_point` and `change_point_flagged`. The test finds the split between two
   blocks of steps with the largest rise in mean gap (or fall in success, for
   rewards outside [0, 1]) and tests it against shuffled items. A collapse
   from step 2 on that never recovers, over 20 steps of 100 items with a
   0.1 drop, was flagged in 46% of runs and is now flagged in 74%. The report
   states the shift and the step where it starts.
-- `high_reward_failures` returns `cause`. It rescales the reward through
+- `high_reward_failures` returns `cause`. The function rescales the reward through
   one increasing curve fitted to success (Platt scaling) and checks the
   rescaled reward on the same high-reward items. `"miscalibration"` means
   the rescaling removes the overclaim, so the reward ranks items correctly
   and promises too much success. `"shortcut"` means it does not, or the
-  reward has fewer than 10 distinct values or does not rank success. It also
+  reward has fewer than 10 distinct values or does not rank success. The function also
   returns `rescaled_overclaim`, its interval, and `rescaled_fit_p_value`, a
   Hosmer-Lemeshow test of the rescaling inside the high-reward band.
 - `reward_success_divergence` returns `cause` and `step_effect` when it
@@ -108,17 +108,17 @@ Versioning.
 - The contamination finding counts items by token coverage. Its severity can
   rise on data where 0.2.0 reported low.
 - PSI bins at the reference sample's quantiles by default. One outlier hid a
-  1 SD shift in every run with fixed-width bins. It is now caught in every
-  run. PSI values differ from 0.2.0. Pass `binning="uniform"` for the old
+  1 SD shift in every run with fixed-width bins. Quantile bins catch it in
+  every run. PSI values differ from 0.2.0. Pass `binning="uniform"` for the old
   bins.
 - The identity probe shuffles group labels between clusters when every
   cluster carries one label. Shuffling rows gave a false-positive rate of
-  0.265 at a nominal 0.05. It is now 0.05.
+  0.265 at a nominal 0.05. The rate is now 0.05.
 - The judge agreement finding reports kappa with abstentions scored as
   errors, and its severity follows the lower of the two kappas. A judge that
   abstained on every error was rated "info" with kappa 1.0.
 - On rewards outside [0, 1], `reward_success_divergence` also flags reward
-  inflation, a significant rise in reward while success does not rise. It was
+  inflation, a significant rise in reward while success does not rise. That case was
   flagged in 4% of runs and is now flagged in 96%.
 - `subgroup_hacking` raises the permutation count with the number of groups.
   With more than 50 groups the per-group level fell below the smallest
@@ -165,7 +165,7 @@ Versioning.
 - `ngram_containment` ignores n-grams found in more than `max_train_freq`
   train items (by default the larger of 10 and 1% of the train set), such as
   a prompt template wrapped around every question. With a shared 32-word
-  template around clean GSM8K, token coverage rated the split "high". It is
+  template around clean GSM8K, token coverage rated the split "high". The rating is
   now "low", and wrapped copies of train items are still found. The same
   rule cuts a 10k by 10k run with a shared template from 191 s to 1.4 s. A
   100k by 10k run that did not finish in 30 minutes now takes 13 s.
@@ -177,7 +177,7 @@ Versioning.
   before the change-point test. A collapse-and-recover of 0.3 over 20 steps
   of 10 items is flagged in 23% of runs, down from 29%.
 - A reward that ranks items correctly but is overconfident (temperature 3)
-  was labeled `high_reward_failures` in 100% of runs at n = 10,000. It is
+  was labeled `high_reward_failures` in 100% of runs at n = 10,000. That reward is
   now labeled `reward_miscalibrated` in 96%. Shortcuts that give high reward
   to failures are still labeled `high_reward_failures` in 100% of runs at
   n = 10,000. An overconfident reward on a policy that improves over training

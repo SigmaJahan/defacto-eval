@@ -30,7 +30,7 @@ _GOVERNANCE = {
         {
             "framework": _NIST,
             "reference": "Measure, data integrity and validity of test data",
-            "note": "Contaminated benchmarks overstate performance; test data must be independent of training data.",
+            "note": "Contaminated benchmarks overstate performance. Test data must be independent of training data.",
         },
         {
             "framework": _EU,
@@ -76,12 +76,12 @@ _GOVERNANCE = {
         {
             "framework": _NIST,
             "reference": "Measure, calibration and uncertainty",
-            "note": "Reported confidence should match observed accuracy; miscalibration is a silent-failure risk.",
+            "note": "Reported confidence should match observed accuracy. Miscalibration hides errors behind high confidence.",
         },
         {
             "framework": _OSFI,
             "reference": "Validation and monitoring principles",
-            "note": "Model confidence must be validated against outcomes, not assumed.",
+            "note": "Model confidence must be validated against observed outcomes.",
         },
     ],
     "judge_confident_errors": [
@@ -93,14 +93,14 @@ _GOVERNANCE = {
         {
             "framework": _OSFI,
             "reference": "Risk and coverage trade-off",
-            "note": "Report confident errors separately from abstentions; controls must target them.",
+            "note": "Report confident errors separately from abstentions. Controls must target confident errors.",
         },
     ],
     "judge_abstention": [
         {
             "framework": _NIST,
             "reference": "Govern/Manage, human oversight",
-            "note": "Selective prediction and escalation are valid risk controls; measure the coverage they sacrifice.",
+            "note": "Selective prediction and escalation are valid risk controls. Measure the coverage they give up.",
         },
         {
             "framework": _EU,
@@ -117,7 +117,7 @@ _GOVERNANCE = {
         {
             "framework": _NIST,
             "reference": "Map/Measure, fairness and bias",
-            "note": "Subgroup gaps in accuracy signal unequal reliability across populations.",
+            "note": "Subgroup gaps in accuracy show unequal reliability across populations.",
         },
         {
             "framework": _EU,
@@ -146,7 +146,7 @@ _GOVERNANCE = {
         {
             "framework": _NIST,
             "reference": "Measure, accuracy",
-            "note": "Per-category precision and recall show where a judge is weak, not just whether it is right on average.",
+            "note": "Per-category precision and recall show which categories a judge gets wrong, beyond its average accuracy.",
         },
         {
             "framework": _OSFI,
@@ -170,7 +170,7 @@ _GOVERNANCE = {
         {
             "framework": _NIST,
             "reference": "Measure, robustness",
-            "note": "A reward signal that stops tracking task success is a robustness failure, not just a metric failure.",
+            "note": "A reward that stops tracking task success means the system fails under optimization pressure.",
         },
         {
             "framework": _OSFI,

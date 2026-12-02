@@ -1,7 +1,7 @@
 # Contributing to DeFacto
 
-Thanks for your interest. DeFacto is a small, focused toolkit. Contributions
-that add a rigorous, tested check or improve the documentation are welcome.
+Thanks for your interest. Contributions that add a tested check or improve
+the documentation are welcome.
 
 ## Ground rules
 
@@ -12,7 +12,7 @@ that add a rigorous, tested check or improve the documentation are welcome.
    hard dependencies. Plotting and DataFrame export are optional extras.
 3. Reproducibility. Any stochastic routine accepts a `seed` and documents its
    default.
-4. No silent failures. Raise `ValueError` on malformed input instead of
+4. No silent failures. Raise `InputError` (a `ValueError`) on malformed input instead of
    returning a quietly wrong number.
 
 ## Development
@@ -39,7 +39,7 @@ pytest --cov=defacto  # tests with coverage
 ## Governance mappings
 
 Framework references are plain-language guidance at the function, principle, or
-article level, not legal advice. Keep them accurate and conservative. When in
+article level. They are not legal advice. Keep them accurate and conservative. When in
 doubt, reference the framework at a coarser granularity rather than inventing a
 specific clause number.
 

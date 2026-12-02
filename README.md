@@ -5,8 +5,8 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/defacto-eval.svg)](https://pypi.org/project/defacto-eval/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-DeFacto checks whether an LLM evaluation result is true. It finds benchmark
-leakage, measures how reliable an LLM judge or reward model is, flags reward
+DeFacto checks whether an LLM evaluation result is true. The library finds
+benchmark leakage, measures how reliable an LLM judge or reward model is, flags reward
 hacking, tracks distribution drift, and writes an audit report mapped to AI
 governance frameworks.
 
@@ -14,9 +14,8 @@ governance frameworks.
 
 A benchmark can look good because its test set leaked into training. A judge
 can agree with itself and not with people. A reward model can be gamed into
-praising answers that fail the task. These are silent failures. The results
-are fluent and well scored, and they are still wrong. DeFacto makes them
-measurable.
+praising answers that fail the task. None of these failures lowers the
+score, so a standard evaluation does not show them. DeFacto measures each one.
 
 ## Install
 

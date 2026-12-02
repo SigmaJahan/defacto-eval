@@ -28,7 +28,7 @@ duplicates for GSM8K, so we treated the amount of overlap as an open question.
 - The near-duplicate scan uses word 8-grams and a Jaccard threshold of 0.8. It
   compares every pair among all 8,792 questions, with train and test pooled.
 - The identity probe compares a random sample of 1,319 train questions (seed 0)
-  with all 1,319 test questions. It uses word 3-grams, 256 hashed features, 20
+  with all 1,319 test questions. The probe uses word 3-grams, 256 hashed features, 20
   percent of items held out, 1,000 permutations, and 1,000 bootstrap
   resamples.
 

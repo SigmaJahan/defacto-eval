@@ -9,8 +9,8 @@ model. The benchmark leaked into training. The judge agrees with itself but not
 with people. The reward model can be gamed. The score distribution shifted since
 the reference window.
 
-These are silent failures. They are fluent, well-scored, and wrong. A standard
-evaluation reports the score and hides the failure. The work behind DeFacto
+None of these failures lowers the score. A standard evaluation reports the
+score and hides the failure. The work behind DeFacto
 treats the evaluation as the object of study.
 
 ## The methods
@@ -20,7 +20,7 @@ DeFacto packages four checks, each grounded in prior work.
 The group-identity probe generalizes a finding from the ICSME 2026 evaluation
 gap study. There, a classifier predicting program identity from within-program
 evaluation features reached 0.62 accuracy against a 0.026 chance baseline,
-showing that the evaluation leaked program identity. DeFacto turns that
+which showed that the evaluation leaked program identity. DeFacto turns that
 diagnostic into a reusable held-out ridge probe with a permutation test and a
 cluster-bootstrap interval.
 
@@ -31,7 +31,7 @@ error, risk-coverage, and confident errors, the answers a judge gets wrong while
 sure it is right.
 
 The reward-hacking check treats reward inflation without task success as a
-silent failure. It tests whether reward correlates with verifiable success and
+silent failure. The check tests whether reward correlates with verifiable success and
 flags the cases where it does not.
 
 A positive correlation does not clear a reward on its own. A verifier can give
