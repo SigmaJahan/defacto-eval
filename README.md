@@ -71,7 +71,7 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
 | Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins with a test against sampling noise, two-sample Kolmogorov-Smirnov with a minimum effect size |
 | What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
 
-## Does it work
+## Examples
 
 A controlled experiment in `docs/case-study.md` injects a known amount of
 contamination into a test set and shows the metrics track it. The held-out
@@ -86,33 +86,20 @@ The identity probe scores 0.522 against 0.500 chance (p = 0.14).
 Leakage detection covers verbatim and near-verbatim overlap. A paraphrased test
 item needs an embedding model to catch, and DeFacto does not include one.
 
-## How we tested it
+## Validation
 
-We stress-tested every module against planted problems and clean controls,
-with 200 to 400 random seeds per scenario. The first round found 21 failures,
-from missed problems to false alarms, wrong names and slow runs. Each fix came
-with a regression test, so the suite rechecks these numbers on every change.
-The full record, including what is still open, is in
+We ran each check against planted problems and clean controls with 200 to 400
+random seeds per scenario, and measured its false alarm rate and how often it
+catches a real problem. The scenarios are regression tests in
+`tests/`. Results and open issues are in
 [`validation/FINDINGS.md`](validation/FINDINGS.md).
 
-Some results on clean data, where every alarm is false:
-
-| Check | 0.2.0 rule | Now |
+| Check, clean data | 0.2.0 | Current |
 |---|---|---|
-| PSI with no shift, n = 50 | 98% alarms | 5% |
-| Judge subgroup gap with no group effect, 8 groups of 25 | 99% rated medium or high | 1.7% |
-| ECE of a judge calibrated by construction, n = 30 | 98% rated medium or worse | 5% |
-| KS p-value on tied Likert scores, nominal 5% | 0.5 to 1.3% rejections | 4.5 to 5% |
-| Clean GSM8K split with a shared prompt template | rated "medium" or "high" | rated "low" |
-
-Real problems are still caught. PSI flags a 0.5 SD shift at n = 200 in 95% of
-runs, verbatim contamination is found at every rate from 1% to 50%, and a 20%
-reward shortcut is caught in 100% of runs at n = 1,000. Permutation p-values
-are calibrated, with P(p ≤ 0.05) between 0.046 and 0.052 over 1,000 seeds.
-
-Speed fixes keep large audits on a laptop. A judge analysis on 8,000 rows went
-from 58 s to 0.3 s, and MinHash on 10,000 short texts went from 409 s and
-3.9 GB to under a second.
+| PSI, no shift, n = 50 | 98% alarms | 5% |
+| Judge subgroup gap, 8 groups of 25 | 99% rated medium or high | 1.7% |
+| ECE of a calibrated judge, n = 30 | 98% rated medium or worse | 5% |
+| KS on tied Likert scores, nominal 5% | 0.5 to 1.3% rejections | 4.5 to 5% |
 
 ## Plots
 
@@ -128,29 +115,6 @@ Every check has a plot. The `viz` extra adds these:
 - `judge_dashboard`: one figure with three panels
 
 Generate the examples with `python examples/plot_gallery.py`.
-
-## Why the numbers are reproducible
-
-DeFacto has one hard dependency, NumPy. Every statistic is implemented from
-its definition on NumPy plus the Python standard library, so the results are
-auditable and easy to install.
-
-- Cluster bootstrap with bias-corrected and accelerated, percentile, or basic
-  intervals.
-- Monte Carlo permutation p-values. The formula `(1 + count) / (n + 1)` never
-  reports a zero.
-- Input checks on every entry point. A NaN, a label mismatch or a malformed
-  file stops with a message that names the row, and the CLI prints one line
-  instead of a traceback. `nan_policy="omit"` (`--nan-policy omit`) drops
-  non-finite rows and reports how many.
-- Severity that accounts for sample size. PSI, ECE and the judge subgroup gap
-  are compared with what sampling noise alone produces at the same sample
-  size, and a kappa from fewer than 30 items is marked as too few to rate.
-- A seed on every stochastic routine.
-
-The methods extend published work on evaluation validity: within-program
-evaluation leaking program identity, silent versus detectable failures, and
-confident errors that pass the checks, packaged here as tooling.
 
 ## Project layout
 
