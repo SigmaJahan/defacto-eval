@@ -185,7 +185,14 @@ def _cmd_hack(args) -> int:
 def _cmd_drift(args) -> int:
     expected = load_numbers(args.expected)
     actual = load_numbers(args.actual)
-    result = distribution_drift(expected, actual, bins=args.bins, nan_policy=args.nan_policy)
+    result = distribution_drift(
+        expected,
+        actual,
+        bins=args.bins,
+        nan_policy=args.nan_policy,
+        ks_min_effect=args.ks_min_effect,
+        seed=args.seed,
+    )
     report = build_report(f"{args.expected} vs {args.actual}", drift_findings(result))
     _emit(report, args.format, args.output)
     return 0
@@ -278,6 +285,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     d.add_argument("--actual", required=True, help="monitoring scores (JSON array or one-per-line)")
     d.add_argument("--bins", type=int, default=10, help="PSI bin count")
+    d.add_argument(
+        "--ks-min-effect",
+        type=float,
+        default=0.1,
+        help="smallest KS statistic D that counts as drift (default 0.1)",
+    )
+    d.add_argument("--seed", type=int, default=0)
     d.add_argument(
         "--nan-policy",
         choices=["raise", "omit"],

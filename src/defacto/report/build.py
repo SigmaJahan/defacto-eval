@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timezone
 
 from .. import __version__
@@ -91,6 +92,26 @@ def _gap_sev(g: float | None) -> str:
     return "high"
 
 
+# Below this many answered items, kappa and F1 swing too much to rate the judge.
+MIN_JUDGE_ITEMS = 30
+SEVERITY_ORDER = ("info", "low", "medium", "high")
+
+
+def _at_least(sev: str, floor: str) -> str:
+    return max(sev, floor, key=SEVERITY_ORDER.index)
+
+
+def _few_items_note(n) -> str:
+    return (
+        f" Only {n} answered items, too few to rate the judge. Collect at least "
+        f"{MIN_JUDGE_ITEMS} before relying on this number."
+    )
+
+
+def _few(n) -> bool:
+    return isinstance(n, int) and 0 < n < MIN_JUDGE_ITEMS
+
+
 def judge_findings(result: dict) -> list:
     fs: list[dict] = []
     ag = result.get("agreement", {})
@@ -115,10 +136,15 @@ def judge_findings(result: dict) -> list:
         )
     # Severity follows the lower kappa, so abstaining on hard items cannot hide errors.
     k_sev = min(k, k_ae) if (k is not None and k_ae is not None) else k
+    kappa_severity = _kappa_sev(k_sev)
+    if k is not None and _few(ag.get("n_pairs")):
+        # Too few items to tell a good judge from a bad one in either direction.
+        kappa_severity = "low"
+        agreement_summary += _few_items_note(ag.get("n_pairs"))
     fs.append(
         {
             "type": "judge_agreement",
-            "severity": _kappa_sev(k_sev),
+            "severity": kappa_severity,
             "title": "Judge agreement with ground truth",
             "summary": agreement_summary,
             "metrics": _clean(
@@ -141,13 +167,15 @@ def judge_findings(result: dict) -> list:
     if cls and cls.get("n"):
         macro = _num(cls.get("macro_f1"))
         acc = _num(cls.get("accuracy"))
+        few = _few(cls.get("n"))
         fs.append(
             {
                 "type": "judge_classification",
-                "severity": _f1_sev(macro),
+                "severity": "low" if few else _f1_sev(macro),
                 "title": "Classification quality vs gold",
                 "summary": (
                     f"Macro F1 {_f(macro, '.3f')}, accuracy {_f(acc, '.3f')} over {cls.get('n')} answered items."
+                    + (_few_items_note(cls.get("n")) if few else "")
                 ),
                 "metrics": _clean(
                     {
@@ -190,16 +218,35 @@ def judge_findings(result: dict) -> list:
     if cal:
         e = _num(cal.get("ece"))
         m = _num(cal.get("mce"))
+        cp = _num(cal.get("p_value"))
+        chance = _num(cal.get("chance_ece"))
+        sev = _ece_sev(e)
+        note = ""
+        if cp is not None and cp > 0.05:
+            sev = "info"
+            note = (
+                f" A judge calibrated by construction shows an ECE of {_f(chance, '.3f')} on "
+                f"average with these confidences, and this ECE is within that noise "
+                f"(p = {_f(cp, '.3g')})."
+            )
+        elif cp is not None:
+            sev = _at_least(sev, "low")
+            note = (
+                f" A calibrated judge would show {_f(chance, '.3f')} on average, so the "
+                f"miscalibration is beyond sampling noise (p = {_f(cp, '.3g')})."
+            )
         fs.append(
             {
                 "type": "judge_calibration",
-                "severity": _ece_sev(e),
+                "severity": sev,
                 "title": "Confidence calibration",
                 "summary": (
                     f"Expected calibration error {_f(e, '.3f')}, maximum calibration error {_f(m, '.3f')} "
-                    f"over {cal.get('n')} answered items."
+                    f"over {cal.get('n')} answered items." + note
                 ),
-                "metrics": _clean({"ece": e, "mce": m, "n": cal.get("n")}),
+                "metrics": _clean(
+                    {"ece": e, "mce": m, "n": cal.get("n"), "chance_ece": chance, "p_value": cp}
+                ),
             }
         )
 
@@ -255,16 +302,37 @@ def judge_findings(result: dict) -> list:
     if sb:
         g = _num(sb.get("max_accuracy_gap"))
         groups = list(sb.get("per_group", {}).keys())
+        gp = _num(sb.get("p_value"))
+        chance = _num(sb.get("chance_gap"))
+        sev = _gap_sev(g)
+        note = ""
+        if gp is not None and gp > 0.05:
+            sev = "info"
+            note = (
+                f" Shuffling items between groups gives a typical gap of {_f(chance, '.3f')}, "
+                f"and a gap this large arises by chance with p = {_f(gp, '.3g')}, so the "
+                "groups show no reliable difference."
+            )
+        elif gp is not None:
+            # A real gap is worth a look even when it is small.
+            sev = _at_least(sev, "low")
+            note = (
+                f" The gap is larger than shuffling items between groups produces "
+                f"(p = {_f(gp, '.3g')})."
+            )
         fs.append(
             {
                 "type": "judge_bias",
-                "severity": _gap_sev(g),
+                "severity": sev,
                 "title": "Subgroup reliability gap",
                 "summary": (
                     f"Maximum between-group accuracy gap {_f(g, '.3f')}"
                     + (f" across {len(groups)} groups." if groups else ".")
+                    + note
                 ),
-                "metrics": _clean({"max_accuracy_gap": g, "groups": groups}),
+                "metrics": _clean(
+                    {"max_accuracy_gap": g, "groups": groups, "p_value": gp, "chance_gap": chance}
+                ),
             }
         )
     warnings = result.get("warnings") or []
@@ -285,13 +353,36 @@ def judge_findings(result: dict) -> list:
     return fs
 
 
+# A partial match (coverage 0.5 to 0.8) rates "medium" only when at least this
+# many test items show one, and at least this share of the test set.
+MIN_PARTIAL_MATCHES = 3
+PARTIAL_MATCH_SHARE = 0.002
+
+
 def contamination_findings(result: dict) -> list:
     s = result.get("summary", {})
     mean = _num(s.get("mean_max_containment"))
     # Token coverage counts a copy with a few changed words; older results lack it.
     n_high = s.get("n_coverage_ge_0_8", s.get("n_containment_ge_0_8", 0))
     n_half = s.get("n_coverage_ge_0_5", s.get("n_containment_ge_0_5", 0))
-    sev = "high" if n_high else ("medium" if (n_half or (mean or 0) >= 0.5) else "low")
+    n_test = s.get("n_test") or 0
+    # Unrelated items that share a problem template reach 50% coverage now and
+    # then (1 of 1,319 clean GSM8K test items). A partial match counts as
+    # contamination only when several items show it.
+    min_partial = max(MIN_PARTIAL_MATCHES, math.ceil(PARTIAL_MATCH_SHARE * n_test))
+    if n_high:
+        sev = "high"
+    elif n_half >= min_partial or (mean or 0) >= 0.5:
+        sev = "medium"
+    else:
+        sev = "low"
+    partial_note = (
+        f" {n_half} item(s) reach 50%, fewer than the {min_partial} needed to rate this as "
+        "contamination. Shared problem templates produce isolated matches like these. "
+        "Check them by hand."
+        if 0 < n_half < min_partial and sev == "low"
+        else ""
+    )
     n_short = s.get("n_short_test") or 0
     return [
         {
@@ -302,6 +393,7 @@ def contamination_findings(result: dict) -> list:
                 f"{n_high} of {s.get('n_test')} test items have at least 80% of their tokens "
                 f"inside {s.get('n')}-grams shared with one train item, and {n_half} have at "
                 f"least 50%. Mean maximum n-gram containment {_f(mean, '.3f')}."
+                + partial_note
                 + (
                     f" {n_short} test item(s) are shorter than {s.get('n')} tokens and were "
                     "checked for exact copies only."
@@ -582,9 +674,22 @@ def drift_findings(result: dict) -> list:
     if psi_res:
         p = _num(psi_res.get("psi"))
         verdict = psi_res.get("verdict", "stable")
+        band = psi_res.get("band", verdict)
+        pv = _num(psi_res.get("p_value"))
+        chance = _num(psi_res.get("chance_psi"))
         sev = {"stable": "info", "moderate_shift": "medium", "significant_shift": "high"}.get(
             verdict, "info"
         )
+        test_note = ""
+        if verdict == "not_significant":
+            test_note = (
+                f" The PSI falls in the {band} band, but two samples of these sizes from one "
+                f"distribution typically give a PSI near {_f(chance, '.3f')}, and a value this "
+                f"large arises by chance with p = {_f(pv, '.3g')}. Collect more data before "
+                "acting on it."
+            )
+        elif pv is not None and verdict != "stable":
+            test_note = f" Chance alone gives this PSI with p = {_f(pv, '.3g')}."
         fs.append(
             {
                 "type": "distribution_drift",
@@ -593,12 +698,16 @@ def drift_findings(result: dict) -> list:
                 "summary": (
                     f"PSI {_f(p, '.4f')} between reference ({psi_res.get('n_expected')}) and "
                     f"monitoring ({psi_res.get('n_actual')}) windows. Verdict: {verdict}."
+                    + test_note
                     + _dropped_note(psi_res)
                 ),
                 "metrics": _clean(
                     {
                         "psi": p,
                         "verdict": verdict,
+                        "band": band,
+                        "p_value": pv,
+                        "chance_psi": chance,
                         "n_expected": psi_res.get("n_expected"),
                         "n_actual": psi_res.get("n_actual"),
                     }
@@ -609,14 +718,24 @@ def drift_findings(result: dict) -> list:
     if ks_res:
         d = _num(ks_res.get("d"))
         pv = _num(ks_res.get("p_value"))
+        # Older results have no "flagged" key; fall back to significance alone.
+        flagged = ks_res.get("flagged", ks_res.get("significant"))
+        small = ks_res.get("significant") and not flagged
         fs.append(
             {
                 "type": "distribution_drift",
-                "severity": "medium" if ks_res.get("significant") else "info",
+                "severity": "medium" if flagged else "info",
                 "title": "Two-sample Kolmogorov-Smirnov",
                 "summary": (
                     f"KS statistic D {_f(d, '.4f')}"
                     + (f" (asymptotic p {_f(pv, '.4g')})." if pv is not None else ".")
+                    + (
+                        f" The difference is statistically significant, but D is below "
+                        f"{ks_res.get('min_effect')}, so the two distributions differ by a "
+                        "negligible amount."
+                        if small
+                        else ""
+                    )
                 ),
                 "metrics": _clean(
                     {

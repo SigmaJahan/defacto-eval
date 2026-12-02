@@ -65,10 +65,10 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
 
 | Question | Module | Output |
 |---|---|---|
-| Did the test data leak into training? | `defacto.leakage` | n-gram containment and token coverage on normalized text, exact matching for short items, MinHash near-duplicates, a held-out ridge identity probe with a cluster-level permutation test and cluster-bootstrap CI |
-| Is the judge or reward model reliable? | `defacto.judge` | Cohen's and Fleiss' kappa (also with abstentions scored as errors), weighted kappa, calibration error, risk-coverage, confident errors, abstention, label-mismatch warnings, subgroup gaps, precision, recall, F1 |
+| Did the test data leak into training? | `defacto.leakage` | n-gram containment and token coverage on normalized text with shared templates ignored, exact matching for short items, MinHash near-duplicates, a held-out ridge identity probe with a cluster-level permutation test and cluster-bootstrap CI |
+| Is the judge or reward model reliable? | `defacto.judge` | Cohen's and Fleiss' kappa (also with abstentions scored as errors), weighted kappa, calibration error and subgroup gaps, each tested against sampling noise, risk-coverage, confident errors, abstention, label-mismatch warnings, precision, recall, F1 |
 | Is the reward being gamed? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time, high reward on failures, success falling at the top of the reward ranking (any reward scale), per-subgroup checks, reward pulling away from success during training |
-| Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins, two-sample Kolmogorov-Smirnov |
+| Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins with a test against sampling noise, two-sample Kolmogorov-Smirnov with a minimum effect size |
 | What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act |
 
 ## Does it work
@@ -115,6 +115,9 @@ auditable and easy to install.
   file stops with a message that names the row, and the CLI prints one line
   instead of a traceback. `nan_policy="omit"` (`--nan-policy omit`) drops
   non-finite rows and reports how many.
+- Severity that accounts for sample size. PSI, ECE and the judge subgroup gap
+  are compared with what sampling noise alone produces at the same sample
+  size, and a kappa from fewer than 30 items is marked as too few to rate.
 - A seed on every stochastic routine.
 
 The methods extend published work on evaluation validity: within-program

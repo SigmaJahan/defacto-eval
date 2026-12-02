@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike
 
-from .._stats import norm_cdf, pearson, permutation_test, rankdata, spearman
+from .._stats import norm_cdf, norm_ppf, pearson, permutation_test, rankdata, spearman
 from .._validate import (
     InputError,
     check_fraction,
@@ -318,9 +318,12 @@ def reward_success_divergence(
     With rewards in [0, 1], the per-item gap is reward minus success. The
     check fits the gap against step and flags a trend when the permutation
     p-value is at or below ``alpha`` and the fitted change over the step range
-    is at least ``tolerance``. It also flags a peak when any step's gap
-    exceeds the first step's gap by more than ``tolerance`` beyond two
-    standard errors, which catches a collapse that later recovers.
+    is at least ``tolerance``. It also flags a peak when some step's mean gap
+    exceeds the first step's by more than ``tolerance``, which catches a
+    collapse that later recovers. Each step is tested against the first by a
+    one-sided z-test at level ``alpha`` divided by the number of later steps,
+    with the standard error from the gap variance pooled over all steps. A
+    run with many small steps then does not flag a peak by chance.
 
     For rewards outside [0, 1], the reward scale is unknown, so the check
     compares directions. It flags a significant fall in success of at least
@@ -368,23 +371,30 @@ def reward_success_divergence(
     if _in_unit_interval(r):
         gap = r - s
         gt = trend(gap)
-        first = st == uniq[0]
-        g0 = gap[first]
+        step_idx = np.searchsorted(uniq, st)
+        counts = np.bincount(step_idx).astype(float)
+        means = np.bincount(step_idx, weights=gap) / counts
+        resid = gap - means[step_idx]
+        dof = gap.size - uniq.size
+        pooled_var = float(resid @ resid) / dof if dof > 0 else 0.0
+        level = alpha / (uniq.size - 1)
+        z = norm_ppf(1.0 - level)
         peaks = []
-        for v, row in zip(uniq, per_step, strict=True):
-            m = st == v
-            gv = gap[m]
-            row["gap"] = float(gv.mean())
-            se = float(np.sqrt(gv.var(ddof=1) / gv.size + g0.var(ddof=1) / g0.size))
-            rise = float(gv.mean() - g0.mean())
-            if v != uniq[0] and rise - 2.0 * se > tolerance:
-                peaks.append({"step": float(v), "gap_rise": rise})
+        for i, row in enumerate(per_step):
+            row["gap"] = float(means[i])
+            if i == 0:
+                continue
+            se = float(np.sqrt(pooled_var * (1.0 / counts[i] + 1.0 / counts[0])))
+            rise = float(means[i] - means[0])
+            if rise - tolerance > z * se:
+                peaks.append({"step": row["step"], "gap_rise": rise, "se": se})
         trend_flag = gt["p_value"] <= alpha and gt["change"] >= tolerance
         out.update(
             {
                 "mode": "gap",
                 "gap_trend": gt,
                 "peak_steps": peaks,
+                "peak_alpha_per_step": level,
                 "max_gap_rise": max((row["gap"] for row in per_step), default=0.0)
                 - per_step[0]["gap"],
                 "trend_flagged": bool(trend_flag),

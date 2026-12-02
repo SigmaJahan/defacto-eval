@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from collections import defaultdict
@@ -63,6 +64,7 @@ def ngram_containment(
     n: int = 13,
     tokenizer: _Tokenizer = "word",
     normalize: bool = True,
+    max_train_freq: int | None = None,
 ) -> dict:
     """Measure how much of each test item already appears in the train set.
 
@@ -81,6 +83,15 @@ def ngram_containment(
     n-grams. It is matched as a whole against every train item instead, and
     scores 1.0 when an identical train item exists.
 
+    An n-gram found in more than ``max_train_freq`` train items is treated as
+    boilerplate, such as a prompt template wrapped around every question, and
+    is ignored on both sides. Without this rule a clean split that shares a
+    template matches every train item on the template alone. Overlaps and
+    coverage then count only the tokens of the test item that sit in at least
+    one n-gram that is not boilerplate. The default, ``None``, uses the larger
+    of 10 and 1% of the train items. Pass ``len(train_texts)`` to keep every
+    n-gram.
+
     Uses an inverted index, so it scales to tens of thousands of documents
     without a pairwise blow-up.
     """
@@ -93,15 +104,23 @@ def ngram_containment(
         )
     check_int(n, "n", 1)
     check_tokenizer(tokenizer)
+    if max_train_freq is None:
+        max_train_freq = max(10, math.ceil(0.01 * len(train_texts)))
+    check_int(max_train_freq, "max_train_freq", 1)
     train_toks = [_tokens(t, tokenizer, normalize) for t in train_texts]
     test_toks = [_tokens(t, tokenizer, normalize) for t in test_texts]
     train_sets = [set(_shingles(t, n)) for t in train_toks]
-    train_sizes = [len(s) for s in train_sets]
 
     index: dict = defaultdict(list)
     for j, s in enumerate(train_sets):
         for sh in s:
             index[sh].append(j)
+    boilerplate = {sh for sh, docs in index.items() if len(docs) > max_train_freq}
+    for sh in boilerplate:
+        del index[sh]
+    if boilerplate:
+        train_sets = [s - boilerplate for s in train_sets]
+    train_sizes = [len(s) for s in train_sets]
     exact = _exact_index(train_toks)
 
     per_test = []
@@ -134,7 +153,7 @@ def ngram_containment(
             per_test.append(row)
             continue
         shingles = _shingles(toks, n)
-        ts = set(shingles)
+        ts = set(shingles) - boilerplate
         row["test_shingles"] = len(ts)
         inter: dict = defaultdict(int)
         for sh in ts:
@@ -144,16 +163,20 @@ def ngram_containment(
             per_test.append(row)
             continue
         j, ic = max(inter.items(), key=lambda kv: kv[1])
+        # Tokens inside a non-boilerplate n-gram, and those shared with the best item.
+        counted = np.zeros(len(toks), dtype=bool)
         covered = np.zeros(len(toks), dtype=bool)
         best = train_sets[j]
         for k, sh in enumerate(shingles):
-            if sh in best:
-                covered[k : k + n] = True
+            if sh in ts:
+                counted[k : k + n] = True
+                if sh in best:
+                    covered[k : k + n] = True
         union = train_sizes[j] + len(ts) - ic
         row.update(
             {
                 "max_containment": ic / len(ts),
-                "coverage": float(covered.mean()),
+                "coverage": float(covered.sum() / counted.sum()),
                 "max_jaccard": ic / union if union else 0.0,
                 "best_train_index": j,
                 "overlap_shingles": ic,
@@ -170,6 +193,8 @@ def ngram_containment(
         "n": n,
         "tokenizer": tokenizer if isinstance(tokenizer, str) else "custom",
         "normalize": normalize,
+        "max_train_freq": max_train_freq,
+        "n_boilerplate_ngrams": len(boilerplate),
         "n_short_test": n_short,
         "mean_max_containment": float(conts.mean()),
         "max_containment": float(conts.max()),

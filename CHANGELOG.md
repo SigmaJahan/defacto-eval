@@ -47,6 +47,20 @@ Versioning.
   `accuracy_abstain_as_error`, with an interval, whenever the judge abstains.
 - `psi` takes `binning`, `"quantile"` (the new default) or `"uniform"`.
 - The identity probe returns `permutation_unit`.
+- `psi` returns `p_value`, `chance_psi` and `band`. The p-value tests whether
+  the PSI exceeds what two samples of these sizes from one distribution
+  produce. It costs one draw per bin per simulation, whatever the sample size.
+- `ks_two_sample` takes `alpha` and `min_effect` (default 0.1) and returns
+  `flagged`, which needs both a significant p-value and `D >= min_effect`.
+  `distribution_drift` passes them on, and the `drift` command takes
+  `--ks-min-effect` and `--seed`.
+- `ece` returns `chance_ece` and `p_value`, from simulated judges that are
+  calibrated by construction and use the same confidences.
+- The judge subgroup breakdown returns `p_value` and `chance_gap`, from a
+  permutation test of the maximum accuracy gap, and `n_answered` per group.
+- `analyze_judge` takes `n_permutations` for both tests.
+- `ngram_containment` takes `max_train_freq` and reports
+  `n_boilerplate_ngrams`.
 
 ### Changed
 
@@ -94,6 +108,36 @@ Versioning.
 - The identity probe needs at least two groups and says so.
 - The README described permutation p-values as exact. They are Monte Carlo.
 
+- A PSI in the moderate or significant band now reads `not_significant`,
+  rated "info", when chance alone gives a PSI that large. With no shift, two
+  samples of 50 read as a shift in 98% of runs. They now do in 5%.
+- KS drift is rated "medium" only when `D` is at least `min_effect`. A shift
+  of 0.01 standard deviations in a million rows was rated "medium" in every
+  run.
+- The judge subgroup gap and calibration findings are rated "info" when the
+  test finds no effect beyond sampling noise, and at least "low" when it
+  does. With no group effect, 8 groups of 25 items were rated medium or high
+  in 99% of runs, now 2%. A calibrated judge with 30 items was rated medium
+  or worse in 98% of runs, now 5%. A real 0.04 gap at 5,000 items per group
+  was rated "info" and is now "low".
+- A group whose items were all abstentions had accuracy 0 and could create a
+  gap. Its accuracy is now NaN and it is left out of the gap.
+- Kappa and F1 from fewer than 30 answered items are rated "low", with a note
+  that the sample is too small. Kappa 1.0 from 4 items was rated "info".
+- The divergence peak check tests each step against the first at a
+  Bonferroni level with a pooled variance. With 100 clean steps of 10 items
+  it flagged a peak in 34.5% of runs, now 1%. Steps with one item no longer
+  raise NumPy warnings.
+- `ngram_containment` ignores n-grams found in more than `max_train_freq`
+  train items (by default the larger of 10 and 1% of the train set), such as
+  a prompt template wrapped around every question. With a shared 32-word
+  template around clean GSM8K, token coverage rated the split "high". It is
+  now "low", and wrapped copies of train items are still found. The same
+  rule cuts a 10k by 10k run with a shared template from 191 s to 1.4 s. A
+  100k by 10k run that did not finish in 30 minutes now takes 13 s.
+- The contamination finding is rated "medium" from partial matches only when
+  at least 3 items, and at least 0.2% of the test set, reach 50% coverage.
+  The clean GSM8K test set was rated "medium" over one item.
 - `detect_hacking` no longer returns `no_hacking_signal` from a positive
   correlation alone. Any fired check now sets the verdict, and the step trend
   now feeds into the verdict. Results that passed under 0.2.0 can now be

@@ -86,23 +86,23 @@ def test_judge_findings_full():
 
 def test_judge_findings_high_severities():
     result = {
-        "agreement": {"kappa": 0.2, "n_pairs": 20, "n_abstained": 0},
+        "agreement": {"kappa": 0.2, "n_pairs": 200, "n_abstained": 0},
         "abstention": {
-            "n_total": 20,
-            "n_answered": 20,
+            "n_total": 200,
+            "n_answered": 200,
             "n_abstained": 0,
             "abstention_rate": 0.0,
             "accuracy_answered": 0.5,
         },
-        "classification": {"accuracy": 0.5, "macro_f1": 0.3, "weighted_f1": 0.4, "n": 20},
-        "calibration": {"ece": 0.3, "mce": 0.5, "n": 20},
+        "classification": {"accuracy": 0.5, "macro_f1": 0.3, "weighted_f1": 0.4, "n": 200},
+        "calibration": {"ece": 0.3, "mce": 0.5, "n": 200},
         "confident_errors": {
             "threshold": 0.8,
             "n_confident": 10,
             "n_confident_errors": 5,
             "confident_error_rate": 0.5,
         },
-        "risk_coverage": {"n_answered": 20, "risk": [0.9], "coverage": [1.0]},
+        "risk_coverage": {"n_answered": 200, "risk": [0.9], "coverage": [1.0]},
         "subgroup_bias": {
             "max_accuracy_gap": 0.3,
             "per_group": {

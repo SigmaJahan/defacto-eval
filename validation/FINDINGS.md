@@ -184,3 +184,74 @@ Still open after step 2:
   punctuation-stripped copies (100%) but splits "3.5" differently from a copy
   that spaces out punctuation ("3 . 5"), which now reaches coverage of 0.8 in
   80% of cases.
+
+### Step 3, false alarms (2026-12-02)
+
+`tests/test_false_alarms.py` holds the regression tests. Each severity rule
+now compares its number with what sampling noise alone produces at the same
+sample size. The numbers below compare the 0.2.0 rule ("before") with the new
+rule ("after") on the same draws, with 200 to 400 seeds unless noted.
+
+| # | Fix | Clean data, before | Clean data, after |
+|---|---|---|---|
+| 11 | PSI tested against two samples of the same sizes from one distribution. Without a significant result, a PSI in the moderate or significant band reads `not_significant`, rated "info". | 98% alarms at n = 50, 37% at n = 200, 85% with 10,000 against 50 | 5%, 5.5% and 4% |
+| 12 | Permutation test of the maximum accuracy gap between judge subgroups | medium or high in 32%, 99% and 100% of runs (2 groups of 30, 8 of 25, 20 of 20) | 2.3%, 1.7% and 1.7% |
+| 13 | ECE compared with simulated judges that are calibrated by construction and use the same confidences | medium or worse in 98% at n = 30 and 51% at n = 100 | 5% and 2.7% |
+| 14 | Peak check at a Bonferroni level across steps, with the variance pooled over all steps | 34.5% at 100 steps of 10 items, 46 to 50.5% at 50 to 100 steps of 2 to 3 items, 44.5% with a 5-item first step | 1%, 1.5 to 2.5%, 0% |
+| 15 | KS rated "medium" only when D is at least 0.1 | 100% "significant" on a 0.01 SD shift at n = 1e6, 90% on 0.05 SD at n = 10,000 | 0% and 0% |
+| 16 | Partial matches rate "medium" only at 3 or more items and 0.2% of the test set. N-grams found in more than 1% of train items (at least 10) count as boilerplate and are ignored. | clean GSM8K "medium". With a shared 32-word prompt template, "medium" in 0.2.0 and "high" after step 2. | "low" in both |
+
+Real problems are still caught:
+
+- PSI catches a 1 SD shift at n = 50 in 87% of runs and a 0.5 SD shift at
+  n = 200 in 95%. At n = 1,000 or more the verdict matches the threshold
+  reading, because chance PSI is far below 0.1.
+- KS flags a 0.3 SD shift at n = 1,000 in 98.5% of runs.
+- A real 0.04 accuracy gap at 5,000 items per group was rated "info" in 94%
+  of runs and is now rated "low" or higher in 100%. A 0.15 gap is rated
+  medium or high in 72% of runs at 100 items per group and 100% at 1,000.
+- ECE detection of a 0.2 calibration gap is 92% at n = 100 and 100% at
+  n = 300. Ratings at n of 300 or more barely change, except that a
+  calibrated judge at n = 300 is rated "low" in 4% of runs instead of 73%.
+- Planted contamination at 1% and 5% of GSM8K is rated medium or high in 99
+  to 100% of runs for every edit type we tried, as before. With the shared
+  template, 13 wrapped verbatim copies among 1,319 items are all found and
+  the set is rated "high".
+- The divergence check still catches a sudden 0.1 drop at 20 steps of 100
+  items in 100% of runs and a collapse-and-recover of 0.3 in 99%.
+
+The tests cost power where the 0.2.0 rules were close to guessing:
+
+- PSI at n = 50 catches a 0.5 SD shift in 33% of runs. It reported 100%,
+  but it also reported a shift in 98% of clean runs.
+- A 0.15 subgroup gap with 50 items per group is rated medium or high in 32%
+  of runs, down from 69%.
+- ECE detects a 0.1 calibration gap in 18% of runs at n = 30 and 35% at
+  n = 100.
+- The peak check loses power when steps hold few items. A collapse from step
+  2 onward across 100 steps of 10 items is flagged in 35% of runs, down from
+  96.5% (with 34.5% on clean data before). A collapse measured against a
+  5-item first step is flagged in 12 to 13% of runs, down from 46 to 47%,
+  close to the old clean-data rate of 44.5%.
+
+The same boilerplate rule fixes a Tier 4 speed problem. With a shared
+template, 10k by 10k containment took 191 s and now takes 1.4 s. The 100k by
+10k run timed out at 30 minutes and now takes 13 s. Steps with a single item
+no longer raise NumPy warnings in the divergence check.
+
+On the verifier, `scripts/rehack.py` gives the same verdict for every model
+and set across seeds 0 to 2, including the DPO checkpoint runs that use the
+divergence check. The judge numbers the verifier reports (kappa, ECE,
+confident errors) do not change, since step 3 only adds tests and changes
+severity rules. We stopped the full judge audit after 42 minutes. The BCa
+jackknife that dominates it is the Tier 4 speed problem left for step 5 (one
+9,815-row set takes 20.6 s on 0.2.0 at 200 bootstrap draws and 26 s now).
+
+Still open after step 3:
+
+- A collapse that starts in the second step and never recovers is hard for
+  both divergence checks. The trend sees a nearly flat line, and the peak
+  check compares single small steps with the first. A change-point test over
+  blocks of steps would cover it.
+- At n = 8 with the shared template, 4 clean GSM8K items reach coverage of
+  0.5 and the set is rated "medium". Without the template, 2 items do.

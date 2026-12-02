@@ -14,7 +14,15 @@ import math
 import numpy as np
 from numpy.typing import ArrayLike
 
-from .._validate import InputError, check_choice, check_int, finite_rows, numeric_array
+from .._validate import (
+    InputError,
+    check_choice,
+    check_fraction,
+    check_int,
+    check_nonnegative,
+    finite_rows,
+    numeric_array,
+)
 
 
 def _sample(values: ArrayLike, name: str, nan_policy: str) -> tuple[np.ndarray, int]:
@@ -27,12 +35,43 @@ def _sample(values: ArrayLike, name: str, nan_policy: str) -> tuple[np.ndarray, 
     return a, int(dropped.size)
 
 
-def _psi_verdict(psi: float) -> str:
+def _psi_band(psi: float) -> str:
     if psi < 0.1:
         return "stable"
     if psi < 0.25:
         return "moderate_shift"
     return "significant_shift"
+
+
+def _psi_values(e_hist: np.ndarray, a_hist: np.ndarray, epsilon: float) -> np.ndarray:
+    """PSI per row of ``a_hist`` against one reference histogram."""
+    k = e_hist.shape[-1]
+    e_prop = (e_hist + epsilon) / (e_hist.sum() + epsilon * k)
+    n_a = a_hist.sum(axis=-1, keepdims=True)
+    a_prop = (a_hist + epsilon) / (n_a + epsilon * k)
+    return ((a_prop - e_prop) * np.log(a_prop / e_prop)).sum(axis=-1)
+
+
+def _psi_null_p(
+    e_hist: np.ndarray, n_a: int, observed: float, epsilon: float, n_sim: int, seed: int
+) -> tuple[float, float]:
+    """P-value of an observed PSI when both samples share one distribution.
+
+    Given the reference histogram, the share of the common distribution in
+    each bin is drawn from Dirichlet(reference counts + 0.5), and the
+    monitoring counts from a multinomial with those shares. For quantile bins
+    on continuous data this is the exact sampling distribution of the bin
+    counts, so the test holds its level at any sample size. Each simulation
+    costs one draw per bin, whatever the number of rows.
+
+    Returns the Monte Carlo p-value and the median PSI under no shift.
+    """
+    rng = np.random.default_rng(seed)
+    shares = rng.dirichlet(e_hist + 0.5, n_sim)
+    sims = rng.multinomial(n_a, shares).astype(float)
+    null = _psi_values(e_hist.astype(float), sims, epsilon)
+    p = (1.0 + float(np.sum(null >= observed - 1e-12))) / (n_sim + 1.0)
+    return p, float(np.median(null))
 
 
 def _quantile_bins(exp: np.ndarray, act: np.ndarray, bins: int):
@@ -70,6 +109,9 @@ def psi(
     epsilon: float = 1e-6,
     nan_policy: str = "raise",
     binning: str = "quantile",
+    alpha: float = 0.05,
+    n_sim: int = 2000,
+    seed: int = 0,
 ) -> dict:
     """Population Stability Index between a reference and a monitoring sample.
 
@@ -86,6 +128,14 @@ def psi(
 
     Thresholds follow credit-risk practice: below 0.10 is stable, 0.10 to 0.25
     is a moderate shift worth review, and 0.25 or above is a significant shift.
+    ``band`` reports that reading. With small samples, sampling noise alone
+    pushes PSI past these thresholds (a median near 0.36 for two samples of 50
+    with 10 bins), so the function also tests whether the PSI exceeds what
+    two samples of these sizes from one distribution produce. ``p_value`` is
+    that test, by ``n_sim`` simulations (see :func:`_psi_null_p`), and
+    ``chance_psi`` is the median PSI under no shift. ``verdict`` equals ``band``
+    when the PSI is stable or ``p_value <= alpha``, and ``"not_significant"``
+    otherwise.
 
     A NaN or infinite value raises an error unless ``nan_policy="omit"``,
     which drops it from its own sample and reports the count.
@@ -94,6 +144,8 @@ def psi(
     act, drop_a = _sample(actual, "actual", nan_policy)
     check_int(bins, "bins", 2)
     check_choice(binning, "binning", ("quantile", "uniform"))
+    check_fraction(alpha, "alpha")
+    check_int(n_sim, "n_sim", 1)
     if not epsilon > 0:
         raise InputError(f"epsilon must be positive, got {epsilon!r}")
     n_e = exp.size
@@ -104,13 +156,22 @@ def psi(
         "n_dropped_expected": drop_e,
         "n_dropped_actual": drop_a,
         "binning": binning,
+        "alpha": alpha,
     }
 
     if float(exp.min()) == float(exp.max()) and binning == "quantile":
         # A constant reference has no quantiles to bin by.
         binning = base["binning"] = "uniform"
     if max(float(exp.max()), float(act.max())) <= min(float(exp.min()), float(act.min())):
-        return {"psi": 0.0, "verdict": "stable", **base, "bins": []}
+        return {
+            "psi": 0.0,
+            "verdict": "stable",
+            "band": "stable",
+            "p_value": 1.0,
+            "chance_psi": 0.0,
+            **base,
+            "bins": [],
+        }
 
     if binning == "quantile":
         e_idx, a_idx, bounds = _quantile_bins(exp, act, bins)
@@ -124,6 +185,9 @@ def psi(
 
     contribution = (a_prop - e_prop) * np.log(a_prop / e_prop)
     value = float(contribution.sum())
+    p_value, chance = _psi_null_p(e_hist, n_a, value, epsilon, n_sim, seed)
+    band = _psi_band(value)
+    verdict = band if (band == "stable" or p_value <= alpha) else "not_significant"
 
     table = [
         {
@@ -139,7 +203,15 @@ def psi(
         for i in range(k)
     ]
 
-    return {"psi": value, "verdict": _psi_verdict(value), **base, "bins": table}
+    return {
+        "psi": value,
+        "verdict": verdict,
+        "band": band,
+        "p_value": p_value,
+        "chance_psi": chance,
+        **base,
+        "bins": table,
+    }
 
 
 def _kolmogorov_sf(x: float) -> float:
@@ -161,14 +233,25 @@ def ks_two_sample(
     expected: ArrayLike,
     actual: ArrayLike,
     nan_policy: str = "raise",
+    alpha: float = 0.05,
+    min_effect: float = 0.1,
 ) -> dict:
     """Two-sample Kolmogorov-Smirnov statistic with an asymptotic p-value.
 
     The p-value uses the asymptotic Kolmogorov distribution and is labelled as
-    such. For small samples it is an approximation, not an exact test.
+    such. For small samples it is an approximation.
+
+    With a million rows per sample, a shift of 0.01 standard deviations is
+    statistically significant. ``D`` itself is the effect size, the largest
+    gap between the two cumulative distributions. ``flagged`` requires both
+    ``p_value < alpha`` and ``D >= min_effect``. The default 0.1 matches a
+    shift of about a quarter of a standard deviation in a normal score, which
+    is near where PSI on 10 bins reaches its 0.1 review threshold.
     """
     exp, drop_e = _sample(expected, "expected", nan_policy)
     act, drop_a = _sample(actual, "actual", nan_policy)
+    check_fraction(alpha, "alpha")
+    check_nonnegative(min_effect, "min_effect")
     n = exp.size
     m = act.size
 
@@ -188,7 +271,10 @@ def ks_two_sample(
         "n_actual": m,
         "n_dropped_expected": drop_e,
         "n_dropped_actual": drop_a,
-        "significant": p_value < 0.05,
+        "alpha": alpha,
+        "min_effect": min_effect,
+        "significant": p_value < alpha,
+        "flagged": bool(p_value < alpha and d >= min_effect),
     }
 
 
@@ -199,11 +285,23 @@ def distribution_drift(
     epsilon: float = 1e-6,
     nan_policy: str = "raise",
     binning: str = "quantile",
+    alpha: float = 0.05,
+    ks_min_effect: float = 0.1,
+    seed: int = 0,
 ) -> dict:
     """Combined drift report: PSI plus the two-sample KS statistic."""
     return {
         "psi": psi(
-            expected, actual, bins=bins, epsilon=epsilon, nan_policy=nan_policy, binning=binning
+            expected,
+            actual,
+            bins=bins,
+            epsilon=epsilon,
+            nan_policy=nan_policy,
+            binning=binning,
+            alpha=alpha,
+            seed=seed,
         ),
-        "ks": ks_two_sample(expected, actual, nan_policy=nan_policy),
+        "ks": ks_two_sample(
+            expected, actual, nan_policy=nan_policy, alpha=alpha, min_effect=ks_min_effect
+        ),
     }
