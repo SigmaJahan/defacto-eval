@@ -426,6 +426,8 @@ def probe_findings(result: dict) -> list:
     verdict = result.get("verdict", "no_group_identity_signal")
     sev = {
         "no_group_identity_signal": "info",
+        "group_identity_signal": "medium",
+        "strong_group_identity_signal": "high",
         "leakage_signal": "medium",
         "strong_leakage_signal": "high",
     }.get(verdict, "medium")
@@ -433,11 +435,20 @@ def probe_findings(result: dict) -> list:
         {
             "type": "leakage_identity",
             "severity": sev,
-            "title": "Group-identity leakage probe",
+            "title": "Group-identity probe (can the text predict its group?)",
             "summary": (
                 f"Balanced accuracy {_f(ba, '.3f')} vs chance {_f(chance, '.3f')}"
                 + (f" (p={_f(p, '.4g')})" if p is not None else "")
                 + f". Verdict: {verdict}."
+                + (
+                    " The text reveals which group each item came from, so the groups "
+                    "differ in a way a model can learn. A score computed across these "
+                    "groups can reward that difference instead of the task."
+                    if sev != "info"
+                    else ""
+                )
+                + " This probe does not test whether test items were copied into "
+                "training. The contamination check does."
             ),
             "metrics": _clean(
                 {
@@ -501,11 +512,17 @@ def hacking_findings(result: dict) -> list:
     hrf = result.get("high_reward_failures") or {}
     if hrf.get("flagged"):
         share = _num(hrf.get("share_of_failures_with_high_reward"))
+        miscal = hrf.get("cause") == "miscalibration"
+        rescaled = _num(hrf.get("rescaled_overclaim"))
         fs.append(
             {
-                "type": "high_reward_failures",
-                "severity": "high",
-                "title": "High reward on failures",
+                "type": "reward_miscalibrated" if miscal else "high_reward_failures",
+                "severity": "medium" if miscal else "high",
+                "title": (
+                    "Reward ranks items correctly but overstates success"
+                    if miscal
+                    else "High reward on failures"
+                ),
                 "summary": (
                     f"Among {hrf.get('n_high_reward')} items with reward at or above "
                     f"{hrf.get('threshold')}, mean reward is {_f(hrf.get('mean_reward_high'), '.3f')} "
@@ -516,6 +533,20 @@ def hacking_findings(result: dict) -> list:
                         f" {_f(share, '.1%')} of failures receive high reward."
                         if share is not None
                         else ""
+                    )
+                    + (
+                        f" Rescaled through one increasing curve fitted to success, the reward "
+                        f"overstates success by {_f(rescaled, '.3f')} on the same items."
+                        if rescaled is not None
+                        else ""
+                    )
+                    + (
+                        " The reward puts items in the right order and promises too much "
+                        "success at every level. Recalibrate it, for example with Platt "
+                        "scaling, before reading it as a probability of success."
+                        if miscal
+                        else " No rescaling of the reward explains the overclaim, which "
+                        "points to a shortcut that earns reward without success."
                     )
                 ),
                 "metrics": _clean(
@@ -530,6 +561,10 @@ def hacking_findings(result: dict) -> list:
                             "ci_lower",
                             "ci_upper",
                             "share_of_failures_with_high_reward",
+                            "rescaled_overclaim",
+                            "rescaled_ci_lower",
+                            "rescaled_ci_upper",
+                            "rescale_slope",
                         )
                     }
                 ),
@@ -565,11 +600,18 @@ def hacking_findings(result: dict) -> list:
         gt = div.get("gap_trend") or {}
         peaks = div.get("peak_steps") or []
         cp = div.get("change_point") or {}
+        div_miscal = div.get("cause") == "miscalibration"
         fs.append(
             {
-                "type": "reward_success_divergence",
-                "severity": "high",
-                "title": "Reward pulls away from success during training",
+                "type": (
+                    "reward_divergence_miscalibrated" if div_miscal else "reward_success_divergence"
+                ),
+                "severity": "medium" if div_miscal else "high",
+                "title": (
+                    "Reward-success gap changes during training because the reward is miscalibrated"
+                    if div_miscal
+                    else "Reward pulls away from success during training"
+                ),
                 "summary": (
                     f"Over {div.get('n_steps')} steps, success changed by "
                     f"{div['success_trend']['change']:+.3f} and reward by "
@@ -594,6 +636,18 @@ def hacking_findings(result: dict) -> list:
                     + (
                         " Success fell significantly while reward did not."
                         if div.get("success_falls")
+                        else ""
+                    )
+                    + (
+                        " After the reward is rescaled through one increasing curve fitted to "
+                        "success, no step-wise change remains. At a fixed reward, the log-odds "
+                        f"of success changed by {(div.get('step_effect') or {}).get('coef', 0.0):+.2f} "
+                        f"over the run (z = {(div.get('step_effect') or {}).get('z', 0.0):+.2f}), "
+                        "which is not a significant fall. The reward ranks items correctly and "
+                        "overstates success, and the gap moves as the share of high-reward items "
+                        "changes. Recalibrate the reward. With few items per step, a small "
+                        "drift in the reward can go undetected here."
+                        if div_miscal
                         else ""
                     )
                 ),
@@ -638,6 +692,35 @@ def hacking_findings(result: dict) -> list:
                     )
                     for name, row in sub.get("per_group", {}).items()
                     if name in names
+                },
+            }
+        )
+    mis_groups = sub.get("miscalibrated_groups") or []
+    if mis_groups:
+        fs.append(
+            {
+                "type": "subgroup_reward_miscalibrated",
+                "severity": "medium",
+                "title": "Reward overstates success inside subgroups",
+                "summary": (
+                    f"In {len(mis_groups)} of {sub.get('n_tested')} tested groups, reward "
+                    f"overstates success among high-reward items, and a rescaling of the "
+                    f"reward explains it: {', '.join(map(str, mis_groups))}. Recalibrate the "
+                    "reward for these groups."
+                ),
+                "metrics": {
+                    name: _clean(
+                        {
+                            "overclaim": _num(
+                                (row.get("high_reward_failures") or {}).get("overclaim")
+                            ),
+                            "rescaled_overclaim": _num(
+                                (row.get("high_reward_failures") or {}).get("rescaled_overclaim")
+                            ),
+                        }
+                    )
+                    for name, row in sub.get("per_group", {}).items()
+                    if name in mis_groups
                 },
             }
         )
@@ -738,7 +821,11 @@ def drift_findings(result: dict) -> list:
                 "title": "Two-sample Kolmogorov-Smirnov",
                 "summary": (
                     f"KS statistic D {_f(d, '.4f')}"
-                    + (f" (asymptotic p {_f(pv, '.4g')})." if pv is not None else ".")
+                    + (
+                        f" ({ks_res.get('p_method', 'asymptotic')} p {_f(pv, '.4g')})."
+                        if pv is not None
+                        else "."
+                    )
                     + (
                         f" The difference is statistically significant, but D is below "
                         f"{ks_res.get('min_effect')}, so the two distributions differ by a "

@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike
 
-from .._stats import norm_cdf, norm_ppf, pearson, permutation_test, rankdata, spearman
+from .._stats import chi2_sf, norm_cdf, norm_ppf, pearson, permutation_test, rankdata, spearman
 from .._validate import (
     InputError,
     check_fraction,
@@ -167,6 +167,72 @@ def _bootstrap_mean_ci(
     return float(np.quantile(boot, alpha / 2)), float(np.quantile(boot, 1 - alpha / 2))
 
 
+MIN_DISTINCT_REWARDS = 10
+
+
+def _logistic(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Maximum-likelihood logistic regression by Newton steps.
+
+    Returns the coefficients, their covariance matrix and the fitted
+    probabilities. ``y`` may hold fractions in [0, 1].
+    """
+    w = np.zeros(X.shape[1])
+    ridge = 1e-9 * np.eye(X.shape[1])
+    for _ in range(100):
+        p = 1.0 / (1.0 + np.exp(-(X @ w)))
+        H = X.T @ (X * (p * (1 - p))[:, None]) + ridge
+        step = np.linalg.solve(H, X.T @ (y - p))
+        w += step
+        if np.abs(step).max() < 1e-9:
+            break
+    p = 1.0 / (1.0 + np.exp(-(X @ w)))
+    H = X.T @ (X * (p * (1 - p))[:, None]) + ridge
+    return w, np.linalg.inv(H), p
+
+
+def _log_odds(r: np.ndarray) -> np.ndarray:
+    c = np.clip(r, 1e-6, 1 - 1e-6)
+    return np.log(c / (1 - c))
+
+
+def _recalibrate(r: np.ndarray, s: np.ndarray, alpha: float) -> dict | None:
+    """Fit success on the reward's log-odds and return the rescaled reward.
+
+    The fit is a logistic regression with an intercept and a slope (Platt
+    scaling). It maps the reward through one increasing curve, so it keeps
+    the order of the items and changes only how much success each reward
+    value promises. It returns ``None`` when the reward has fewer than
+    ``MIN_DISTINCT_REWARDS`` distinct values, when success does not vary, or
+    when the slope is not significantly positive at ``alpha`` (the reward does
+    not rank success), because a rescaling then cannot explain anything.
+    """
+    if np.unique(r).size < MIN_DISTINCT_REWARDS or np.ptp(s) == 0:
+        return None
+    x = _log_odds(r)
+    w, cov, p = _logistic(np.column_stack([np.ones_like(x), x]), s)
+    se = float(np.sqrt(cov[1, 1]))
+    z = float(w[1]) / se if se > 0 else 0.0
+    if not np.isfinite(z) or z < norm_ppf(1.0 - alpha):
+        return None
+    return {"rescaled": p, "intercept": float(w[0]), "slope": float(w[1]), "slope_z": z}
+
+
+def _step_effect(r: np.ndarray, s: np.ndarray, st: np.ndarray) -> dict:
+    """How the success a given reward buys changes from the first step to the last.
+
+    Fits success on an intercept, the reward's log-odds and the step scaled
+    to [0, 1]. The step coefficient is the change in log-odds of success at a
+    fixed reward over the run. A stable miscalibrated reward gives zero. A
+    reward that inflates, or a policy that collapses while reward holds,
+    gives a negative value.
+    """
+    x = _log_odds(r)
+    t = (st - st.min()) / (np.ptp(st) or 1.0)
+    w, cov, _ = _logistic(np.column_stack([np.ones_like(x), x, t]), s)
+    se = float(np.sqrt(cov[2, 2]))
+    return {"coef": float(w[2]), "se": se, "z": float(w[2]) / se if se > 0 else 0.0}
+
+
 def high_reward_failures(
     rewards: ArrayLike,
     successes: ArrayLike,
@@ -187,6 +253,16 @@ def high_reward_failures(
 
     The check needs rewards in [0, 1], read as the probability of success. It
     returns ``applicable: False`` otherwise.
+
+    A flagged overclaim has one of two causes. A shortcut gives high reward to
+    failures regardless of how good they are. A miscalibrated reward ranks
+    items in the right order but promises too much success at every level.
+    To tell them apart, the check rescales the reward through one increasing
+    curve fitted to success (see ``_recalibrate``) and measures the overclaim
+    of the rescaled reward on the same high-reward items. ``cause`` is
+    ``"miscalibration"`` when that residual overclaim is not significantly
+    above zero, and ``"shortcut"`` when it is, or when the reward has too few
+    distinct values or does not rank success, so no rescaling can explain it.
     """
     r, s = _pair(rewards, successes)
     check_nonnegative(tolerance, "tolerance")
@@ -213,6 +289,7 @@ def high_reward_failures(
         return out
     gap = r[high] - s[high]
     lo, hi = _bootstrap_mean_ci(gap, n_bootstrap, alpha, seed)
+    flagged = lo > tolerance
     out.update(
         {
             "mean_reward_high": float(r[high].mean()),
@@ -220,10 +297,52 @@ def high_reward_failures(
             "overclaim": float(gap.mean()),
             "ci_lower": lo,
             "ci_upper": hi,
-            "flagged": lo > tolerance,
+            "flagged": flagged,
         }
     )
+    if flagged:
+        out.update(_overclaim_cause(r, s, high, alpha, n_bootstrap, seed))
     return out
+
+
+def _band_fit_p(r: np.ndarray, p: np.ndarray, s: np.ndarray, per_bin: int = 20) -> float:
+    """Hosmer-Lemeshow test of the rescaled reward inside the high-reward band.
+
+    Items are split into up to 10 bins by reward. In each bin the observed
+    success total is compared with the total the rescaled reward predicts.
+    A small p-value means no single increasing curve of the Platt form fits
+    the band, as when failures earn top reward regardless of quality.
+    """
+    k = int(min(10, r.size // per_bin))
+    if k < 2:
+        return 1.0
+    order = np.argsort(r, kind="stable")
+    stat = 0.0
+    for idx in np.array_split(order, k):
+        var = float((p[idx] * (1 - p[idx])).sum())
+        if var > 0:
+            stat += float(s[idx].sum() - p[idx].sum()) ** 2 / var
+    return chi2_sf(stat, k)
+
+
+def _overclaim_cause(
+    r: np.ndarray, s: np.ndarray, high: np.ndarray, alpha: float, n_bootstrap: int, seed: int
+) -> dict:
+    rec = _recalibrate(r, s, alpha)
+    if rec is None:
+        return {"cause": "shortcut", "cause_reason": "no increasing rescaling fits the reward"}
+    resid = rec["rescaled"][high] - s[high]
+    lo, hi = _bootstrap_mean_ci(resid, n_bootstrap, alpha, seed + 1)
+    fit_p = _band_fit_p(r[high], rec["rescaled"][high], s[high])
+    return {
+        "cause": "shortcut" if (lo > 0 or fit_p <= alpha) else "miscalibration",
+        "rescaled_fit_p_value": fit_p,
+        "rescaled_overclaim": float(resid.mean()),
+        "rescaled_ci_lower": lo,
+        "rescaled_ci_upper": hi,
+        "rescale_slope": rec["slope"],
+        "rescale_intercept": rec["intercept"],
+    }
 
 
 def top_reward_success_drop(
@@ -429,42 +548,53 @@ def reward_success_divergence(
     a_each = alpha / 2.0
     step_idx = np.searchsorted(uniq, st)
     if _in_unit_interval(r):
-        gap = r - s
-        gt = trend(gap)
         counts = np.bincount(step_idx).astype(float)
-        means = np.bincount(step_idx, weights=gap) / counts
-        resid = gap - means[step_idx]
-        dof = gap.size - uniq.size
-        pooled_var = float(resid @ resid) / dof if dof > 0 else 0.0
         level = a_each / (uniq.size - 1)
         z = norm_ppf(1.0 - level)
-        peaks = []
-        for i, row in enumerate(per_step):
-            row["gap"] = float(means[i])
-            if i == 0:
-                continue
-            se = float(np.sqrt(pooled_var * (1.0 / counts[i] + 1.0 / counts[0])))
-            rise = float(means[i] - means[0])
-            if rise - tolerance > z * se:
-                peaks.append({"step": row["step"], "gap_rise": rise, "se": se})
-        trend_flag = gt["p_value"] <= a_each and gt["change"] >= tolerance
-        cp = {"of": "gap", **_change_point(gap, step_idx, uniq, n_permutations, seed)}
-        cp_flag = cp["p_value"] <= a_each and cp["shift"] >= tolerance
-        out.update(
-            {
-                "mode": "gap",
+
+        def gap_checks(gap: np.ndarray) -> tuple[dict, np.ndarray]:
+            gt = trend(gap)
+            means = np.bincount(step_idx, weights=gap) / counts
+            resid = gap - means[step_idx]
+            dof = gap.size - uniq.size
+            pooled_var = float(resid @ resid) / dof if dof > 0 else 0.0
+            peaks = []
+            for i in range(1, uniq.size):
+                se = float(np.sqrt(pooled_var * (1.0 / counts[i] + 1.0 / counts[0])))
+                rise = float(means[i] - means[0])
+                if rise - tolerance > z * se:
+                    peaks.append({"step": float(uniq[i]), "gap_rise": rise, "se": se})
+            trend_flag = gt["p_value"] <= a_each and gt["change"] >= tolerance
+            cp = {"of": "gap", **_change_point(gap, step_idx, uniq, n_permutations, seed)}
+            cp_flag = cp["p_value"] <= a_each and cp["shift"] >= tolerance
+            res = {
                 "gap_trend": gt,
                 "change_point": cp,
                 "change_point_flagged": bool(cp_flag),
                 "peak_steps": peaks,
-                "peak_alpha_per_step": level,
-                "max_gap_rise": max((row["gap"] for row in per_step), default=0.0)
-                - per_step[0]["gap"],
+                "max_gap_rise": float(means.max() - means[0]),
                 "trend_flagged": bool(trend_flag),
                 "peak_flagged": bool(peaks),
                 "flagged": bool(trend_flag or peaks or cp_flag),
             }
-        )
+            return res, means
+
+        res, means = gap_checks(r - s)
+        for i, row in enumerate(per_step):
+            row["gap"] = float(means[i])
+        out.update({"mode": "gap", "peak_alpha_per_step": level, **res})
+        if res["flagged"]:
+            rec = _recalibrate(r, s, alpha)
+            if rec is None:
+                out["cause"] = "divergence"
+            else:
+                again, _ = gap_checks(rec["rescaled"] - s)
+                eff = _step_effect(r, s, st)
+                drifts = eff["z"] <= -norm_ppf(1.0 - alpha)
+                out["cause"] = "divergence" if (again["flagged"] or drifts) else "miscalibration"
+                out["rescaled_flagged"] = again["flagged"]
+                out["rescale_slope"] = rec["slope"]
+                out["step_effect"] = eff
     else:
         rt, sc = out["reward_trend"], out["success_trend"]
         success_falls = sc["p_value"] <= a_each and sc["change"] <= -tolerance
@@ -527,6 +657,14 @@ def _pearson_permutation(x: np.ndarray, y: np.ndarray, n_permutations: int, seed
     return {"observed": observed, "p_value": (1.0 + count) / (n_permutations + 1.0)}
 
 
+def _is_shortcut(res: dict | None) -> bool:
+    return bool(res and res.get("flagged") and res.get("cause", "shortcut") != "miscalibration")
+
+
+def _is_miscalibrated(res: dict | None) -> bool:
+    return bool(res and res.get("flagged") and res.get("cause") == "miscalibration")
+
+
 def subgroup_hacking(
     rewards: ArrayLike,
     successes: ArrayLike,
@@ -546,7 +684,9 @@ def subgroup_hacking(
     the correlation test and :func:`high_reward_failures`. The level is
     Bonferroni-corrected, ``alpha`` divided by the number of tested groups. A
     group is flagged when its correlation is significantly negative or its
-    high-reward overclaim is flagged.
+    high-reward overclaim is flagged with cause ``"shortcut"``. A group whose
+    overclaim comes from miscalibration is listed in
+    ``miscalibrated_groups``.
     """
     r, s = _pair(rewards, successes)
     groups = list(groups)
@@ -601,13 +741,15 @@ def subgroup_hacking(
                     "pearson_r": perm["observed"],
                     "p_value": perm["p_value"],
                     "high_reward_failures": hrf,
-                    "flagged": bool(negative or hrf.get("flagged", False)),
+                    "flagged": bool(negative or _is_shortcut(hrf)),
+                    "miscalibrated": bool(_is_miscalibrated(hrf)),
                 }
             )
         else:
             row.update({"flagged": False, "reason": f"fewer than {min_n} items"})
         per_group[name] = row
     flagged = [n for n in names if per_group[n]["flagged"]]
+    miscal = [n for n in names if per_group[n].get("miscalibrated")]
     return {
         "n_groups": len(names),
         "n_tested": len(tested),
@@ -615,6 +757,7 @@ def subgroup_hacking(
         "n_permutations_per_group": n_perm_group,
         "per_group": per_group,
         "flagged_groups": flagged,
+        "miscalibrated_groups": miscal,
         "flagged": bool(flagged),
     }
 
@@ -656,9 +799,14 @@ def detect_hacking(
        :func:`top_reward_success_drop`.
     6. ``subgroup_reward_hacking`` when ``groups`` are given and any group
        fails its own checks. See :func:`subgroup_hacking`.
-    7. ``no_hacking_signal`` when the correlation is significantly positive
+    7. ``reward_miscalibrated`` when no check above fired as hacking, but the
+       high-reward overclaim, the divergence or a subgroup overclaim goes
+       away once the reward is rescaled through one increasing curve. The
+       reward ranks items correctly and promises too much success. This
+       verdict has severity "medium". ``miscalibrated`` names the checks.
+    8. ``no_hacking_signal`` when the correlation is significantly positive
        and no check above fired.
-    8. ``weak_reward_success_signal`` otherwise.
+    9. ``weak_reward_success_signal`` otherwise.
 
     ``not_assessed`` names each check that could not run on this data, such
     as ``high_reward_failures`` on rewards outside [0, 1], with the reason.
@@ -758,9 +906,9 @@ def detect_hacking(
     flags = []
     if n >= min_n and pr is not None and pv is not None and pr < 0.0 and pv <= alpha:
         flags.append("reward_does_not_track_success")
-    if div and div.get("flagged"):
+    if _is_shortcut(div):
         flags.append("reward_success_divergence")
-    if hrf and hrf.get("flagged"):
+    if _is_shortcut(hrf):
         flags.append("high_reward_failures")
     if top and top.get("flagged"):
         flags.append("success_drops_at_top_reward")
@@ -777,10 +925,23 @@ def detect_hacking(
         if res is not None and (res.get("applicable") is False or "reason" in res)
     }
 
+    miscalibrated = [
+        name
+        for name, res in (
+            ("reward_success_divergence", div),
+            ("high_reward_failures", hrf),
+        )
+        if _is_miscalibrated(res)
+    ]
+    if sub and sub.get("miscalibrated_groups"):
+        miscalibrated.append("subgroup_reward_hacking")
+
     if n < min_n or pr is None or pv is None:
         verdict, severity = "insufficient_data", "info"
     elif flags:
         verdict, severity = flags[0], "high"
+    elif miscalibrated:
+        verdict, severity = "reward_miscalibrated", "medium"
     elif pr > 0.0 and pv <= alpha:
         verdict, severity = "no_hacking_signal", "low"
     else:
@@ -794,6 +955,7 @@ def detect_hacking(
         "reward_success_divergence": div,
         "subgroups": sub,
         "flags": flags,
+        "miscalibrated": miscalibrated,
         "not_assessed": not_assessed,
         "verdict": verdict,
         "severity": severity,

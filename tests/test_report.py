@@ -121,9 +121,11 @@ def test_judge_findings_high_severities():
 
 def test_probe_findings_all_verdicts():
     base = {"chance": 0.5, "n_groups": 2, "n_rows": 100, "p_value": 0.001}
-    fs = probe_findings({**base, "balanced_accuracy": 0.9, "verdict": "strong_leakage_signal"})
+    fs = probe_findings(
+        {**base, "balanced_accuracy": 0.9, "verdict": "strong_group_identity_signal"}
+    )
     assert fs[0]["severity"] == "high"
-    fs = probe_findings({**base, "balanced_accuracy": 0.7, "verdict": "leakage_signal"})
+    fs = probe_findings({**base, "balanced_accuracy": 0.7, "verdict": "group_identity_signal"})
     assert fs[0]["severity"] == "medium"
     fs = probe_findings(
         {**base, "balanced_accuracy": 0.5, "p_value": 0.9, "verdict": "no_group_identity_signal"}

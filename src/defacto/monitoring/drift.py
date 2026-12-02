@@ -229,17 +229,62 @@ def _kolmogorov_sf(x: float) -> float:
     return float(np.clip(2.0 * total, 0.0, 1.0))
 
 
+KS_PERMUTATION_MAX_N = 20_000
+
+
+def _ks_permutation_p(
+    pooled: np.ndarray, n: int, d_obs: float, n_permutations: int, seed: int
+) -> float:
+    """Monte Carlo p-value of KS ``D`` from shuffling the pooled sample.
+
+    Tied values form one block, so the comparison happens only where the
+    pooled sample changes value, as it does for the observed statistic.
+    """
+    total = pooled.size
+    m = total - n
+    order = np.sort(pooled)
+    ends = np.r_[np.nonzero(np.diff(order))[0], total - 1]
+    rng = np.random.default_rng(seed)
+    base = np.zeros(total, dtype=np.int32)
+    base[:n] = 1
+    chunk = max(1, 2_000_000 // total)
+    count = 0
+    done = 0
+    while done < n_permutations:
+        b = min(chunk, n_permutations - done)
+        lab = rng.permuted(np.tile(base, (b, 1)), axis=1)
+        cx = np.cumsum(lab, axis=1)[:, ends]
+        pos = ends + 1
+        diff = np.abs(cx / n - (pos - cx) / m)
+        count += int((diff.max(axis=1) >= d_obs - 1e-12).sum())
+        done += b
+    return (1 + count) / (n_permutations + 1)
+
+
 def ks_two_sample(
     expected: ArrayLike,
     actual: ArrayLike,
     nan_policy: str = "raise",
     alpha: float = 0.05,
     min_effect: float = 0.1,
+    method: str = "auto",
+    n_permutations: int = 2000,
+    seed: int = 0,
 ) -> dict:
-    """Two-sample Kolmogorov-Smirnov statistic with an asymptotic p-value.
+    """Two-sample Kolmogorov-Smirnov test of whether two samples differ.
 
-    The p-value uses the asymptotic Kolmogorov distribution and is labelled as
-    such. For small samples it is an approximation.
+    ``method`` picks the p-value. ``"asymptotic"`` uses the Kolmogorov
+    distribution, which is accurate for large samples of continuous values.
+    With ties (such as Likert scores) or small samples it is far too
+    conservative: at n = 10, or on 5-point scores, it rejected 0.1% to 1.25%
+    of the time at a nominal 5%. ``"permutation"`` shuffles the pooled sample
+    ``n_permutations`` times and counts how often ``D`` is at least as large.
+    ``"auto"`` (the default) uses the permutation test when the samples share
+    any tied value or the smaller one has fewer than 1,000 values, as long as
+    the pooled size is at most 20,000, and the asymptotic test otherwise.
+    Above that size the asymptotic p-value stays conservative on tied data,
+    and ``min_effect`` on ``D`` decides the flag.
+    ``p_method`` says which one ran.
 
     With a million rows per sample, a shift of 0.01 standard deviations is
     statistically significant. ``D`` itself is the effect size, the largest
@@ -252,21 +297,35 @@ def ks_two_sample(
     act, drop_a = _sample(actual, "actual", nan_policy)
     check_fraction(alpha, "alpha")
     check_nonnegative(min_effect, "min_effect")
+    check_choice(method, "method", ("auto", "asymptotic", "permutation"))
+    check_int(n_permutations, "n_permutations", 1)
     n = exp.size
     m = act.size
 
-    points = np.unique(np.concatenate([exp, act]))
+    pooled = np.concatenate([exp, act])
+    points = np.unique(pooled)
     fx = np.searchsorted(np.sort(exp), points, side="right") / n
     fy = np.searchsorted(np.sort(act), points, side="right") / m
     d = float(np.max(np.abs(fx - fy)))
-
     scaled = math.sqrt(n * m / (n + m)) * d
-    p_value = _kolmogorov_sf(scaled)
+
+    tied = points.size < pooled.size
+    if method == "auto":
+        small_or_tied = tied or min(n, m) < 1000
+        method = (
+            "permutation" if small_or_tied and pooled.size <= KS_PERMUTATION_MAX_N else "asymptotic"
+        )
+    if method == "permutation":
+        p_value = _ks_permutation_p(pooled, n, d, n_permutations, seed)
+    else:
+        p_value = _kolmogorov_sf(scaled)
 
     return {
         "d": d,
         "scaled": scaled,
         "p_value": p_value,
+        "p_method": method,
+        "ties": bool(tied),
         "n_expected": n,
         "n_actual": m,
         "n_dropped_expected": drop_e,
@@ -302,6 +361,11 @@ def distribution_drift(
             seed=seed,
         ),
         "ks": ks_two_sample(
-            expected, actual, nan_policy=nan_policy, alpha=alpha, min_effect=ks_min_effect
+            expected,
+            actual,
+            nan_policy=nan_policy,
+            alpha=alpha,
+            min_effect=ks_min_effect,
+            seed=seed,
         ),
     }

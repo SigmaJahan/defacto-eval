@@ -241,7 +241,9 @@ def build_parser() -> argparse.ArgumentParser:
     common(c)
     c.set_defaults(func=_cmd_contamination)
 
-    pr = sub.add_parser("probe", help="group-identity leakage probe on text")
+    pr = sub.add_parser(
+        "probe", help="test whether text predicts its group (source, split or program)"
+    )
     pr.add_argument("--texts", required=True, help="texts (JSON array or one-per-line)")
     pr.add_argument("--groups", required=True, help="group label per text")
     pr.add_argument("--clusters", default=None, help="optional cluster id per text")

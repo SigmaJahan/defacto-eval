@@ -8,6 +8,7 @@ reproducible and auditable. The normal-distribution quantiles use
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from statistics import NormalDist
 
@@ -25,6 +26,17 @@ def norm_ppf(p: float) -> float:
 def norm_cdf(x: float) -> float:
     """Normal CDF via the standard library."""
     return float(_NORMAL.cdf(x))
+
+
+def chi2_sf(x: float, df: int) -> float:
+    """Upper tail of the chi-square distribution (Wilson-Hilferty approximation)."""
+    if df <= 0:
+        return float("nan")
+    if x <= 0:
+        return 1.0
+    k = float(df)
+    z = ((x / k) ** (1.0 / 3.0) - (1.0 - 2.0 / (9.0 * k))) / math.sqrt(2.0 / (9.0 * k))
+    return 1.0 - norm_cdf(z)
 
 
 def pearson(x: ArrayLike, y: ArrayLike) -> float:

@@ -146,6 +146,13 @@ def identity_probe(
     fraction). A ridge classifier fits on train and is scored on test. The
     returned balanced accuracy, permutation p-value, and cluster-bootstrap CI
     are all computed on that held-out score, so the probe cannot overfit.
+
+    The probe measures whether the text reveals which group it came from,
+    such as its source, split or program. A signal means the groups differ in
+    a way a model can learn, so a score computed across them can reward that
+    difference instead of the task. The probe does not detect test items
+    copied into training. On planted verbatim contamination of 20% to 100% it
+    stayed at chance. Use :func:`ngram_containment` for copied items.
     """
     if groups is None:
         raise InputError("groups is required")
@@ -286,5 +293,5 @@ def _verdict(observed: float, chance: float, p_value: float, alpha: float) -> st
     if p_value >= alpha or observed <= chance:
         return "no_group_identity_signal"
     if observed >= 0.8:
-        return "strong_leakage_signal"
-    return "leakage_signal"
+        return "strong_group_identity_signal"
+    return "group_identity_signal"

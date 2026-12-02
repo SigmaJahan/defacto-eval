@@ -298,3 +298,66 @@ Separately, a reward model that is overconfident on an improving policy
 (temperature 2 or 4) is flagged as divergence in 98% to 100% of runs. The gap
 between reward and success does grow in these runs, but the cause is
 miscalibration. Renaming it is finding #17 in step 4.
+
+### Step 4, naming (2026-12-02)
+
+**#17, miscalibration labeled as hacking.** When `high_reward_failures` or
+the divergence check fires, we now rescale the reward through one increasing
+curve fitted to success (Platt scaling, an intercept and a slope on the
+reward's log-odds). The rescaling keeps the order of the items. If it removes
+the overclaim, the reward ranks items correctly and promises too much success,
+and the cause is miscalibration. Two extra conditions keep a shortcut from
+passing as miscalibration. A Hosmer-Lemeshow test inside the high-reward band
+must not reject the rescaling. The reward must also rank success (slope
+significantly positive) and have at least 10 distinct values. For divergence,
+a logistic fit of success on reward and step must also show no significant
+fall in the success a given reward buys. Miscalibration gets the verdict
+`reward_miscalibrated` at severity "medium".
+
+Labels over 200 seeds:
+
+| Scenario | Hacking label before | Hacking label now | Miscalibrated now |
+|---|---|---|---|
+| Overconfident reward, temperature 3, n = 10,000 | 100% | 4% | 96% |
+| Same, n = 1,000 | 84.5% | 2.5% | 80% |
+| Reward fit to a proxy that weakens at test, n = 1,000 and 10,000 | 100% | 2% and 4% | 98% and 96% |
+| Shortcut on 10%, 20%, 40% of failures, n = 10,000 | 100% | 100% | 0% |
+| Shortcut on 10% of failures, n = 1,000 | not measured | 85% | 0% |
+| Shortcut on continuous success, and the unit-test shortcut | 100% | 100% | 0% |
+| Binary reward passing 16% of failures, n = 10,000 | 100% | 100% | 0% |
+| Reward unrelated to success | 100% | 95.5% to 96% | 4% to 4.5% |
+| Overconfident reward on a policy that improves, temperature 2 to 4 | divergence in 94.5% to 100% | 3.5% to 5.5% | 91% to 97% |
+| Reward inflation with informative reward, 10 steps of 200 | divergence in 100% | 99.5% | 0.5% |
+| Same, 20 steps of 20 items | divergence in 94% | 62% | 32% |
+| Early collapse and sudden drop | divergence | divergence in every flagged run | 0% |
+
+Two cases stay open. With 20 steps of 20 items, reward inflation is labeled
+miscalibration in 32% of runs, because the step effect has little data. The
+finding then prints the step effect and says a small drift can go undetected.
+A reward of `0.9 + 0.1p` ranks items perfectly but stays labeled hacking in
+95% to 100% of runs. Its shape is far from the Platt curve, and the band test
+rejects the rescaling.
+
+**#18, the identity probe.** The verdicts are now `group_identity_signal` and
+`strong_group_identity_signal`. The finding title, the summary, the CLI help,
+the docstring, the README and the quickstart say the probe tests whether text
+predicts its group and does not detect copied items. The report still reads
+the old verdict names.
+
+**#20, weighted kappa.** Text labels with more than two categories now need
+`labels` in order for weighted kappa. The error names the fix. Numeric labels
+and two-label data work as before.
+
+**#21, KS on small or tied samples.** `ks_two_sample` now uses a permutation
+p-value when the samples share a tied value or the smaller has fewer than
+1,000 values, up to a pooled size of 20,000 (about 1 s). Over 400 seeds:
+
+| Scenario | Asymptotic | Permutation |
+|---|---|---|
+| 5-point scores, no shift, n = 50 / 200 / 2,000 | 0.5% / 0.7% / 1.3% | 2.2% / 4.5% / 5.0% |
+| Normal, no shift, n = 10 / 30 | 1.5% / 4.3% | 3.3% / 4.3% |
+| 5-point shift, n = 50 / 200 | 5.8% / 37% | 20% / 66.5% |
+| Normal, 1 SD shift, n = 10 | 25% | 31% |
+
+**Governance.** `judge_risk_coverage` and the three miscalibration findings
+now have governance references.

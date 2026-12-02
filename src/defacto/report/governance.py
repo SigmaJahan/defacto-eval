@@ -12,6 +12,19 @@ _NIST = "NIST AI RMF"
 _OSFI = "OSFI E-23 (Model Risk Management)"
 _EU = "EU AI Act"
 
+_REWARD_CALIBRATION = [
+    {
+        "framework": _NIST,
+        "reference": "Measure, calibration and uncertainty",
+        "note": "A reward read as a probability of success must match observed success rates.",
+    },
+    {
+        "framework": _OSFI,
+        "reference": "Validation and monitoring principles",
+        "note": "Recalibrate a score that ranks outcomes correctly but misstates their rate.",
+    },
+]
+
 _GOVERNANCE = {
     "leakage_contamination": [
         {
@@ -34,7 +47,7 @@ _GOVERNANCE = {
         {
             "framework": _NIST,
             "reference": "Measure, test, evaluate, verify and validate",
-            "note": "Group-identity predictability above chance indicates evaluation leakage and inflated results.",
+            "note": "Text that predicts its group above chance can let a score reward the group difference instead of the task.",
         },
         {
             "framework": _OSFI,
@@ -199,6 +212,21 @@ _GOVERNANCE = {
             "framework": _OSFI,
             "reference": "Ongoing monitoring principle",
             "note": "Track reward and verified success together across model versions.",
+        },
+    ],
+    "reward_miscalibrated": _REWARD_CALIBRATION,
+    "reward_divergence_miscalibrated": _REWARD_CALIBRATION,
+    "subgroup_reward_miscalibrated": _REWARD_CALIBRATION,
+    "judge_risk_coverage": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, calibration and uncertainty",
+            "note": "Error rate at each coverage level shows whether abstaining on low-confidence items removes errors.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Validation and monitoring principles",
+            "note": "Set the coverage at which the model is used from its measured error rate there.",
         },
     ],
     "subgroup_reward_hacking": [

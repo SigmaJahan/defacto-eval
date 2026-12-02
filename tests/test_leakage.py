@@ -61,7 +61,7 @@ def test_identity_probe_signal():
     res = identity_probe(texts=texts, groups=groups, n_bootstrap=100, n_permutations=100, seed=0)
     assert res["chance"] == pytest.approx(0.5)
     assert res["balanced_accuracy"] > 0.9
-    assert res["verdict"] in ("leakage_signal", "strong_leakage_signal")
+    assert res["verdict"] in ("group_identity_signal", "strong_group_identity_signal")
 
 
 def test_identity_probe_no_signal():

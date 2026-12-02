@@ -68,6 +68,28 @@ Versioning.
   from step 2 on that never recovers, over 20 steps of 100 items with a
   0.1 drop, was flagged in 46% of runs and is now flagged in 74%. The report
   states the shift and the step where it starts.
+- `high_reward_failures` returns `cause`. It rescales the reward through
+  one increasing curve fitted to success (Platt scaling) and checks the
+  rescaled reward on the same high-reward items. `"miscalibration"` means
+  the rescaling removes the overclaim, so the reward ranks items correctly
+  and promises too much success. `"shortcut"` means it does not, or the
+  reward has fewer than 10 distinct values or does not rank success. It also
+  returns `rescaled_overclaim`, its interval, and `rescaled_fit_p_value`, a
+  Hosmer-Lemeshow test of the rescaling inside the high-reward band.
+- `reward_success_divergence` returns `cause` and `step_effect` when it
+  fires. `"miscalibration"` means the divergence goes away after the same
+  rescaling and the success a given reward buys does not fall
+  significantly over the run.
+- `detect_hacking` returns `miscalibrated` and the verdict
+  `reward_miscalibrated` (severity "medium") when the only checks that fired
+  are explained by miscalibration. `subgroup_hacking` returns
+  `miscalibrated_groups`. The report has findings `reward_miscalibrated`,
+  `reward_divergence_miscalibrated` and `subgroup_reward_miscalibrated`,
+  each with governance references.
+- `ks_two_sample` takes `method` (`"auto"`, `"asymptotic"` or
+  `"permutation"`), `n_permutations` and `seed`, and returns `p_method` and
+  `ties`.
+- A governance reference for `judge_risk_coverage`.
 
 ### Changed
 
@@ -149,6 +171,30 @@ Versioning.
   Clean runs are flagged in 0.3% to 4.3% of our tests, against 2% to 5%
   before the change-point test. A collapse-and-recover of 0.3 over 20 steps
   of 10 items is flagged in 23% of runs, down from 29%.
+- A reward that ranks items correctly but is overconfident (temperature 3)
+  was labeled `high_reward_failures` in 100% of runs at n = 10,000. It is
+  now labeled `reward_miscalibrated` in 96%. Shortcuts that give high reward
+  to failures are still labeled `high_reward_failures` in 100% of runs at
+  n = 10,000. An overconfident reward on a policy that improves over training
+  was labeled reward-success divergence in every run and is now labeled
+  miscalibration in 91% to 97%.
+- The identity probe verdicts are now `group_identity_signal` and
+  `strong_group_identity_signal` (were `leakage_signal` and
+  `strong_leakage_signal`). The probe tests whether text predicts its group.
+  It stayed at chance on planted verbatim contamination, so the finding,
+  docstring, CLI help and README now say it does not detect copied items.
+  The report still reads the old verdict names.
+- Weighted kappa on text labels with more than two categories raises an
+  error unless `labels` gives the order. Sorting "low", "medium", "high"
+  alphabetically gave 0.576 where the ordered value is 0.801. Numeric labels
+  are still sorted.
+- `ks_two_sample` uses a permutation p-value by default when the samples
+  share a tied value or the smaller has fewer than 1,000 values, up to a
+  pooled size of 20,000. On 5-point scores with no shift, the asymptotic
+  p-value rejected 0.5% to 1.3% of the time at a nominal 5%. The permutation
+  p-value rejects 4.5% to 5%. A shift on 5-point scores at n = 200 is now
+  found in 66.5% of runs, up from 37%. Pass `method="asymptotic"` for the
+  0.2.0 behavior.
 - `detect_hacking` no longer returns `no_hacking_signal` from a positive
   correlation alone. Any fired check now sets the verdict, and the step trend
   now feeds into the verdict. Results that passed under 0.2.0 can now be

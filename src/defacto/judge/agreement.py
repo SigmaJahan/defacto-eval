@@ -44,6 +44,30 @@ def _sorted_labels(values) -> list:
             raise InputError("labels must be hashable values such as strings or integers") from None
 
 
+def _is_number(v) -> bool:
+    return isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(
+        v, (bool, np.bool_)
+    )
+
+
+def _ordered_labels(values: list, weights: str | None) -> list:
+    """Labels inferred from the data, refusing an order that may be wrong.
+
+    Weighted kappa scores a disagreement by how far apart the two labels sit
+    in ``labels``. Sorting text labels puts "high" before "low" before
+    "medium", which gives the wrong distances, so weighted kappa needs the
+    order from the caller unless every label is a number. With two labels
+    the order does not change the result.
+    """
+    labels = _sorted_labels(values)
+    if weights is not None and len(labels) > 2 and not all(_is_number(v) for v in labels):
+        raise InputError(
+            f"weights={weights!r} needs the label order. Pass labels=[...] from lowest to "
+            "highest, for example labels=['low', 'medium', 'high']"
+        )
+    return labels
+
+
 def _weight_matrix(k: int, kind: str) -> np.ndarray:
     i = np.arange(k)[:, None]
     j = np.arange(k)[None, :]
@@ -64,6 +88,8 @@ def cohen_kappa(
     """Cohen's kappa between two raters, excluding abstentions (``None`` values).
 
     ``weights`` may be ``None`` (unweighted), ``"linear"`` or ``"quadratic"``.
+    Weighted kappa needs ``labels`` in order from lowest to highest unless
+    every label is a number.
     Returns NaN when no item has both a gold label and a judge answer.
     """
     gold = list(gold)
@@ -77,7 +103,7 @@ def cohen_kappa(
     g = [p[0] for p in pairs]
     j = [p[1] for p in pairs]
     if labels is None:
-        labels = _sorted_labels(g + j)
+        labels = _ordered_labels(g + j, weights)
     labels = list(labels)
     k = len(labels)
     if k < 2:
@@ -165,7 +191,9 @@ def agreement(
     labels:
         Category labels. Inferred from the data when omitted.
     weights:
-        ``None``, ``"linear"`` or ``"quadratic"``.
+        ``None``, ``"linear"`` or ``"quadratic"``. Weighted kappa needs
+        ``labels`` in order from lowest to highest unless every label is a
+        number.
     clusters:
         Optional cluster ids (one per row) for cluster bootstrap. When omitted,
         rows are resampled independently (i.i.d. bootstrap).
@@ -205,7 +233,7 @@ def agreement(
 
     pairs = [p for grp in groups for p in grp]
     if labels is None:
-        labels = _sorted_labels([p[0] for p in pairs] + [p[1] for p in pairs])
+        labels = _ordered_labels([p[0] for p in pairs] + [p[1] for p in pairs], weights)
     labels = list(labels)
     _label_index(labels, [p[0] for p in pairs] + [p[1] for p in pairs])
 
