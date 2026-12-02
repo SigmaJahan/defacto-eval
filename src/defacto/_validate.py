@@ -1,8 +1,8 @@
-"""Input checks shared by every DeFacto entry point.
+"""Input validation shared by every DeFacto entry point.
 
-Each public function checks its inputs here before computing anything, so a
-bad value fails with a message that names the argument and the row. All
-checks raise :class:`InputError`, a subclass of ``ValueError``, which the CLI
+Each public function validates its inputs here before computing anything, so an
+invalid value fails with a message that names the argument and the row. All
+validators raise :class:`InputError`, a subclass of ``ValueError``, which the CLI
 turns into a one-line error instead of a traceback.
 """
 
@@ -58,7 +58,7 @@ def nonfinite_mask(*arrays: np.ndarray) -> np.ndarray:
 def finite_rows(
     arrays: dict[str, np.ndarray], nan_policy: str = "raise"
 ) -> tuple[dict[str, np.ndarray], np.ndarray]:
-    """Check named, aligned arrays for NaN and infinity.
+    """Validate named, aligned arrays for NaN and infinity.
 
     With ``nan_policy="raise"`` any non-finite value raises an error naming the
     array and the first rows. With ``"omit"`` those rows are dropped from every
@@ -82,7 +82,7 @@ def finite_rows(
 
 
 def same_length(**seqs) -> int:
-    """Check that every non-None sequence has the same length and return it."""
+    """Verify that every non-None sequence has the same length and return it."""
     lengths = {k: len(v) for k, v in seqs.items() if v is not None}
     if len(set(lengths.values())) > 1:
         detail = ", ".join(f"{k}={n}" for k, n in lengths.items())
@@ -133,7 +133,7 @@ def check_tokenizer(tokenizer) -> None:
 
 
 def text_list(texts, name: str) -> list[str]:
-    """Check that ``texts`` is a list of strings."""
+    """Verify that ``texts`` is a list of strings."""
     if texts is None:
         raise InputError(f"{name} is required")
     if isinstance(texts, (str, bytes, dict)):

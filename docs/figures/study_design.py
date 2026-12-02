@@ -1,6 +1,6 @@
 """Draw the validation study figure, docs/_static/study_design.png.
 
-Panel a is the design of the stress study: for every module, the faults we
+Panel a is the design of the simulation study: for every module, the faults we
 injected, the null case, the factors we varied and what we measured.
 Panel b places the 21 failures it found. Panel c shows the Type I error
 rate on null data under the v0.2.0 rules and under the current tests. Numbers come
@@ -140,7 +140,7 @@ PICTOS = {
         (lambda a: strips(a, "rrrrwrrr"), "one word\nswapped"),
         (lambda a: strips(a, "rrr     ", "ggg     "), "item shorter\nthan $n$"),
         (lambda a: strips(a, "hhrrrrhh", "hhgggghh"), "copy in a\ntemplate"),
-        (lambda a: strips(a, "wwwwwwww"), "clean split"),
+        (lambda a: strips(a, "wwwwwwww"), "no overlap"),
     ],
     "judge": [
         (lambda a: reliability(a, 0.28, RED), "overconfident"),

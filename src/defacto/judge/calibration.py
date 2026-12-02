@@ -16,7 +16,7 @@ from .._validate import InputError, check_choice, check_int, finite_rows, numeri
 
 
 def _conf_correct(confidences, correct) -> tuple[np.ndarray, np.ndarray]:
-    """Check confidences (finite, in [0, 1]) and align them with ``correct``."""
+    """Validate confidences (finite, in [0, 1]) and align them with ``correct``."""
     conf = numeric_array(confidences, "confidences")
     finite_rows({"confidences": conf})
     y = np.asarray(correct)
@@ -119,7 +119,7 @@ def ece(
     with the same confidences and reports ``chance_ece``, their mean ECE, and
     ``p_value``, the share of them with an ECE at least as large as the
     observed one. A small p-value means the judge is miscalibrated beyond
-    what sampling noise explains. ``n_sim=0`` skips the simulation.
+    what sampling variability explains. ``n_sim=0`` skips the simulation.
     """
     conf, y = _conf_correct(confidences, correct)
     check_int(n_bins, "n_bins", 1)

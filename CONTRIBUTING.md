@@ -1,6 +1,6 @@
 # Contributing to DeFacto
 
-Thanks for your interest. Contributions that add a tested check or improve
+Thanks for your interest. Contributions that add a tested diagnostic or improve
 the documentation are welcome.
 
 ## Ground rules
@@ -22,11 +22,11 @@ pip install -e ".[all,dev]"
 pytest                # run the tests
 ruff check .          # lint
 ruff format .         # format
-mypy                  # type check
+mypy                  # static type analysis
 pytest --cov=defacto  # tests with coverage
 ```
 
-## Adding a check
+## Adding a diagnostic
 
 1. Implement it as a pure function in the right module (`judge/`, `leakage/`,
    `hack/`, or `monitoring/`).
@@ -34,7 +34,7 @@ pytest --cov=defacto  # tests with coverage
    `report/governance.py`.
 3. Add tests with a hand-computed expected value.
 4. Wire it into the CLI if it should be a top-level command.
-5. Add a plot in `viz/` if the check has a natural picture.
+5. Add a plot in `viz/` if the diagnostic has a natural picture.
 
 ## Governance mappings
 

@@ -96,7 +96,7 @@ def test_reward_inflation_stays_divergence():
     assert div["step_effect"]["z"] < -2
 
 
-# Finding 18: the identity probe was listed as a contamination check.
+# Finding 18: the identity probe was listed as a contamination test.
 def test_probe_verdict_and_finding_describe_group_identity():
     rng = np.random.default_rng(6)
     words_a = [f"a{i}" for i in range(50)]

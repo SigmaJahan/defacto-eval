@@ -212,13 +212,13 @@ def _ci_warning(n_units: int, n_items: int, clustered: bool) -> str | None:
         return (
             f"The interval resamples {n_units} clusters. With fewer than "
             f"{MIN_CI_CLUSTERS}, a 95% interval covered 79% to 89% of the time with 5 "
-            "clusters and 88% to 94% with 10 in our stress tests."
+            "clusters and 88% to 94% with 10 in our simulation study."
         )
     if n_items < MIN_CI_ITEMS:
         return (
             f"The interval comes from {n_items} items. With fewer than {MIN_CI_ITEMS}, a "
-            "95% interval for kappa covered as little as 78% of the time in our stress "
-            "tests."
+            "95% interval for kappa covered as little as 78% of the time in our "
+            "simulation study."
         )
     return None
 

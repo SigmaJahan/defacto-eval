@@ -20,19 +20,19 @@ change as those projects evolve.
 - **Evidently** is ML monitoring. Evidently tracks data drift, data quality,
   and model performance over time, with dashboards and reports. Evidently does
   not audit an LLM judge against ground truth or detect benchmark leakage.
-- **Deepchecks** validates data and models, with some LLM property checks.
-  Deepchecks focuses on data quality and distribution checks.
+- **Deepchecks** validates data and models, with some LLM property tests.
+  Deepchecks focuses on data quality and distribution tests.
 - **Cleanlab** finds and fixes label errors in datasets using confident
   learning. Cleanlab does not test whether a judge, reward model, or benchmark
   is trustworthy.
 - **lm-eval-harness** runs benchmarks like MMLU and reports scores.
-  lm-eval-harness does not check whether the evaluation itself leaked.
+  lm-eval-harness does not test whether the evaluation itself leaked.
 
 ## Where DeFacto is distinct
 
 DeFacto is the only tool in this table that treats the evaluation itself as the
 object of study. DeFacto asks whether a benchmark leaked, whether a judge agrees with
-people, whether a reward model can be gamed, and whether the score distribution
+people, whether a reward model can be exploited, and whether the score distribution
 shifted. Then it writes the answer as an audit mapped to AI governance
 frameworks.
 

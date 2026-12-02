@@ -3,8 +3,7 @@
 These metrics express the core trade-off from regulated-domain evaluation:
 risk (error among answered items) versus coverage (share of items answered).
 A system that abstains or refuses low-confidence answers trades coverage for
-lower risk; the audit reports where confident-but-wrong answers survive:
-"confident errors that pass the checks".
+lower risk. The audit reports how many confident answers are wrong.
 """
 
 from __future__ import annotations
@@ -72,7 +71,7 @@ def confident_errors(
     threshold: float = 0.8,
     abstained: Sequence | None = None,
 ) -> dict:
-    """Confident-but-wrong items: high-confidence answers that fail the check."""
+    """Confident-but-wrong items: high-confidence answers that are wrong."""
     conf, y = _conf_correct(confidences, correct)
     check_fraction(threshold, "threshold", closed=True)
     abst = _abstained(abstained, conf)

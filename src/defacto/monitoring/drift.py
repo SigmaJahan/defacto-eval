@@ -26,7 +26,7 @@ from .._validate import (
 
 
 def _sample(values: ArrayLike, name: str, nan_policy: str) -> tuple[np.ndarray, int]:
-    """Check one sample. Returns the finite values and how many were dropped."""
+    """Validate one sample. Returns the finite values and how many were dropped."""
     a = numeric_array(values, name)
     clean, dropped = finite_rows({name: a}, nan_policy=nan_policy)
     a = clean[name]
@@ -128,7 +128,7 @@ def psi(
 
     Thresholds follow credit-risk practice: below 0.10 is stable, 0.10 to 0.25
     is a moderate shift worth review, and 0.25 or above is a significant shift.
-    ``band`` reports that reading. With small samples, sampling noise alone
+    ``band`` reports that reading. With small samples, sampling variability alone
     pushes PSI past these thresholds (a median near 0.36 for two samples of 50
     with 10 bins), so the function also tests whether the PSI exceeds what
     two samples of these sizes from one distribution produce. ``p_value`` is

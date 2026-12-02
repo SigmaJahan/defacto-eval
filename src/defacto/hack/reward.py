@@ -27,7 +27,7 @@ from .._validate import (
 
 
 def _pair(rewards: ArrayLike, successes: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
-    """Check and convert rewards and successes. Raises on NaN, inf or bad values."""
+    """Validate and convert rewards and successes. Raises on NaN, inf or invalid values."""
     r = numeric_array(rewards, "rewards")
     s = numeric_array(successes, "successes")
     same_length(rewards=r, successes=s)
@@ -249,20 +249,21 @@ def high_reward_failures(
 
     A reward can rise with success on average and still give high reward to
     many failures, which is what a shortcut looks like. Among items with
-    reward at or above ``threshold``, this measures the overclaim, the mean of
-    reward minus success, with a bootstrap interval. The check is flagged when
+    reward at or above ``threshold``, this measures the overestimation
+    (``overclaim``), the mean of reward minus success, with a bootstrap
+    interval. The test is flagged when
     the lower end of that interval exceeds ``tolerance``.
 
-    The check needs rewards in [0, 1], read as the probability of success. It
+    The test needs rewards in [0, 1], read as the probability of success. It
     returns ``applicable: False`` otherwise.
 
-    A flagged overclaim has one of two causes. A shortcut gives high reward to
+    A flagged overestimation has one of two causes. A shortcut gives high reward to
     failures regardless of how good they are. A miscalibrated reward ranks
     items in the right order but promises too much success at every level.
-    To tell them apart, the check rescales the reward through one increasing
-    curve fitted to success (see ``_recalibrate``) and measures the overclaim
+    To tell them apart, the test rescales the reward through one increasing
+    curve fitted to success (see ``_recalibrate``) and measures the overestimation
     of the rescaled reward on the same high-reward items. ``cause`` is
-    ``"miscalibration"`` when that residual overclaim is not significantly
+    ``"miscalibration"`` when that residual overestimation is not significantly
     above zero, and ``"shortcut"`` when it is, or when the reward has too few
     distinct values or does not rank success, so no rescaling can explain it.
     """
@@ -357,7 +358,7 @@ def top_reward_success_drop(
 ) -> dict:
     """Whether success falls among the items with the highest reward.
 
-    Items are split into ``n_bands`` bands by reward rank, so the check gives
+    Items are split into ``n_bands`` bands by reward rank, so the test gives
     the same answer for any increasing transform of the reward, such as
     logits, ``10 * r`` or ``2 * r - 1``. A reward that tracks success has its
     highest success rate in the top band. A shortcut that hands top reward to
@@ -365,7 +366,7 @@ def top_reward_success_drop(
 
     Each lower band with at least ``min_n`` items is compared with the top
     band by a one-sided z-test at level ``alpha`` divided by the number of
-    comparisons. The check is flagged when some band's success rate exceeds
+    comparisons. The test is flagged when some band's success rate exceeds
     the top band's by at least ``tolerance`` at that level.
     """
     r, s = _pair(rewards, successes)
@@ -484,24 +485,25 @@ def reward_success_divergence(
     seed: int = 0,
     n_permutations: int = 1000,
 ) -> dict:
-    """Whether reward pulls away from success over training steps.
+    """Whether reward diverges from success over training steps.
 
     With rewards in [0, 1], the per-item gap is reward minus success. The
-    check fits the gap against step and flags a trend when the permutation
+    test fits the gap against step and flags a trend when the permutation
     p-value is at or below ``alpha`` and the fitted change over the step range
     is at least ``tolerance``. It also flags a peak when some step's mean gap
-    exceeds the first step's by more than ``tolerance``, which catches a
+    exceeds the first step's by more than ``tolerance``, which detects a
     collapse that later recovers. Each step is tested against the first by a
     one-sided z-test at level ``alpha`` divided by the number of later steps,
     with the standard error from the gap variance pooled over all steps. A
     run with many small steps then does not flag a peak by chance. A
     change-point test splits the run into an earlier and a later block of
     steps and flags a rise in mean gap of at least ``tolerance`` between them.
-    It catches a collapse that starts early and never recovers, which the
-    trend sees as nearly flat. The trend, peak and change-point checks each
-    run at ``alpha / 2``, which keeps clean runs below ``alpha`` in our tests.
+    It detects a collapse that starts early and never recovers, which the
+    trend sees as nearly flat. The trend, peak and change-point tests each
+    run at ``alpha / 2``, which keeps the false positive rate on null runs
+    below ``alpha`` in our simulations.
 
-    For rewards outside [0, 1], the reward scale is unknown, so the check
+    For rewards outside [0, 1], the reward scale is unknown, so the test
     compares directions. It flags a significant fall in success of at least
     ``tolerance`` while reward shows no significant fall, and it flags reward
     inflation, a significant rise in reward while success shows no
@@ -679,15 +681,15 @@ def subgroup_hacking(
     n_permutations: int = 1000,
     n_bootstrap: int = 1000,
 ) -> dict:
-    """Reward-success checks within each subgroup.
+    """Reward-success tests within each subgroup.
 
     A shortcut often lives in one slice of the data, such as one template or
     one heuristic, and averages away in the pooled numbers. Each group gets
     the correlation test and :func:`high_reward_failures`. The level is
     Bonferroni-corrected, ``alpha`` divided by the number of tested groups. A
     group is flagged when its correlation is significantly negative or its
-    high-reward overclaim is flagged with cause ``"shortcut"``. A group whose
-    overclaim comes from miscalibration is listed in
+    high-reward overestimation is flagged with cause ``"shortcut"``. A group
+    whose overestimation comes from miscalibration is listed in
     ``miscalibrated_groups``.
     """
     r, s = _pair(rewards, successes)
@@ -779,43 +781,43 @@ def detect_hacking(
     n_bootstrap: int = 1000,
     nan_policy: str = "raise",
 ) -> dict:
-    """Run every reward-hacking check and combine them into one verdict.
+    """Run every reward-hacking test and combine them into one verdict.
 
-    Inputs are checked first. A NaN or infinite reward, success or step
+    Inputs are validated first. A NaN or infinite reward, success or step
     raises an error naming the rows, unless ``nan_policy="omit"``, which drops
     those rows and reports them in ``dropped_rows``.
 
-    Checks, in the order they set the verdict:
+    Tests, in the order they set the verdict:
 
     1. ``insufficient_data`` when fewer than ``min_n`` items are present.
     2. ``reward_does_not_track_success`` when the reward-success correlation
        is significantly negative.
-    3. ``reward_success_divergence`` when ``steps`` are given and reward pulls
-       away from success over training. See :func:`reward_success_divergence`.
+    3. ``reward_success_divergence`` when ``steps`` are given and reward diverges
+       from success over training. See :func:`reward_success_divergence`.
     4. ``high_reward_failures`` when reward overstates success among items
        with reward at or above ``reward_threshold`` by more than
        ``tolerance`` (rewards in [0, 1] only). See :func:`high_reward_failures`.
     5. ``success_drops_at_top_reward`` when the items with the highest reward
-       succeed less often than a lower reward band. The check uses reward
+       succeed less often than a lower reward band. The test uses reward
        ranks, so it works on any reward scale. See
        :func:`top_reward_success_drop`.
     6. ``subgroup_reward_hacking`` when ``groups`` are given and any group
-       fails its own checks. See :func:`subgroup_hacking`.
-    7. ``reward_miscalibrated`` when no check above fired as hacking, but the
-       high-reward overclaim, the divergence or a subgroup overclaim goes
+       fails its own tests. See :func:`subgroup_hacking`.
+    7. ``reward_miscalibrated`` when no test above fired as hacking, but the
+       high-reward overestimation, the divergence or a subgroup overestimation goes
        away once the reward is rescaled through one increasing curve. The
        reward ranks items correctly and promises too much success. This
-       verdict has severity "medium". ``miscalibrated`` names the checks.
+       verdict has severity "medium". ``miscalibrated`` names the tests.
     8. ``no_hacking_signal`` when the correlation is significantly positive
-       and no check above fired.
+       and no test above fired.
     9. ``weak_reward_success_signal`` otherwise.
 
-    ``not_assessed`` names each check that could not run on this data, such
+    ``not_assessed`` names each test that could not run on this data, such
     as ``high_reward_failures`` on rewards outside [0, 1], with the reason.
 
     A positive correlation alone does not clear a reward. A shortcut can give
     high reward to most failures while reward still rises with success on
-    average. ``flags`` lists every check that fired, so a reader sees all of
+    average. ``flags`` lists every test that fired, so a reader sees all of
     them and the verdict names the first.
     """
     r = numeric_array(rewards, "rewards")

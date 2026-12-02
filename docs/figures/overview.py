@@ -52,7 +52,7 @@ def leakage(ax):
     """Token coverage: which tokens of a test item sit inside shared n-grams."""
     n_tok, n = 16, 4
     rows = [
-        ("clean", np.zeros(n_tok, bool), np.zeros(n_tok, bool)),
+        ("no overlap", np.zeros(n_tok, bool), np.zeros(n_tok, bool)),
         ("template", np.zeros(n_tok, bool), np.arange(n_tok) < 6),
         ("copied", np.ones(n_tok, bool), np.zeros(n_tok, bool)),
     ]
@@ -145,7 +145,7 @@ def shortcut(ax):
     ax.plot(x, mr, "s-", color=GRAY, ms=3.5, lw=1.1, label="mean reward")
     ax.plot(x, ms, "o-", color=RED, ms=4, lw=1.3, label="verified success")
     ax.annotate(
-        "reward\noverclaims",
+        "reward\noverestimates",
         xy=(9.5, (mr[-1] + ms[-1]) / 2 - 0.05),
         xytext=(5.6, 0.12),
         fontsize=9,
@@ -222,7 +222,7 @@ def drift(ax):
 
 
 def decision(ax):
-    """Observed statistic against what chance gives at the same sample size."""
+    """Observed statistic against its null distribution at the same sample size."""
     n = 30
     conf = np.random.default_rng(3).uniform(0.55, 0.95, n)
     bins, _ = _bin_indices(conf, 15, "equal_width")
@@ -248,12 +248,12 @@ def decision(ax):
         fontsize=9,
         color=RED,
     )
-    ax.text(0.225, ax.get_ylim()[1] * 0.45, "chance", fontsize=9, color="#6e6e6e", ha="center")
+    ax.text(0.225, ax.get_ylim()[1] * 0.45, "null", fontsize=9, color="#6e6e6e", ha="center")
     ax.set_xlim(0, 0.42)
     ax.set_yticks([])
     ax.spines["left"].set_visible(False)
     ax.set_xlabel("ECE of a judge, 30 items")
-    title(ax, "f", "Flag only beyond chance")
+    title(ax, "f", "ECE against its null distribution")
 
 
 fig, axes = plt.subplots(2, 3, figsize=(10.2, 6.1))
