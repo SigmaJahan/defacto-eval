@@ -36,6 +36,13 @@ pytest --cov=defacto  # tests with coverage
 4. Wire it into the CLI if it should be a top-level command.
 5. Add a plot in `viz/` if the diagnostic has a natural picture.
 
+## Figures
+
+The README figures are scripts in `docs/figures/`. Regenerate them from the
+repository root with `python docs/figures/overview.py` and
+`python docs/figures/study_design.py`. `python examples/plot_gallery.py` draws
+an example of each `viz` plot into `docs/_static/`.
+
 ## Governance mappings
 
 Framework references are plain-language guidance at the function, principle, or
