@@ -22,6 +22,15 @@ from collections.abc import Sequence
 import numpy as np
 
 from .._stats import cluster_bootstrap
+from .._validate import (
+    InputError,
+    check_choice,
+    check_fraction,
+    check_int,
+    distinct_keys,
+    finite_rows,
+    text_list,
+)
 
 _DEFAULT_DIM = 256
 
@@ -101,9 +110,9 @@ def _as_int_labels(groups: Sequence) -> np.ndarray:
 def _cluster_split(clusters: list, test_size: float, seed: int) -> tuple[list, list]:
     uniq = sorted(set(clusters))
     if len(uniq) < 2:
-        raise ValueError("the probe needs at least two clusters")
+        raise InputError("the probe needs at least two clusters")
     if not 0.0 < test_size < 1.0:
-        raise ValueError("held_out must be a fraction in (0, 1)")
+        raise InputError("held_out must be a fraction in (0, 1)")
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(uniq))
     n_test = min(max(1, int(round(len(uniq) * test_size))), len(uniq) - 1)
@@ -111,6 +120,13 @@ def _cluster_split(clusters: list, test_size: float, seed: int) -> tuple[list, l
     train_idx = [i for i, c in enumerate(clusters) if c not in test_set]
     test_idx = [i for i, c in enumerate(clusters) if c in test_set]
     return train_idx, test_idx
+
+
+PROBE_CI_WARNING = (
+    "The interval scores one held-out split of each resample, and in our stress tests "
+    "a 95% interval covered the true value 82% to 92% of the time, and 48.5% with 60 "
+    "items split 90/10 between two groups. Decide from the permutation p-value."
+)
 
 
 def identity_probe(
@@ -137,27 +153,59 @@ def identity_probe(
     fraction). A ridge classifier fits on train and is scored on test. The
     returned balanced accuracy, permutation p-value, and cluster-bootstrap CI
     are all computed on that held-out score, so the probe cannot overfit.
+
+    The probe measures whether the text reveals which group it came from,
+    such as its source, split or program. A signal means the groups differ in
+    a way a model can learn, so a score computed across them can reward that
+    difference instead of the task. The probe does not detect test items
+    copied into training. On planted verbatim contamination of 20% to 100% it
+    stayed at chance. Use :func:`ngram_containment` for copied items.
     """
-    if features is None:
-        if texts is None or groups is None:
-            raise ValueError("provide either features+groups or texts+groups")
-        X = _text_features(list(texts), n, feature_dim, tokenizer)
-    else:
-        X = np.asarray(features, dtype=float)
-        if X.ndim != 2:
-            raise ValueError("features must be a 2D array")
     if groups is None:
-        raise ValueError("groups is required")
+        raise InputError("groups is required")
+    groups = list(groups)
+    check_int(n_bootstrap, "n_bootstrap", 1)
+    check_int(n_permutations, "n_permutations", 1)
+    check_fraction(alpha, "alpha")
+    check_fraction(held_out, "held_out")
+    if not lam > 0:
+        raise InputError(f"lam must be positive, got {lam!r}")
+    if features is None:
+        if texts is None:
+            raise InputError("provide either features+groups or texts+groups")
+        texts = text_list(texts, "texts")
+        check_int(n, "n", 1)
+        check_int(feature_dim, "feature_dim", 1)
+        check_choice(tokenizer, "tokenizer", ("word", "char"))
+        X = _text_features(texts, n, feature_dim, tokenizer)
+    else:
+        try:
+            X = np.asarray(features, dtype=float)
+        except (TypeError, ValueError):
+            raise InputError("features must be a 2D array of numbers") from None
+        if X.ndim != 2:
+            raise InputError(f"features must be a 2D array, got shape {X.shape}")
+        if X.size:
+            finite_rows({"features": X.ravel()})
+    if len(groups) != X.shape[0]:
+        raise InputError(
+            f"groups and features/texts must have equal length, got {len(groups)} and {X.shape[0]}"
+        )
+    distinct_keys(groups, "groups")
+    if len(set(groups)) < 2:
+        raise InputError(
+            f"the probe needs at least two groups, got {len(set(groups))} over {len(groups)} rows"
+        )
     y = _as_int_labels(groups)
-    if len(y) != X.shape[0]:
-        raise ValueError("groups and features/texts must have equal length")
 
     if clusters is None:
         clusters = list(range(len(y)))
     else:
         clusters = list(clusters)
         if len(clusters) != len(y):
-            raise ValueError("clusters must have the same length as groups")
+            raise InputError(
+                f"clusters must have the same length as groups, got {len(clusters)} and {len(y)}"
+            )
 
     k = int(y.max()) + 1
     chance = 1.0 / k
@@ -170,17 +218,45 @@ def identity_probe(
     Xtr, ytr = X[train_idx], y[train_idx]
     Xte, yte = X[test_idx], y[test_idx]
 
+    # The features stay fixed when labels are shuffled, so the ridge solve
+    # (X'X + lam I)^-1 X' is computed once and reused for every permutation.
+    # This gives the same fit as _ridge_fit on each shuffled label vector.
+    mean_tr = Xtr.mean(axis=0)
+    std_tr = Xtr.std(axis=0)
+    std_tr[std_tr == 0.0] = 1.0
+    Xtr_a = _augment(_standardize(Xtr, mean_tr, std_tr))
+    Xte_a = _augment(_standardize(Xte, mean_tr, std_tr))
+    reg = lam * np.eye(Xtr_a.shape[1])
+    reg[-1, -1] = 0.0
+    solver = np.linalg.solve(Xtr_a.T @ Xtr_a + reg, Xtr_a.T)
+
     def evaluate(ytr_: np.ndarray, yte_: np.ndarray) -> float:
-        fit = _ridge_fit(Xtr, ytr_, lam)
-        pred = _ridge_predict(fit, Xte)
-        return _balanced_accuracy(yte_, pred)
+        W = solver @ _one_hot(ytr_, int(ytr_.max()) + 1)
+        return _balanced_accuracy(yte_, (Xte_a @ W).argmax(axis=1))
 
     observed = evaluate(ytr, yte)
+
+    # When every cluster carries one group label, the label was assigned per
+    # cluster, so the null shuffles labels between clusters. Shuffling rows
+    # would break the clusters apart and make the null too easy to beat.
+    cluster_ids = list(cluster_rows)
+    cluster_label = {c: set(y[cluster_rows[c]].tolist()) for c in cluster_ids}
+    per_cluster = all(len(v) == 1 for v in cluster_label.values()) and len(cluster_ids) < len(y)
+    permutation_unit = "cluster" if per_cluster else "row"
+    rows_of = [np.asarray(cluster_rows[c]) for c in cluster_ids]
+    labels_of = (
+        np.array([next(iter(cluster_label[c])) for c in cluster_ids]) if per_cluster else None
+    )
 
     rng = np.random.default_rng(seed)
     nulls = np.empty(n_permutations, dtype=float)
     for p in range(n_permutations):
-        yp = rng.permutation(y)
+        if per_cluster:
+            yp = np.empty_like(y)
+            for rows, lab in zip(rows_of, rng.permutation(labels_of), strict=True):
+                yp[rows] = lab
+        else:
+            yp = rng.permutation(y)
         nulls[p] = evaluate(yp[train_idx], yp[test_idx])
     p_value = (1.0 + float(np.sum(nulls >= observed))) / (n_permutations + 1.0)
 
@@ -220,11 +296,13 @@ def identity_probe(
         "n_test": len(test_idx),
         "held_out": held_out,
         "p_value": p_value,
+        "permutation_unit": permutation_unit,
         "null_mean": float(nulls.mean()),
         "null_std": float(nulls.std(ddof=1)) if n_permutations > 1 else 0.0,
         "ci_lower": ci_res["lower"],
         "ci_upper": ci_res["upper"],
         "ci_method": ci_res["method"],
+        "ci_warning": PROBE_CI_WARNING,
         "probe": "ridge",
         "verdict": _verdict(observed, chance, p_value, alpha),
     }
@@ -234,5 +312,5 @@ def _verdict(observed: float, chance: float, p_value: float, alpha: float) -> st
     if p_value >= alpha or observed <= chance:
         return "no_group_identity_signal"
     if observed >= 0.8:
-        return "strong_leakage_signal"
-    return "leakage_signal"
+        return "strong_group_identity_signal"
+    return "group_identity_signal"

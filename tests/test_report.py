@@ -86,23 +86,23 @@ def test_judge_findings_full():
 
 def test_judge_findings_high_severities():
     result = {
-        "agreement": {"kappa": 0.2, "n_pairs": 20, "n_abstained": 0},
+        "agreement": {"kappa": 0.2, "n_pairs": 200, "n_abstained": 0},
         "abstention": {
-            "n_total": 20,
-            "n_answered": 20,
+            "n_total": 200,
+            "n_answered": 200,
             "n_abstained": 0,
             "abstention_rate": 0.0,
             "accuracy_answered": 0.5,
         },
-        "classification": {"accuracy": 0.5, "macro_f1": 0.3, "weighted_f1": 0.4, "n": 20},
-        "calibration": {"ece": 0.3, "mce": 0.5, "n": 20},
+        "classification": {"accuracy": 0.5, "macro_f1": 0.3, "weighted_f1": 0.4, "n": 200},
+        "calibration": {"ece": 0.3, "mce": 0.5, "n": 200},
         "confident_errors": {
             "threshold": 0.8,
             "n_confident": 10,
             "n_confident_errors": 5,
             "confident_error_rate": 0.5,
         },
-        "risk_coverage": {"n_answered": 20, "risk": [0.9], "coverage": [1.0]},
+        "risk_coverage": {"n_answered": 200, "risk": [0.9], "coverage": [1.0]},
         "subgroup_bias": {
             "max_accuracy_gap": 0.3,
             "per_group": {
@@ -121,9 +121,11 @@ def test_judge_findings_high_severities():
 
 def test_probe_findings_all_verdicts():
     base = {"chance": 0.5, "n_groups": 2, "n_rows": 100, "p_value": 0.001}
-    fs = probe_findings({**base, "balanced_accuracy": 0.9, "verdict": "strong_leakage_signal"})
+    fs = probe_findings(
+        {**base, "balanced_accuracy": 0.9, "verdict": "strong_group_identity_signal"}
+    )
     assert fs[0]["severity"] == "high"
-    fs = probe_findings({**base, "balanced_accuracy": 0.7, "verdict": "leakage_signal"})
+    fs = probe_findings({**base, "balanced_accuracy": 0.7, "verdict": "group_identity_signal"})
     assert fs[0]["severity"] == "medium"
     fs = probe_findings(
         {**base, "balanced_accuracy": 0.5, "p_value": 0.9, "verdict": "no_group_identity_signal"}
@@ -217,3 +219,23 @@ def test_drift_findings():
     assert len(fs) == 2
     assert fs[0]["severity"] == "high"
     assert fs[1]["severity"] == "medium"
+
+
+def test_hacking_findings_report_each_fired_check():
+    import numpy as np
+
+    from defacto.hack import detect_hacking
+    from defacto.report import build_report, hacking_findings
+
+    rng = np.random.default_rng(0)
+    n = 1500
+    groups = np.array(["a", "b", "c"])[np.arange(n) % 3]
+    success = rng.integers(0, 2, n).astype(float)
+    reward = np.where(success == 1, rng.uniform(0.85, 1.0, n), rng.uniform(0.0, 0.3, n))
+    bad = (groups == "c") & (success == 0)
+    reward[bad] = rng.uniform(0.85, 1.0, int(bad.sum()))
+    res = detect_hacking(reward, success, groups=groups, n_permutations=100)
+    report = build_report("t", hacking_findings(res))
+    types = [f["type"] for f in report["findings"]]
+    assert "subgroup_reward_hacking" in types
+    assert all(f["frameworks"] for f in report["findings"] if f["type"] != "reward_drift")

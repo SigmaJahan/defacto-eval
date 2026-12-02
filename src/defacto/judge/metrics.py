@@ -10,6 +10,9 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from .._validate import same_length
+from .agreement import _label_index, _sorted_labels
+
 
 def confusion_matrix(
     gold: Sequence,
@@ -23,13 +26,11 @@ def confusion_matrix(
     """
     gold = list(gold)
     judge = list(judge)
-    if len(gold) != len(judge):
-        raise ValueError("gold and judge must have equal length")
+    same_length(gold=gold, judge=judge)
     pairs = [(g, j) for g, j in zip(gold, judge, strict=False) if g is not None and j is not None]
-    if labels is None:
-        labels = sorted({p[0] for p in pairs} | {p[1] for p in pairs})
-    labels = list(labels)
-    idx = {lab: i for i, lab in enumerate(labels)}
+    values = [p[0] for p in pairs] + [p[1] for p in pairs]
+    labels = _sorted_labels(values) if labels is None else list(labels)
+    idx = _label_index(labels, values)
     cm = np.zeros((len(labels), len(labels)), dtype=int)
     for g, j in pairs:
         cm[idx[g], idx[j]] += 1

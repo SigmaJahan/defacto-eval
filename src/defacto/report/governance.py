@@ -12,6 +12,19 @@ _NIST = "NIST AI RMF"
 _OSFI = "OSFI E-23 (Model Risk Management)"
 _EU = "EU AI Act"
 
+_REWARD_CALIBRATION = [
+    {
+        "framework": _NIST,
+        "reference": "Measure, calibration and uncertainty",
+        "note": "A reward read as a probability of success must match observed success rates.",
+    },
+    {
+        "framework": _OSFI,
+        "reference": "Validation and monitoring principles",
+        "note": "Recalibrate a score that ranks outcomes correctly but misstates their rate.",
+    },
+]
+
 _GOVERNANCE = {
     "leakage_contamination": [
         {
@@ -34,7 +47,7 @@ _GOVERNANCE = {
         {
             "framework": _NIST,
             "reference": "Measure, test, evaluate, verify and validate",
-            "note": "Group-identity predictability above chance indicates evaluation leakage and inflated results.",
+            "note": "Text that predicts its group above chance can let a score reward the group difference instead of the task.",
         },
         {
             "framework": _OSFI,
@@ -117,6 +130,18 @@ _GOVERNANCE = {
             "note": "Validation should test model behavior across segments and scenarios.",
         },
     ],
+    "judge_label_mismatch": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, test, evaluate, verify and validate",
+            "note": "Agreement statistics are valid only when gold and judge use the same label set.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Data quality principle",
+            "note": "Evaluation inputs must be checked for consistency before results are relied on.",
+        },
+    ],
     "judge_classification": [
         {
             "framework": _NIST,
@@ -151,6 +176,69 @@ _GOVERNANCE = {
             "framework": _OSFI,
             "reference": "Model risk, feedback loops",
             "note": "Reward inflation without task success is a model-risk feedback loop.",
+        },
+    ],
+    "high_reward_failures": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, validity and reliability",
+            "note": "A score that gives high reward to failures overstates performance on exactly the cases a shortcut covers.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Model risk, outcome analysis",
+            "note": "Compare predicted success with observed success where the model is most confident.",
+        },
+    ],
+    "success_drops_at_top_reward": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, validity and reliability",
+            "note": "A reward that ranks failures above successes at the top of its range rewards a shortcut.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Model risk, outcome analysis",
+            "note": "Observed outcomes should improve with the model score across its whole range.",
+        },
+    ],
+    "reward_success_divergence": [
+        {
+            "framework": _NIST,
+            "reference": "Manage, monitoring",
+            "note": "Training that lowers task success while reward holds should stop and be re-validated.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Ongoing monitoring principle",
+            "note": "Track reward and verified success together across model versions.",
+        },
+    ],
+    "reward_miscalibrated": _REWARD_CALIBRATION,
+    "reward_divergence_miscalibrated": _REWARD_CALIBRATION,
+    "subgroup_reward_miscalibrated": _REWARD_CALIBRATION,
+    "judge_risk_coverage": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, calibration and uncertainty",
+            "note": "Error rate at each coverage level shows whether abstaining on low-confidence items removes errors.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Validation and monitoring principles",
+            "note": "Set the coverage at which the model is used from its measured error rate there.",
+        },
+    ],
+    "subgroup_reward_hacking": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, fairness and harmful bias",
+            "note": "Pooled metrics can hide a failure that sits in one slice of the data.",
+        },
+        {
+            "framework": _EU,
+            "reference": "Article 15, accuracy and robustness",
+            "note": "Report accuracy for the subgroups where the system is known to fail.",
         },
     ],
     "reward_drift": [

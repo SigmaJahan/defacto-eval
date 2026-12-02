@@ -15,7 +15,8 @@ from collections.abc import Iterable, Sequence
 
 import numpy as np
 
-from .text import _tokenize
+from .._validate import InputError, check_fraction, check_int, check_tokenizer, text_list
+from .text import _shingles, _short_exact_pairs, _tokens
 
 
 def _hash_shingle(shingle: object) -> np.uint64:
@@ -73,17 +74,33 @@ def near_duplicates_minhash(
     num_perm: int = 128,
     num_bands: int = 16,
     seed: int = 0,
+    normalize: bool = True,
 ) -> list:
     """Near-duplicate pairs via MinHash and LSH, with exact Jaccard on candidates.
 
     Returns the same list of dicts as ``near_duplicates``, sorted by similarity.
+    Texts shorter than ``n`` tokens are paired only with identical texts.
     Raise ``num_perm`` and ``num_bands`` to cut false negatives on large corpora.
     """
-    shingle_sets = [_tokenize(t, n, tokenizer) for t in texts]
+    texts = text_list(texts, "texts")
+    check_int(n, "n", 1)
+    check_tokenizer(tokenizer)
+    check_fraction(threshold, "threshold", closed=True)
+    check_int(num_perm, "num_perm", 1)
+    check_int(num_bands, "num_bands", 1)
+    if num_bands > num_perm:
+        raise InputError(f"num_bands ({num_bands}) cannot exceed num_perm ({num_perm})")
+    toks = [_tokens(t, tokenizer, normalize) for t in texts]
+    shingle_sets = [set(_shingles(t, n)) for t in toks]
     mh = MinHash(num_perm=num_perm, seed=seed)
-    signatures = np.stack([mh.signature(s) for s in shingle_sets])
-    pairs = _lsh_candidates(signatures, num_bands)
-    out = []
+    # Texts with no n-grams share one empty signature and would all fall in
+    # one bucket. They are matched exactly by _short_exact_pairs instead.
+    keep = [i for i, sh in enumerate(shingle_sets) if sh]
+    pairs: set = set()
+    if len(keep) > 1:
+        signatures = np.stack([mh.signature(shingle_sets[i]) for i in keep])
+        pairs = {(keep[a], keep[b]) for a, b in _lsh_candidates(signatures, num_bands)}
+    out = _short_exact_pairs(toks, n)
     for i, j in pairs:
         a, b = shingle_sets[i], shingle_sets[j]
         if not a or not b:
@@ -93,5 +110,5 @@ def near_duplicates_minhash(
         jac = inter / union if union else 0.0
         if jac >= threshold:
             out.append({"i": i, "j": j, "jaccard": round(jac, 6)})
-    out.sort(key=lambda p: p["jaccard"], reverse=True)
+    out.sort(key=lambda p: (-p["jaccard"], p["i"], p["j"]))
     return out

@@ -8,6 +8,7 @@ reproducible and auditable. The normal-distribution quantiles use
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from statistics import NormalDist
 
@@ -25,6 +26,17 @@ def norm_ppf(p: float) -> float:
 def norm_cdf(x: float) -> float:
     """Normal CDF via the standard library."""
     return float(_NORMAL.cdf(x))
+
+
+def chi2_sf(x: float, df: int) -> float:
+    """Upper tail of the chi-square distribution (Wilson-Hilferty approximation)."""
+    if df <= 0:
+        return float("nan")
+    if x <= 0:
+        return 1.0
+    k = float(df)
+    z = ((x / k) ** (1.0 / 3.0) - (1.0 - 2.0 / (9.0 * k))) / math.sqrt(2.0 / (9.0 * k))
+    return 1.0 - norm_cdf(z)
 
 
 def pearson(x: ArrayLike, y: ArrayLike) -> float:
@@ -74,6 +86,8 @@ def cluster_bootstrap(
     alpha: float = 0.05,
     seed: int | None = 0,
     method: str = "bca",
+    features: np.ndarray | None = None,
+    from_sums: Callable[[np.ndarray], np.ndarray] | None = None,
 ) -> dict:
     """Bootstrap a statistic by resampling whole clusters (groups) with replacement.
 
@@ -98,6 +112,14 @@ def cluster_bootstrap(
     method:
         ``"bca"`` (bias-corrected and accelerated), ``"percentile"``, or
         ``"basic"``.
+    features, from_sums:
+        Optional fast path for a statistic that depends only on sums over
+        clusters, such as kappa from a confusion table. ``features`` holds one
+        row per group and ``from_sums`` maps an array of summed rows to the
+        statistic for each row. Each resample then costs one matrix product,
+        and the BCa jackknife subtracts one group's row from the total. The
+        resamples are the same as on the slow path, so the interval is the
+        same up to rounding.
 
     Returns
     -------
@@ -111,11 +133,16 @@ def cluster_bootstrap(
         raise ValueError("cluster_bootstrap requires at least one group")
     rng = np.random.default_rng(seed)
     observed = float(statistic(groups))
+    sums_fn = from_sums if features is not None else None
+    F = np.asarray(features, dtype=float) if features is not None else None
 
-    boot = np.empty(n_bootstrap, dtype=float)
-    for b in range(n_bootstrap):
-        sample = [groups[i] for i in rng.integers(0, n, size=n)]
-        boot[b] = statistic(sample)
+    if sums_fn is not None and F is not None:
+        boot = sums_fn(_resampled_sums(F, n_bootstrap, rng)).astype(float)
+    else:
+        boot = np.empty(n_bootstrap, dtype=float)
+        for b in range(n_bootstrap):
+            sample = [groups[i] for i in rng.integers(0, n, size=n)]
+            boot[b] = statistic(sample)
 
     se = float(boot.std(ddof=1))
     bias = float(boot.mean() - observed)
@@ -127,7 +154,11 @@ def cluster_bootstrap(
         lower = 2.0 * observed - _quantile(boot, 1.0 - alpha / 2.0)
         upper = 2.0 * observed - _quantile(boot, alpha / 2.0)
     elif method == "bca":
-        lower, upper = _bca(boot, observed, groups, statistic, alpha)
+        if sums_fn is not None and F is not None:
+            jack = sums_fn(F.sum(axis=0)[None, :] - F).astype(float)
+        else:
+            jack = _jackknife(groups, statistic, seed)
+        lower, upper = _bca(boot, observed, jack, alpha)
     else:
         raise ValueError(f"unknown method {method!r}")
 
@@ -144,17 +175,57 @@ def cluster_bootstrap(
     }
 
 
-def _bca(boot, observed, groups, statistic, alpha):
+def _resampled_sums(features: np.ndarray, n_bootstrap: int, rng) -> np.ndarray:
+    """Column sums of ``features`` over each cluster resample.
+
+    Draws the same indices as resampling one list at a time, turns each
+    resample into counts per group, and multiplies the counts by the rows.
+    """
+    n = features.shape[0]
+    out = np.empty((n_bootstrap, features.shape[1]))
+    chunk = max(1, 4_000_000 // n)
+    for start in range(0, n_bootstrap, chunk):
+        b = min(chunk, n_bootstrap - start)
+        idx = rng.integers(0, n, size=(b, n))
+        flat = (idx + (np.arange(b) * n)[:, None]).ravel()
+        counts = np.bincount(flat, minlength=b * n).reshape(b, n)
+        out[start : start + b] = counts @ features
+    return out
+
+
+JACKKNIFE_MAX_UNITS = 1000
+
+
+def _jackknife(groups: list, statistic: Callable[[Sequence], float], seed) -> np.ndarray:
+    """Leave-one-out values of ``statistic`` for the BCa acceleration.
+
+    With more than ``JACKKNIFE_MAX_UNITS`` groups, the groups are split at
+    random into that many blocks and one block is left out at a time. The
+    acceleration is a ratio of the third to the 1.5th power of the second
+    moment of the jackknife values, and both moments add over the groups in a
+    block, so the blocked estimate targets the same value. The cost drops
+    from n evaluations on n groups to 1,000.
+    """
+    n = len(groups)
+    if n <= JACKKNIFE_MAX_UNITS:
+        units = [[i] for i in range(n)]
+    else:
+        order = np.random.default_rng(seed).permutation(n)
+        units = [list(b) for b in np.array_split(order, JACKKNIFE_MAX_UNITS)]
+    jack = np.empty(len(units), dtype=float)
+    for u, drop in enumerate(units):
+        dropped = set(drop)
+        jack[u] = statistic([g for i, g in enumerate(groups) if i not in dropped])
+    return jack
+
+
+def _bca(boot, observed, jack, alpha):
     """Bias-corrected and accelerated (BCa) interval from bootstrap replicates."""
     p0 = float(np.mean(boot < observed))
     # Guard against degenerate bootstrap distributions at the tails.
     p0 = min(max(p0, 1.0 / (2.0 * boot.size)), 1.0 - 1.0 / (2.0 * boot.size))
     z0 = norm_ppf(p0)
 
-    n = len(groups)
-    jack = np.empty(n, dtype=float)
-    for i in range(n):
-        jack[i] = statistic(groups[:i] + groups[i + 1 :])
     theta_dot = float(jack.mean())
     centered = theta_dot - jack
     num = float(np.sum(centered**3))

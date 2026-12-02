@@ -10,6 +10,26 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+from numpy.typing import ArrayLike
+
+from .._validate import InputError, check_choice, check_int, finite_rows, numeric_array
+
+
+def _conf_correct(confidences, correct) -> tuple[np.ndarray, np.ndarray]:
+    """Check confidences (finite, in [0, 1]) and align them with ``correct``."""
+    conf = numeric_array(confidences, "confidences")
+    finite_rows({"confidences": conf})
+    y = np.asarray(correct)
+    if y.shape != conf.shape:
+        raise InputError(
+            f"confidences and correct must have equal length, got {conf.size} and {y.size}"
+        )
+    bad = np.nonzero((conf < 0) | (conf > 1))[0]
+    if bad.size:
+        raise InputError(
+            f"confidences must be in [0, 1], got {conf[bad[0]]!r} at row {int(bad[0])}"
+        )
+    return conf, y.astype(int).astype(bool)
 
 
 def _bin_indices(conf: np.ndarray, n_bins: int, scheme: str) -> tuple[np.ndarray, np.ndarray]:
@@ -28,18 +48,15 @@ def _bin_indices(conf: np.ndarray, n_bins: int, scheme: str) -> tuple[np.ndarray
 
 
 def reliability_curve(
-    confidences: Sequence[float],
+    confidences: ArrayLike,
     correct: Sequence,
     n_bins: int = 10,
     scheme: str = "equal_width",
 ) -> dict:
     """Binned confidence vs accuracy (a reliability diagram's data)."""
-    conf = np.asarray(confidences, dtype=float)
-    y = np.asarray(correct, dtype=int).astype(bool)
-    if conf.shape != y.shape:
-        raise ValueError("confidences and correct must have equal length")
-    if np.any(conf < 0) or np.any(conf > 1):
-        raise ValueError("confidences must be in [0, 1]")
+    conf, y = _conf_correct(confidences, correct)
+    check_int(n_bins, "n_bins", 1)
+    check_choice(scheme, "scheme", ("equal_width", "equal_mass"))
     bins, edges = _bin_indices(conf, n_bins, scheme)
     bin_conf = np.full(n_bins, np.nan)
     bin_acc = np.full(n_bins, np.nan)
@@ -60,17 +77,54 @@ def reliability_curve(
     }
 
 
+def _calibrated_ece_null(
+    conf: np.ndarray, bins: np.ndarray, n_bins: int, n_sim: int, seed: int
+) -> np.ndarray:
+    """ECE of ``n_sim`` simulated judges that are calibrated by construction.
+
+    Each simulated judge keeps the observed confidences and is correct on a
+    row with probability equal to that row's confidence.
+    """
+    n = conf.size
+    onehot = np.zeros((n, n_bins))
+    onehot[np.arange(n), bins] = 1.0
+    counts = onehot.sum(axis=0)
+    used = counts > 0
+    conf_mean = (conf @ onehot)[used] / counts[used]
+    weights = counts[used] / n
+    rng = np.random.default_rng(seed)
+    chunk = max(1, min(n_sim, 2_000_000 // max(n, 1)))
+    out = []
+    for start in range(0, n_sim, chunk):
+        m = min(chunk, n_sim - start)
+        hits = (rng.random((m, n)) < conf).astype(float)
+        acc = (hits @ onehot)[:, used] / counts[used]
+        out.append(np.abs(acc - conf_mean) @ weights)
+    return np.concatenate(out)
+
+
 def ece(
-    confidences: Sequence[float],
+    confidences: ArrayLike,
     correct: Sequence,
     n_bins: int = 15,
     scheme: str = "equal_width",
+    n_sim: int = 1000,
+    seed: int = 0,
 ) -> dict:
-    """Expected calibration error (ECE) and maximum calibration error (MCE)."""
-    conf = np.asarray(confidences, dtype=float)
-    y = np.asarray(correct, dtype=int).astype(bool)
-    if conf.shape != y.shape:
-        raise ValueError("confidences and correct must have equal length")
+    """Expected calibration error (ECE) and maximum calibration error (MCE).
+
+    ECE is biased upward in small samples. A judge that is calibrated by
+    construction shows a mean ECE near 0.18 at 30 items and 0.11 at 100 with
+    15 bins. The function therefore simulates ``n_sim`` calibrated judges
+    with the same confidences and reports ``chance_ece``, their mean ECE, and
+    ``p_value``, the share of them with an ECE at least as large as the
+    observed one. A small p-value means the judge is miscalibrated beyond
+    what sampling noise explains. ``n_sim=0`` skips the simulation.
+    """
+    conf, y = _conf_correct(confidences, correct)
+    check_int(n_bins, "n_bins", 1)
+    check_choice(scheme, "scheme", ("equal_width", "equal_mass"))
+    check_int(n_sim, "n_sim", 0)
     n = conf.size
     if n == 0:
         return {"ece": float("nan"), "mce": float("nan"), "n": 0}
@@ -90,4 +144,10 @@ def ece(
         ece_acc += (count / n) * gap
         mce = max(mce, gap)
         detail.append({"bin": b, "count": count, "confidence": conf_mean, "accuracy": acc})
-    return {"ece": ece_acc, "mce": mce, "n": n, "n_bins": n_bins, "scheme": scheme, "bins": detail}
+    out = {"ece": ece_acc, "mce": mce, "n": n, "n_bins": n_bins, "scheme": scheme, "bins": detail}
+    if n_sim:
+        null = _calibrated_ece_null(conf, bins, n_bins, n_sim, seed)
+        out["chance_ece"] = float(null.mean())
+        out["p_value"] = (1.0 + float(np.sum(null >= ece_acc - 1e-12))) / (n_sim + 1.0)
+        out["n_sim"] = n_sim
+    return out

@@ -68,8 +68,13 @@ The probe splits the items by cluster into a probe-train and a probe-test set.
 A ridge classifier on hashed n-gram features learns, on probe-train, which group
 each item came from, and is scored on probe-test. Balanced accuracy far
 above `1 / K` chance, with a small permutation p-value, means the text carries
-group-identity signal, which is a leakage flag. Use a few dozen items per group
-so the permutation test has power.
+group-identity signal. The groups then differ in a way a model can learn, and a
+score computed across them can reward that difference instead of the task. Use
+a few dozen items per group so the permutation test has power.
+
+The probe does not detect test items copied into training. On planted verbatim
+contamination of 20% to 100%, it stayed at chance. Use `contamination` for
+copied items.
 
 ## Distribution drift
 

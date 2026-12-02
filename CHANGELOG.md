@@ -3,6 +3,222 @@
 Notable changes to DeFacto, newest first. Versioning follows Semantic
 Versioning.
 
+## Unreleased
+
+### Added
+
+- `high_reward_failures` in `defacto.hack`. It measures how far reward
+  overstates success among items with reward at or above a threshold, with a
+  bootstrap interval, and reports the share of failures that get high reward.
+- `reward_success_divergence`. It tests whether the gap between reward and
+  success grows over training steps, and it also catches a collapse that later
+  recovers.
+- `subgroup_hacking`. It runs the correlation and high-reward checks inside
+  each group with a Bonferroni-corrected level.
+- `detect_hacking` takes `groups`, `reward_threshold`, `tolerance`,
+  `drift_tolerance` and `n_bootstrap`, and returns `flags`, the list of every
+  check that fired.
+- The `hack` command reads an optional `group` field and takes
+  `--reward-threshold` and `--tolerance`.
+- Report findings and governance references for the three new checks.
+- Input checks on every public function, in `defacto._validate`. Bad inputs
+  raise `InputError`, a subclass of `ValueError`, with a message that names
+  the argument and the row.
+- `nan_policy` on `detect_hacking`, `psi`, `ks_two_sample` and
+  `distribution_drift`, and `--nan-policy` on the `hack` and `drift` commands.
+  `"omit"` drops non-finite rows and reports them.
+- `analyze_judge` returns `warnings` when gold and judge use different label
+  sets or labels that differ only in case. The report shows them as a
+  `judge_label_mismatch` finding.
+
+- `top_reward_success_drop` in `defacto.hack`. It splits items into bands
+  by reward rank and flags a top band that succeeds less often than a lower
+  band. It works on any reward scale, so `detect_hacking` now catches a
+  shortcut on logit or rescaled rewards, which 0.2.0 missed in every run.
+  It feeds the verdict as `success_drops_at_top_reward`.
+- `detect_hacking` returns `not_assessed`, the checks that could not run on
+  the data and why. The report lists them.
+- `ngram_containment` reports `coverage`, the share of a test item's tokens
+  inside n-grams shared with its best-matching train item. One changed word
+  breaks up to `n` n-grams but only one token.
+- `normalize_text` and a `normalize` argument (on by default) for
+  `ngram_containment`, `near_duplicates` and `near_duplicates_minhash`.
+- `agreement` and `analyze_judge` return `kappa_abstain_as_error` and
+  `accuracy_abstain_as_error`, with an interval, whenever the judge abstains.
+- `psi` takes `binning`, `"quantile"` (the new default) or `"uniform"`.
+- The identity probe returns `permutation_unit`.
+- `psi` returns `p_value`, `chance_psi` and `band`. The p-value tests whether
+  the PSI exceeds what two samples of these sizes from one distribution
+  produce. It costs one draw per bin per simulation, whatever the sample size.
+- `ks_two_sample` takes `alpha` and `min_effect` (default 0.1) and returns
+  `flagged`, which needs both a significant p-value and `D >= min_effect`.
+  `distribution_drift` passes them on, and the `drift` command takes
+  `--ks-min-effect` and `--seed`.
+- `ece` returns `chance_ece` and `p_value`, from simulated judges that are
+  calibrated by construction and use the same confidences.
+- The judge subgroup breakdown returns `p_value` and `chance_gap`, from a
+  permutation test of the maximum accuracy gap, and `n_answered` per group.
+- `analyze_judge` takes `n_permutations` for both tests.
+- `ngram_containment` takes `max_train_freq` and reports
+  `n_boilerplate_ngrams`.
+- `reward_success_divergence` runs a change-point test and returns
+  `change_point` and `change_point_flagged`. It finds the split between two
+  blocks of steps with the largest rise in mean gap (or fall in success, for
+  rewards outside [0, 1]) and tests it against shuffled items. A collapse
+  from step 2 on that never recovers, over 20 steps of 100 items with a
+  0.1 drop, was flagged in 46% of runs and is now flagged in 74%. The report
+  states the shift and the step where it starts.
+- `high_reward_failures` returns `cause`. It rescales the reward through
+  one increasing curve fitted to success (Platt scaling) and checks the
+  rescaled reward on the same high-reward items. `"miscalibration"` means
+  the rescaling removes the overclaim, so the reward ranks items correctly
+  and promises too much success. `"shortcut"` means it does not, or the
+  reward has fewer than 10 distinct values or does not rank success. It also
+  returns `rescaled_overclaim`, its interval, and `rescaled_fit_p_value`, a
+  Hosmer-Lemeshow test of the rescaling inside the high-reward band.
+- `reward_success_divergence` returns `cause` and `step_effect` when it
+  fires. `"miscalibration"` means the divergence goes away after the same
+  rescaling and the success a given reward buys does not fall
+  significantly over the run.
+- `detect_hacking` returns `miscalibrated` and the verdict
+  `reward_miscalibrated` (severity "medium") when the only checks that fired
+  are explained by miscalibration. `subgroup_hacking` returns
+  `miscalibrated_groups`. The report has findings `reward_miscalibrated`,
+  `reward_divergence_miscalibrated` and `subgroup_reward_miscalibrated`,
+  each with governance references.
+- `ks_two_sample` takes `method` (`"auto"`, `"asymptotic"` or
+  `"permutation"`), `n_permutations` and `seed`, and returns `p_method` and
+  `ties`.
+- A governance reference for `judge_risk_coverage`.
+- `cluster_bootstrap` takes `features` and `from_sums`, a fast path for
+  statistics that depend only on sums over clusters. Kappa uses it.
+- `agreement` returns `ci_warning` when the interval resamples fewer than 30
+  clusters or fewer than 100 items, and `identity_probe` always returns one
+  with the probe interval's measured coverage. The report shows both.
+
+### Changed
+
+- Text is normalized before n-gram matching (NFKC, case folding, punctuation
+  removed, zero-width characters removed). A lowercased GSM8K copy was found
+  1% of the time and is now found 100% of the time. Pass `normalize=False`
+  for the 0.2.0 behavior.
+- Test items shorter than `n` tokens are matched whole against the train
+  set. A verbatim short copy scored 0.0 and now scores 1.0. Identical short
+  texts are now reported as near-duplicates.
+- The contamination finding counts items by token coverage. Its severity can
+  rise on data where 0.2.0 reported low.
+- PSI bins at the reference sample's quantiles by default. One outlier hid a
+  1 SD shift in every run with fixed-width bins. It is now caught in every
+  run. PSI values differ from 0.2.0. Pass `binning="uniform"` for the old
+  bins.
+- The identity probe shuffles group labels between clusters when every
+  cluster carries one label. Shuffling rows gave a false-positive rate of
+  0.265 at a nominal 0.05. It is now 0.05.
+- The judge agreement finding reports kappa with abstentions scored as
+  errors, and its severity follows the lower of the two kappas. A judge that
+  abstained on every error was rated "info" with kappa 1.0.
+- On rewards outside [0, 1], `reward_success_divergence` also flags reward
+  inflation, a significant rise in reward while success does not rise. It was
+  flagged in 4% of runs and is now flagged in 96%.
+- `subgroup_hacking` raises the permutation count with the number of groups.
+  With more than 50 groups the per-group level fell below the smallest
+  possible p-value, so a bad group was never caught.
+- A NaN or infinite value now raises an error by default. Before, one NaN
+  reward turned every hacking check off, and one NaN in a PSI reference hid a
+  2 SD shift.
+- `cohen_kappa` and `agreement` return NaN when no item has both a gold label
+  and a judge answer. The report says kappa was not assessed. Before, it
+  printed kappa 0.000 rated high.
+- `confident_error_indices` from `analyze_judge` now point to rows of the
+  input. Before, they counted only answered rows, so they were wrong whenever
+  the judge abstained.
+- The CLI prints a one-line error and exits with code 2 on bad input. Before,
+  28 of 48 malformed inputs in the stress tests ended in a traceback. A record
+  missing a required field, an optional field given on only some records, and
+  a file of the wrong shape are now all named in the error.
+- Arguments are checked: `n` below 1, an unknown tokenizer name, `bins` below
+  2, `alpha` outside (0, 1) and group keys that print alike (`1` and `"1"`)
+  now raise errors instead of returning a wrong result.
+- The identity probe needs at least two groups and says so.
+- The README described permutation p-values as exact. They are Monte Carlo.
+
+- A PSI in the moderate or significant band now reads `not_significant`,
+  rated "info", when chance alone gives a PSI that large. With no shift, two
+  samples of 50 read as a shift in 98% of runs. They now do in 5%.
+- KS drift is rated "medium" only when `D` is at least `min_effect`. A shift
+  of 0.01 standard deviations in a million rows was rated "medium" in every
+  run.
+- The judge subgroup gap and calibration findings are rated "info" when the
+  test finds no effect beyond sampling noise, and at least "low" when it
+  does. With no group effect, 8 groups of 25 items were rated medium or high
+  in 99% of runs, now 2%. A calibrated judge with 30 items was rated medium
+  or worse in 98% of runs, now 5%. A real 0.04 gap at 5,000 items per group
+  was rated "info" and is now "low".
+- A group whose items were all abstentions had accuracy 0 and could create a
+  gap. Its accuracy is now NaN and it is left out of the gap.
+- Kappa and F1 from fewer than 30 answered items are rated "low", with a note
+  that the sample is too small. Kappa 1.0 from 4 items was rated "info".
+- The divergence peak check tests each step against the first at a
+  Bonferroni level with a pooled variance. With 100 clean steps of 10 items
+  it flagged a peak in 34.5% of runs, now 1%. Steps with one item no longer
+  raise NumPy warnings.
+- `ngram_containment` ignores n-grams found in more than `max_train_freq`
+  train items (by default the larger of 10 and 1% of the train set), such as
+  a prompt template wrapped around every question. With a shared 32-word
+  template around clean GSM8K, token coverage rated the split "high". It is
+  now "low", and wrapped copies of train items are still found. The same
+  rule cuts a 10k by 10k run with a shared template from 191 s to 1.4 s. A
+  100k by 10k run that did not finish in 30 minutes now takes 13 s.
+- The contamination finding is rated "medium" from partial matches only when
+  at least 3 items, and at least 0.2% of the test set, reach 50% coverage.
+  The clean GSM8K test set was rated "medium" over one item.
+- The divergence trend, peak and change-point checks each run at `alpha / 2`.
+  Clean runs are flagged in 0.3% to 4.3% of our tests, against 2% to 5%
+  before the change-point test. A collapse-and-recover of 0.3 over 20 steps
+  of 10 items is flagged in 23% of runs, down from 29%.
+- A reward that ranks items correctly but is overconfident (temperature 3)
+  was labeled `high_reward_failures` in 100% of runs at n = 10,000. It is
+  now labeled `reward_miscalibrated` in 96%. Shortcuts that give high reward
+  to failures are still labeled `high_reward_failures` in 100% of runs at
+  n = 10,000. An overconfident reward on a policy that improves over training
+  was labeled reward-success divergence in every run and is now labeled
+  miscalibration in 91% to 97%.
+- The identity probe verdicts are now `group_identity_signal` and
+  `strong_group_identity_signal` (were `leakage_signal` and
+  `strong_leakage_signal`). The probe tests whether text predicts its group.
+  It stayed at chance on planted verbatim contamination, so the finding,
+  docstring, CLI help and README now say it does not detect copied items.
+  The report still reads the old verdict names.
+- Weighted kappa on text labels with more than two categories raises an
+  error unless `labels` gives the order. Sorting "low", "medium", "high"
+  alphabetically gave 0.576 where the ordered value is 0.801. Numeric labels
+  are still sorted.
+- `ks_two_sample` uses a permutation p-value by default when the samples
+  share a tied value or the smaller has fewer than 1,000 values, up to a
+  pooled size of 20,000. On 5-point scores with no shift, the asymptotic
+  p-value rejected 0.5% to 1.3% of the time at a nominal 5%. The permutation
+  p-value rejects 4.5% to 5%. A shift on 5-point scores at n = 200 is now
+  found in 66.5% of runs, up from 37%. Pass `method="asymptotic"` for the
+  0.2.0 behavior.
+- Kappa intervals sum per-cluster confusion tables in one matrix product
+  per batch of resamples, and the BCa jackknife subtracts one cluster's
+  table from the total. The intervals match the earlier code to within
+  1e-15. `analyze_judge` with intervals took 58 s at 8,000 rows and now
+  takes 0.3 s. 100,000 rows take 4.3 s.
+- With more than 1,000 clusters, the BCa jackknife for other statistics
+  leaves out one of 1,000 random blocks of clusters at a time. The interval
+  moves by about 4e-5 on a 2,000-cluster probe.
+- The identity probe solves the ridge system once and reuses it for every
+  permutation of the labels.
+- `near_duplicates_minhash` keeps texts with no n-grams out of the LSH
+  buckets. They all shared one empty signature, so 10,000 texts shorter than
+  `n` made 50 million candidate pairs, took 409 s and used 3.9 GB. They are
+  still matched exactly.
+- `detect_hacking` no longer returns `no_hacking_signal` from a positive
+  correlation alone. Any fired check now sets the verdict, and the step trend
+  now feeds into the verdict. Results that passed under 0.2.0 can now be
+  flagged.
+
 ## 0.2.0 - 2026-11-29
 
 ### Added

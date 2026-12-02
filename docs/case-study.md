@@ -44,7 +44,7 @@ probe-test, a ridge probe fits on train, and it is scored on test.
 | Balanced accuracy, held-out | 0.933 |
 | Chance (1/K) | 0.500 |
 | Permutation p-value | 0.005 |
-| Verdict | strong_leakage_signal |
+| Verdict | strong_group_identity_signal |
 
 The probe predicts source identity at 0.933 on documents it never trained on,
 against a 0.500 chance baseline. The permutation test, which shuffles group

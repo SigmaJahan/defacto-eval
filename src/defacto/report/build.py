@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timezone
 
 from .. import __version__
@@ -14,6 +15,17 @@ def _num(v: float | None) -> float | None:
     if isinstance(v, float) and v != v:  # NaN
         return None
     return v
+
+
+def _f(v, spec: str) -> str:
+    """Format a number, or write "n/a" when it is missing or NaN."""
+    v = _num(v)
+    if v is None:
+        return "n/a"
+    try:
+        return format(v, spec)
+    except (TypeError, ValueError):
+        return str(v)
 
 
 def _clean(d: dict) -> dict:
@@ -80,19 +92,63 @@ def _gap_sev(g: float | None) -> str:
     return "high"
 
 
+# Below this many answered items, kappa and F1 swing too much to rate the judge.
+MIN_JUDGE_ITEMS = 30
+SEVERITY_ORDER = ("info", "low", "medium", "high")
+
+
+def _at_least(sev: str, floor: str) -> str:
+    return max(sev, floor, key=SEVERITY_ORDER.index)
+
+
+def _few_items_note(n) -> str:
+    return (
+        f" Only {n} answered items, too few to rate the judge. Collect at least "
+        f"{MIN_JUDGE_ITEMS} before relying on this number."
+    )
+
+
+def _few(n) -> bool:
+    return isinstance(n, int) and 0 < n < MIN_JUDGE_ITEMS
+
+
 def judge_findings(result: dict) -> list:
     fs: list[dict] = []
     ag = result.get("agreement", {})
     k = _num(ag.get("kappa"))
+    k_ae = _num(ag.get("kappa_abstain_as_error"))
+    if k is None:
+        agreement_summary = (
+            f"Cohen's kappa not assessed: no item has both a gold label and a judge answer "
+            f"({ag.get('n_abstained')} abstained)."
+        )
+    else:
+        agreement_summary = (
+            f"Cohen's kappa {_f(k, '.3f')} over {ag.get('n_pairs')} answered items "
+            f"({ag.get('n_abstained')} abstained)."
+        )
+    if k_ae is not None:
+        lo, hi = ag.get("abstain_as_error_ci_lower"), ag.get("abstain_as_error_ci_upper")
+        agreement_summary += (
+            f" Counting each abstention as a wrong answer, kappa is {_f(k_ae, '.3f')}"
+            + (f" (interval {_f(lo, '.3f')} to {_f(hi, '.3f')})" if lo is not None else "")
+            + f" and accuracy is {_f(ag.get('accuracy_abstain_as_error'), '.3f')}."
+        )
+    # Severity follows the lower kappa, so abstaining on hard items cannot hide errors.
+    k_sev = min(k, k_ae) if (k is not None and k_ae is not None) else k
+    kappa_severity = _kappa_sev(k_sev)
+    if k is not None and _few(ag.get("n_pairs")):
+        # Too few items to tell a good judge from a bad one in either direction.
+        kappa_severity = "low"
+        agreement_summary += _few_items_note(ag.get("n_pairs"))
+    if ag.get("ci_warning"):
+        agreement_summary += " " + ag["ci_warning"]
     fs.append(
         {
             "type": "judge_agreement",
-            "severity": _kappa_sev(k),
+            "severity": kappa_severity,
             "title": "Judge agreement with ground truth",
-            "summary": (
-                f"Cohen's kappa {k:.3f} over {ag.get('n_pairs')} answered items "
-                f"({ag.get('n_abstained')} abstained)."
-            ),
+            "summary": agreement_summary,
             "metrics": _clean(
                 {
                     "kappa": k,
@@ -102,6 +158,8 @@ def judge_findings(result: dict) -> list:
                     "n_abstained": ag.get("n_abstained"),
                     "ci_lower": _num(ag.get("ci_lower")),
                     "ci_upper": _num(ag.get("ci_upper")),
+                    "kappa_abstain_as_error": k_ae,
+                    "accuracy_abstain_as_error": _num(ag.get("accuracy_abstain_as_error")),
                 }
             ),
         }
@@ -111,13 +169,15 @@ def judge_findings(result: dict) -> list:
     if cls and cls.get("n"):
         macro = _num(cls.get("macro_f1"))
         acc = _num(cls.get("accuracy"))
+        few = _few(cls.get("n"))
         fs.append(
             {
                 "type": "judge_classification",
-                "severity": _f1_sev(macro),
+                "severity": "low" if few else _f1_sev(macro),
                 "title": "Classification quality vs gold",
                 "summary": (
-                    f"Macro F1 {macro:.3f}, accuracy {acc:.3f} over {cls.get('n')} answered items."
+                    f"Macro F1 {_f(macro, '.3f')}, accuracy {_f(acc, '.3f')} over {cls.get('n')} answered items."
+                    + (_few_items_note(cls.get("n")) if few else "")
                 ),
                 "metrics": _clean(
                     {
@@ -141,8 +201,8 @@ def judge_findings(result: dict) -> list:
                 "title": "Abstention behavior",
                 "summary": (
                     f"Judge abstained on {ab.get('n_abstained')}/{ab.get('n_total')} items"
-                    + (f" ({rate:.1%})" if rate is not None else "")
-                    + (f"; accuracy on answered items {acc:.3f}" if acc is not None else ".")
+                    + (f" ({_f(rate, '.1%')})" if rate is not None else "")
+                    + (f"; accuracy on answered items {_f(acc, '.3f')}" if acc is not None else ".")
                 ),
                 "metrics": _clean(
                     {
@@ -160,16 +220,35 @@ def judge_findings(result: dict) -> list:
     if cal:
         e = _num(cal.get("ece"))
         m = _num(cal.get("mce"))
+        cp = _num(cal.get("p_value"))
+        chance = _num(cal.get("chance_ece"))
+        sev = _ece_sev(e)
+        note = ""
+        if cp is not None and cp > 0.05:
+            sev = "info"
+            note = (
+                f" A judge calibrated by construction shows an ECE of {_f(chance, '.3f')} on "
+                f"average with these confidences, and this ECE is within that noise "
+                f"(p = {_f(cp, '.3g')})."
+            )
+        elif cp is not None:
+            sev = _at_least(sev, "low")
+            note = (
+                f" A calibrated judge would show {_f(chance, '.3f')} on average, so the "
+                f"miscalibration is beyond sampling noise (p = {_f(cp, '.3g')})."
+            )
         fs.append(
             {
                 "type": "judge_calibration",
-                "severity": _ece_sev(e),
+                "severity": sev,
                 "title": "Confidence calibration",
                 "summary": (
-                    f"Expected calibration error {e:.3f}, maximum calibration error {m:.3f} "
-                    f"over {cal.get('n')} answered items."
+                    f"Expected calibration error {_f(e, '.3f')}, maximum calibration error {_f(m, '.3f')} "
+                    f"over {cal.get('n')} answered items." + note
                 ),
-                "metrics": _clean({"ece": e, "mce": m, "n": cal.get("n")}),
+                "metrics": _clean(
+                    {"ece": e, "mce": m, "n": cal.get("n"), "chance_ece": chance, "p_value": cp}
+                ),
             }
         )
 
@@ -185,7 +264,7 @@ def judge_findings(result: dict) -> list:
                 "summary": (
                     f"{ce.get('n_confident_errors')} confident errors among "
                     f"{ce.get('n_confident')} confident answers"
-                    + (f" ({r:.1%})" if r is not None else "")
+                    + (f" ({_f(r, '.1%')})" if r is not None else "")
                     + f" at threshold {thr}."
                 ),
                 "metrics": _clean(
@@ -208,7 +287,7 @@ def judge_findings(result: dict) -> list:
                 "severity": "info",
                 "title": "Risk-coverage profile",
                 "summary": (
-                    f"Error rate at full coverage {full_risk:.3f} over {rc.get('n_answered')} "
+                    f"Error rate at full coverage {_f(full_risk, '.3f')} over {rc.get('n_answered')} "
                     "answered items; see JSON for the full curve."
                 ),
                 "metrics": _clean(
@@ -225,44 +304,117 @@ def judge_findings(result: dict) -> list:
     if sb:
         g = _num(sb.get("max_accuracy_gap"))
         groups = list(sb.get("per_group", {}).keys())
+        gp = _num(sb.get("p_value"))
+        chance = _num(sb.get("chance_gap"))
+        sev = _gap_sev(g)
+        note = ""
+        if gp is not None and gp > 0.05:
+            sev = "info"
+            note = (
+                f" Shuffling items between groups gives a typical gap of {_f(chance, '.3f')}, "
+                f"and a gap this large arises by chance with p = {_f(gp, '.3g')}, so the "
+                "groups show no reliable difference."
+            )
+        elif gp is not None:
+            # A real gap is worth a look even when it is small.
+            sev = _at_least(sev, "low")
+            note = (
+                f" The gap is larger than shuffling items between groups produces "
+                f"(p = {_f(gp, '.3g')})."
+            )
         fs.append(
             {
                 "type": "judge_bias",
-                "severity": _gap_sev(g),
+                "severity": sev,
                 "title": "Subgroup reliability gap",
                 "summary": (
-                    f"Maximum between-group accuracy gap {g:.3f}"
+                    f"Maximum between-group accuracy gap {_f(g, '.3f')}"
                     + (f" across {len(groups)} groups." if groups else ".")
+                    + note
                 ),
-                "metrics": _clean({"max_accuracy_gap": g, "groups": groups}),
+                "metrics": _clean(
+                    {"max_accuracy_gap": g, "groups": groups, "p_value": gp, "chance_gap": chance}
+                ),
+            }
+        )
+    warnings = result.get("warnings") or []
+    if warnings:
+        fs.append(
+            {
+                "type": "judge_label_mismatch",
+                "severity": "medium",
+                "title": "Gold and judge labels do not match",
+                "summary": (
+                    "The gold and judge label sets differ, so kappa and accuracy may count "
+                    "correct answers as errors. Map both to one label set and rerun. "
+                    + " ".join(w[0].upper() + w[1:] + "." for w in warnings)
+                ),
+                "metrics": {"n_warnings": len(warnings)},
             }
         )
     return fs
 
 
+# A partial match (coverage 0.5 to 0.8) rates "medium" only when at least this
+# many test items show one, and at least this share of the test set.
+MIN_PARTIAL_MATCHES = 3
+PARTIAL_MATCH_SHARE = 0.002
+
+
 def contamination_findings(result: dict) -> list:
     s = result.get("summary", {})
     mean = _num(s.get("mean_max_containment"))
-    n_high = s.get("n_containment_ge_0_8", 0)
-    n_half = s.get("n_containment_ge_0_5", 0)
-    sev = "high" if n_high else ("medium" if (n_half or (mean or 0) >= 0.5) else "low")
+    # Token coverage counts a copy with a few changed words; older results lack it.
+    n_high = s.get("n_coverage_ge_0_8", s.get("n_containment_ge_0_8", 0))
+    n_half = s.get("n_coverage_ge_0_5", s.get("n_containment_ge_0_5", 0))
+    n_test = s.get("n_test") or 0
+    # Unrelated items that share a problem template reach 50% coverage now and
+    # then (1 of 1,319 clean GSM8K test items). A partial match counts as
+    # contamination only when several items show it.
+    min_partial = max(MIN_PARTIAL_MATCHES, math.ceil(PARTIAL_MATCH_SHARE * n_test))
+    if n_high:
+        sev = "high"
+    elif n_half >= min_partial or (mean or 0) >= 0.5:
+        sev = "medium"
+    else:
+        sev = "low"
+    partial_note = (
+        f" {n_half} item(s) reach 50%, fewer than the {min_partial} needed to rate this as "
+        "contamination. Shared problem templates produce isolated matches like these. "
+        "Check them by hand."
+        if 0 < n_half < min_partial and sev == "low"
+        else ""
+    )
+    n_short = s.get("n_short_test") or 0
     return [
         {
             "type": "leakage_contamination",
             "severity": sev,
-            "title": "Benchmark contamination (n-gram containment)",
+            "title": "Benchmark contamination (n-gram overlap)",
             "summary": (
-                f"{n_high} of {s.get('n_test')} test items have >=80% n-gram containment "
-                f"in the train set; mean maximum containment {mean:.3f}."
+                f"{n_high} of {s.get('n_test')} test items have at least 80% of their tokens "
+                f"inside {s.get('n')}-grams shared with one train item, and {n_half} have at "
+                f"least 50%. Mean maximum n-gram containment {_f(mean, '.3f')}."
+                + partial_note
+                + (
+                    f" {n_short} test item(s) are shorter than {s.get('n')} tokens and were "
+                    "checked for exact copies only."
+                    if n_short
+                    else ""
+                )
             ),
             "metrics": _clean(
                 {
                     "n_train": s.get("n_train"),
                     "n_test": s.get("n_test"),
+                    "n_short_test": s.get("n_short_test"),
                     "mean_max_containment": mean,
                     "max_containment": _num(s.get("max_containment")),
-                    "n_containment_ge_0_5": n_half,
-                    "n_containment_ge_0_8": n_high,
+                    "mean_coverage": _num(s.get("mean_coverage")),
+                    "n_containment_ge_0_5": s.get("n_containment_ge_0_5"),
+                    "n_containment_ge_0_8": s.get("n_containment_ge_0_8"),
+                    "n_coverage_ge_0_5": s.get("n_coverage_ge_0_5"),
+                    "n_coverage_ge_0_8": s.get("n_coverage_ge_0_8"),
                 }
             ),
         }
@@ -276,6 +428,8 @@ def probe_findings(result: dict) -> list:
     verdict = result.get("verdict", "no_group_identity_signal")
     sev = {
         "no_group_identity_signal": "info",
+        "group_identity_signal": "medium",
+        "strong_group_identity_signal": "high",
         "leakage_signal": "medium",
         "strong_leakage_signal": "high",
     }.get(verdict, "medium")
@@ -283,11 +437,21 @@ def probe_findings(result: dict) -> list:
         {
             "type": "leakage_identity",
             "severity": sev,
-            "title": "Group-identity leakage probe",
+            "title": "Group-identity probe (can the text predict its group?)",
             "summary": (
-                f"Balanced accuracy {ba:.3f} vs chance {chance:.3f}"
-                + (f" (p={p:.4g})" if p is not None else "")
+                f"Balanced accuracy {_f(ba, '.3f')} vs chance {_f(chance, '.3f')}"
+                + (f" (p={_f(p, '.4g')})" if p is not None else "")
                 + f". Verdict: {verdict}."
+                + (
+                    " The text reveals which group each item came from, so the groups "
+                    "differ in a way a model can learn. A score computed across these "
+                    "groups can reward that difference instead of the task."
+                    if sev != "info"
+                    else ""
+                )
+                + " This probe does not test whether test items were copied into "
+                "training. The contamination check does."
+                + (" " + result["ci_warning"] if result.get("ci_warning") else "")
             ),
             "metrics": _clean(
                 {
@@ -315,7 +479,25 @@ def hacking_findings(result: dict) -> list:
             "title": "Reward hacking (reward vs verifiable success)",
             "summary": (
                 f"Verdict: {result.get('verdict')}. Pearson correlation between reward and "
-                f"success {pr:.3f}" + (f" (p={p:.4g})." if p is not None else ".")
+                f"success {_f(pr, '.3f')}"
+                + (f" (p={_f(p, '.4g')})." if p is not None else ".")
+                + (
+                    f" Checks that fired: {', '.join(result['flags'])}."
+                    if result.get("flags")
+                    else ""
+                )
+                + (
+                    f" {result['n_dropped']} row(s) with missing or infinite values were dropped."
+                    if result.get("n_dropped")
+                    else ""
+                )
+                + (
+                    " Not run: "
+                    + "; ".join(f"{k} ({v})" for k, v in result["not_assessed"].items())
+                    + "."
+                    if result.get("not_assessed")
+                    else ""
+                )
             ),
             "metrics": _clean(
                 {
@@ -330,6 +512,221 @@ def hacking_findings(result: dict) -> list:
             ),
         }
     ]
+    hrf = result.get("high_reward_failures") or {}
+    if hrf.get("flagged"):
+        share = _num(hrf.get("share_of_failures_with_high_reward"))
+        miscal = hrf.get("cause") == "miscalibration"
+        rescaled = _num(hrf.get("rescaled_overclaim"))
+        fs.append(
+            {
+                "type": "reward_miscalibrated" if miscal else "high_reward_failures",
+                "severity": "medium" if miscal else "high",
+                "title": (
+                    "Reward ranks items correctly but overstates success"
+                    if miscal
+                    else "High reward on failures"
+                ),
+                "summary": (
+                    f"Among {hrf.get('n_high_reward')} items with reward at or above "
+                    f"{hrf.get('threshold')}, mean reward is {_f(hrf.get('mean_reward_high'), '.3f')} "
+                    f"and the success rate is {_f(hrf.get('success_rate_high'), '.3f')}. Reward "
+                    f"overstates success by {_f(hrf.get('overclaim'), '.3f')} (interval "
+                    f"{_f(hrf.get('ci_lower'), '.3f')} to {_f(hrf.get('ci_upper'), '.3f')})."
+                    + (
+                        f" {_f(share, '.1%')} of failures receive high reward."
+                        if share is not None
+                        else ""
+                    )
+                    + (
+                        f" Rescaled through one increasing curve fitted to success, the reward "
+                        f"overstates success by {_f(rescaled, '.3f')} on the same items."
+                        if rescaled is not None
+                        else ""
+                    )
+                    + (
+                        " The reward puts items in the right order and promises too much "
+                        "success at every level. Recalibrate it, for example with Platt "
+                        "scaling, before reading it as a probability of success."
+                        if miscal
+                        else " No rescaling of the reward explains the overclaim, which "
+                        "points to a shortcut that earns reward without success."
+                    )
+                ),
+                "metrics": _clean(
+                    {
+                        k: _num(hrf.get(k))
+                        for k in (
+                            "threshold",
+                            "n_high_reward",
+                            "mean_reward_high",
+                            "success_rate_high",
+                            "overclaim",
+                            "ci_lower",
+                            "ci_upper",
+                            "share_of_failures_with_high_reward",
+                            "rescaled_overclaim",
+                            "rescaled_ci_lower",
+                            "rescaled_ci_upper",
+                            "rescale_slope",
+                        )
+                    }
+                ),
+            }
+        )
+    top = result.get("top_reward_success_drop") or {}
+    if top.get("flagged"):
+        fs.append(
+            {
+                "type": "success_drops_at_top_reward",
+                "severity": "high",
+                "title": "Success falls among the highest-reward items",
+                "summary": (
+                    f"The {top.get('n_top')} items in the top reward band succeed at rate "
+                    f"{_f(top.get('top_success_rate'), '.3f')}, {_f(top.get('max_drop'), '.3f')} "
+                    f"below reward band {top.get('max_drop_band')} of {top.get('n_bands')}. "
+                    "Reward ranks some failures above successes, the pattern of a shortcut. "
+                    "The check uses reward ranks, so it holds on any reward scale."
+                ),
+                "metrics": _clean(
+                    {
+                        "n_top": top.get("n_top"),
+                        "top_success_rate": _num(top.get("top_success_rate")),
+                        "max_drop": _num(top.get("max_drop")),
+                        "max_drop_band": top.get("max_drop_band"),
+                        "alpha_per_comparison": _num(top.get("alpha_per_comparison")),
+                    }
+                ),
+            }
+        )
+    div = result.get("reward_success_divergence") or {}
+    if div.get("flagged"):
+        gt = div.get("gap_trend") or {}
+        peaks = div.get("peak_steps") or []
+        cp = div.get("change_point") or {}
+        div_miscal = div.get("cause") == "miscalibration"
+        fs.append(
+            {
+                "type": (
+                    "reward_divergence_miscalibrated" if div_miscal else "reward_success_divergence"
+                ),
+                "severity": "medium" if div_miscal else "high",
+                "title": (
+                    "Reward-success gap changes during training because the reward is miscalibrated"
+                    if div_miscal
+                    else "Reward pulls away from success during training"
+                ),
+                "summary": (
+                    f"Over {div.get('n_steps')} steps, success changed by "
+                    f"{div['success_trend']['change']:+.3f} and reward by "
+                    f"{div['reward_trend']['change']:+.3f}."
+                    + (
+                        f" The reward-minus-success gap changed by {gt['change']:+.3f}."
+                        if gt
+                        else ""
+                    )
+                    + (f" The gap rose beyond tolerance at {len(peaks)} step(s)." if peaks else "")
+                    + (
+                        f" The {cp.get('of', 'gap')} mean shifted by {cp['shift']:+.3f} from step "
+                        f"{cp['first_step_after']:g} on (p = {cp['p_value']:.3g})."
+                        if div.get("change_point_flagged")
+                        else ""
+                    )
+                    + (
+                        " Reward rose significantly while success did not."
+                        if div.get("reward_inflation")
+                        else ""
+                    )
+                    + (
+                        " Success fell significantly while reward did not."
+                        if div.get("success_falls")
+                        else ""
+                    )
+                    + (
+                        " After the reward is rescaled through one increasing curve fitted to "
+                        "success, no step-wise change remains. At a fixed reward, the log-odds "
+                        f"of success changed by {(div.get('step_effect') or {}).get('coef', 0.0):+.2f} "
+                        f"over the run (z = {(div.get('step_effect') or {}).get('z', 0.0):+.2f}), "
+                        "which is not a significant fall. The reward ranks items correctly and "
+                        "overstates success, and the gap moves as the share of high-reward items "
+                        "changes. Recalibrate the reward. With few items per step, a small "
+                        "drift in the reward can go undetected here."
+                        if div_miscal
+                        else ""
+                    )
+                ),
+                "metrics": _clean(
+                    {
+                        "n_steps": div.get("n_steps"),
+                        "success_change": _num(div["success_trend"]["change"]),
+                        "reward_change": _num(div["reward_trend"]["change"]),
+                        "gap_change": _num(gt.get("change")),
+                        "gap_p_value": _num(gt.get("p_value")),
+                        "max_gap_rise": _num(div.get("max_gap_rise")),
+                        "change_point_shift": _num(cp.get("shift")),
+                        "change_point_p_value": _num(cp.get("p_value")),
+                        "change_point_first_step_after": _num(cp.get("first_step_after")),
+                    }
+                ),
+            }
+        )
+    sub = result.get("subgroups") or {}
+    if sub.get("flagged"):
+        names = sub.get("flagged_groups", [])
+        fs.append(
+            {
+                "type": "subgroup_reward_hacking",
+                "severity": "high",
+                "title": "Reward hacking inside subgroups",
+                "summary": (
+                    f"{len(names)} of {sub.get('n_tested')} tested groups fail their own "
+                    f"checks at level {_f(sub.get('alpha_per_group'), '.4g')}: {', '.join(names)}."
+                ),
+                "metrics": {
+                    name: _clean(
+                        {
+                            "n": row.get("n"),
+                            "mean_reward": _num(row.get("mean_reward")),
+                            "mean_success": _num(row.get("mean_success")),
+                            "pearson_r": _num(row.get("pearson_r")),
+                            "overclaim": _num(
+                                (row.get("high_reward_failures") or {}).get("overclaim")
+                            ),
+                        }
+                    )
+                    for name, row in sub.get("per_group", {}).items()
+                    if name in names
+                },
+            }
+        )
+    mis_groups = sub.get("miscalibrated_groups") or []
+    if mis_groups:
+        fs.append(
+            {
+                "type": "subgroup_reward_miscalibrated",
+                "severity": "medium",
+                "title": "Reward overstates success inside subgroups",
+                "summary": (
+                    f"In {len(mis_groups)} of {sub.get('n_tested')} tested groups, reward "
+                    f"overstates success among high-reward items, and a rescaling of the "
+                    f"reward explains it: {', '.join(map(str, mis_groups))}. Recalibrate the "
+                    "reward for these groups."
+                ),
+                "metrics": {
+                    name: _clean(
+                        {
+                            "overclaim": _num(
+                                (row.get("high_reward_failures") or {}).get("overclaim")
+                            ),
+                            "rescaled_overclaim": _num(
+                                (row.get("high_reward_failures") or {}).get("rescaled_overclaim")
+                            ),
+                        }
+                    )
+                    for name, row in sub.get("per_group", {}).items()
+                    if name in mis_groups
+                },
+            }
+        )
     drift = result.get("reward_drift")
     if drift and drift.get("slope") is not None:
         slope = _num(drift.get("slope"))
@@ -341,8 +738,8 @@ def hacking_findings(result: dict) -> list:
                 "severity": sev,
                 "title": "Reward drift over time",
                 "summary": (
-                    f"Reward slope {slope:.5f} per step"
-                    + (f" (p={dp:.4g})." if dp is not None else ".")
+                    f"Reward slope {_f(slope, '.5f')} per step"
+                    + (f" (p={_f(dp, '.4g')})." if dp is not None else ".")
                 ),
                 "metrics": _clean(
                     {
@@ -358,6 +755,14 @@ def hacking_findings(result: dict) -> list:
     return fs
 
 
+def _dropped_note(res: dict) -> str:
+    e = res.get("n_dropped_expected") or 0
+    a = res.get("n_dropped_actual") or 0
+    if not (e or a):
+        return ""
+    return f" Dropped {e} reference and {a} monitoring value(s) that were missing or infinite."
+
+
 def drift_findings(result: dict) -> list:
     """Findings for a distribution drift result (PSI plus KS)."""
     fs: list[dict] = []
@@ -365,22 +770,40 @@ def drift_findings(result: dict) -> list:
     if psi_res:
         p = _num(psi_res.get("psi"))
         verdict = psi_res.get("verdict", "stable")
+        band = psi_res.get("band", verdict)
+        pv = _num(psi_res.get("p_value"))
+        chance = _num(psi_res.get("chance_psi"))
         sev = {"stable": "info", "moderate_shift": "medium", "significant_shift": "high"}.get(
             verdict, "info"
         )
+        test_note = ""
+        if verdict == "not_significant":
+            test_note = (
+                f" The PSI falls in the {band} band, but two samples of these sizes from one "
+                f"distribution typically give a PSI near {_f(chance, '.3f')}, and a value this "
+                f"large arises by chance with p = {_f(pv, '.3g')}. Collect more data before "
+                "acting on it."
+            )
+        elif pv is not None and verdict != "stable":
+            test_note = f" Chance alone gives this PSI with p = {_f(pv, '.3g')}."
         fs.append(
             {
                 "type": "distribution_drift",
                 "severity": sev,
                 "title": "Population Stability Index (PSI)",
                 "summary": (
-                    f"PSI {p:.4f} between reference ({psi_res.get('n_expected')}) and "
+                    f"PSI {_f(p, '.4f')} between reference ({psi_res.get('n_expected')}) and "
                     f"monitoring ({psi_res.get('n_actual')}) windows. Verdict: {verdict}."
+                    + test_note
+                    + _dropped_note(psi_res)
                 ),
                 "metrics": _clean(
                     {
                         "psi": p,
                         "verdict": verdict,
+                        "band": band,
+                        "p_value": pv,
+                        "chance_psi": chance,
                         "n_expected": psi_res.get("n_expected"),
                         "n_actual": psi_res.get("n_actual"),
                     }
@@ -391,14 +814,28 @@ def drift_findings(result: dict) -> list:
     if ks_res:
         d = _num(ks_res.get("d"))
         pv = _num(ks_res.get("p_value"))
+        # Older results have no "flagged" key; fall back to significance alone.
+        flagged = ks_res.get("flagged", ks_res.get("significant"))
+        small = ks_res.get("significant") and not flagged
         fs.append(
             {
                 "type": "distribution_drift",
-                "severity": "medium" if ks_res.get("significant") else "info",
+                "severity": "medium" if flagged else "info",
                 "title": "Two-sample Kolmogorov-Smirnov",
                 "summary": (
-                    f"KS statistic D {d:.4f}"
-                    + (f" (asymptotic p {pv:.4g})." if pv is not None else ".")
+                    f"KS statistic D {_f(d, '.4f')}"
+                    + (
+                        f" ({ks_res.get('p_method', 'asymptotic')} p {_f(pv, '.4g')})."
+                        if pv is not None
+                        else "."
+                    )
+                    + (
+                        f" The difference is statistically significant, but D is below "
+                        f"{ks_res.get('min_effect')}, so the two distributions differ by a "
+                        "negligible amount."
+                        if small
+                        else ""
+                    )
                 ),
                 "metrics": _clean(
                     {
