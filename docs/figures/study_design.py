@@ -1,9 +1,9 @@
 """Draw the validation study figure, docs/_static/study_design.png.
 
-Panel a is the design of the stress study: for every module, the problems we
-planted, the clean control, the settings we varied and what we measured.
-Panel b places the 21 failures it found. Panel c shows false-alarm rates on
-clean data under the v0.2.0 rules and under the current tests. Numbers come
+Panel a is the design of the stress study: for every module, the faults we
+injected, the null case, the factors we varied and what we measured.
+Panel b places the 21 failures it found. Panel c shows the Type I error
+rate on null data under the v0.2.0 rules and under the current tests. Numbers come
 from validation/FINDINGS.md. Run from the repository root:
 
     python docs/figures/study_design.py
@@ -177,10 +177,10 @@ SETTINGS = {
     "drift": ["sample size", "shift size", "ties"],
 }
 MEASURES = [
-    ("false-alarm rate", "on clean controls"),
-    ("detection rate", "on planted problems"),
+    ("Type I error rate", "on null cases"),
+    ("power", "on injected faults"),
     ("interval coverage", "nominal 95%"),
-    ("correct label", "hacking or miscalibration"),
+    ("attribution accuracy", "hacking or miscalibration"),
     ("runtime and memory", "up to $10^5$ rows"),
 ]
 
@@ -219,9 +219,9 @@ fig.text(0.015, 0.985, r"$\mathbf{a}$  Study design", fontsize=12, va="top")
 row_top, row_h = 0.905, 0.112
 x_pic = [0.1, 0.188, 0.276, 0.364, 0.47]
 pic_w, pic_h = 0.07, 0.058
-fig.text(0.245, 0.945, "planted problem", ha="center", fontsize=10.5, color=SOFT)
-fig.text(x_pic[4] + pic_w / 2, 0.945, "clean control", ha="center", fontsize=10.5, color=SOFT)
-fig.text(0.668, 0.945, "settings varied", ha="center", fontsize=10.5, color=SOFT)
+fig.text(0.245, 0.945, "injected fault", ha="center", fontsize=10.5, color=SOFT)
+fig.text(x_pic[4] + pic_w / 2, 0.945, "null case", ha="center", fontsize=10.5, color=SOFT)
+fig.text(0.668, 0.945, "factors varied", ha="center", fontsize=10.5, color=SOFT)
 fig.text(0.885, 0.945, "measured over\n200 to 400 seeds", ha="center", fontsize=10.5, color=SOFT)
 fig.add_artist(plt.Line2D([0.452, 0.452], [0.47, 0.935], color="#c8c8c8", lw=0.8, ls=(0, (3, 3))))
 
@@ -300,7 +300,7 @@ for k, (m, sub) in enumerate(MEASURES):
 # ------------------------------------------------------------------ panel b
 fig.text(0.015, 0.425, r"$\mathbf{b}$  The 21 failures it found", fontsize=12, va="top")
 axb = fig.add_axes((0.02, 0.03, 0.4, 0.35))
-cols = ["missed\nproblem", "false\nalarm", "wrong\nlabel", "still\nopen"]
+cols = ["false\nnegative", "false\npositive", "attribution\nerror", "still\nopen"]
 cells = {
     "leakage": ([4, 5, 8], [16], [18], ["probe interval"]),
     "judge": ([3], [12, 13], [19, 20], []),
@@ -336,7 +336,7 @@ axb.set_ylim(-1.0, 4.3)
 axb.axis("off")
 
 # ------------------------------------------------------------------ panel c
-fig.text(0.45, 0.425, r"$\mathbf{c}$  False alarms on clean data", fontsize=12, va="top")
+fig.text(0.45, 0.425, r"$\mathbf{c}$  Type I error under the null", fontsize=12, va="top")
 rows = [
     ("drift", "PSI, $n=50$", 98, 5),
     ("drift", "PSI, $n=200$", 37, 5.5),
@@ -370,7 +370,7 @@ axc.set_xticklabels(["0", "25", "50", "75", "100%"], fontsize=9)
 for side in ("top", "right", "left"):
     axc.spines[side].set_visible(False)
 axc.spines["bottom"].set_color("#555555")
-axc.set_xlabel("share of clean runs flagged", fontsize=10)
+axc.set_xlabel("Type I error rate (share of null runs flagged)", fontsize=10)
 
 out = os.path.join(os.path.dirname(__file__), "..", "_static", "study_design.png")
 fig.savefig(out, dpi=200, facecolor="white")
