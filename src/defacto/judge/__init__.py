@@ -10,6 +10,13 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from .._validate import (
+    InputError,
+    check_fraction,
+    distinct_keys,
+    label_warnings,
+    same_length,
+)
 from .agreement import agreement, cohen_kappa, fleiss_kappa
 from .calibration import ece, reliability_curve
 from .metrics import classification_report, confusion_matrix
@@ -55,6 +62,26 @@ def _subgroup_bias(gold, judge, groups) -> dict:
     return {"per_group": rows, "max_accuracy_gap": gap}
 
 
+def _answered_confidence(confidence: list, answered_idx: np.ndarray) -> np.ndarray:
+    """Confidence on answered rows, which must be numbers in [0, 1].
+
+    Abstained rows may carry any confidence, including ``None``.
+    """
+    out = np.empty(answered_idx.size, dtype=float)
+    for k, i in enumerate(answered_idx):
+        v = confidence[i]
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            raise InputError(
+                f"confidence[{int(i)}] is {v!r}. Every answered row needs a confidence in [0, 1]."
+            ) from None
+        if not 0.0 <= f <= 1.0:
+            raise InputError(f"confidence[{int(i)}] is {v!r}, outside [0, 1]")
+        out[k] = f
+    return out
+
+
 def analyze_judge(
     gold: Sequence,
     judge: Sequence,
@@ -98,24 +125,23 @@ def analyze_judge(
     dict
         A JSON-serializable result with ``agreement``, ``calibration``,
         ``risk_coverage``, ``abstention``, ``confident_errors`` and (when
-        ``groups`` is given) ``subgroup_bias`` sections.
+        ``groups`` is given) ``subgroup_bias`` sections. ``warnings`` lists
+        label mismatches between gold and judge, such as a label only the
+        judge uses or two labels that differ only in case.
     """
     gold = list(gold)
     judge = list(judge)
-    if len(gold) != len(judge):
-        raise ValueError("gold and judge must have equal length")
-    if confidence is not None:
-        confidence = list(confidence)
-        if len(confidence) != len(gold):
-            raise ValueError("confidence must have the same length as gold/judge")
+    confidence = None if confidence is None else list(confidence)
+    groups = None if groups is None else list(groups)
+    clusters = None if clusters is None else list(clusters)
+    same_length(gold=gold, judge=judge, confidence=confidence, groups=groups, clusters=clusters)
+    check_fraction(confident_threshold, "confident_threshold", closed=True)
     if groups is not None:
-        groups = list(groups)
-        if len(groups) != len(gold):
-            raise ValueError("groups must have the same length as gold/judge")
-    if clusters is not None:
-        clusters = list(clusters)
-        if len(clusters) != len(gold):
-            raise ValueError("clusters must have the same length as gold/judge")
+        distinct_keys(groups, "groups")
+    answered_mask = np.array([j is not None for j in judge], dtype=bool)
+    answered_idx = np.nonzero(answered_mask)[0]
+    if confidence is not None:
+        conf_ans = _answered_confidence(confidence, answered_idx)
 
     result: dict = {
         "agreement": agreement(
@@ -129,20 +155,23 @@ def analyze_judge(
         ),
         "abstention": abstention_summary(gold, judge),
         "classification": classification_report(gold, judge, labels=labels),
+        "warnings": label_warnings(gold, judge),
     }
 
     # Confidence-based metrics are computed over answered items only.
     if confidence is not None:
-        conf_arr = np.asarray(confidence, dtype=float)
-        answered_mask = np.array([j is not None for j in judge], dtype=bool)
-        conf_ans = conf_arr[answered_mask]
-        correct_ans = np.array([g == j for g, j in zip(gold, judge, strict=False)])[answered_mask]
+        correct_ans = np.array([g == j for g, j in zip(gold, judge, strict=False)], dtype=bool)[
+            answered_mask
+        ]
         result["calibration"] = ece(conf_ans, correct_ans)
         result["calibration"]["reliability_curve"] = reliability_curve(conf_ans, correct_ans)
         result["risk_coverage"] = risk_coverage(conf_ans, correct_ans)
-        result["confident_errors"] = confident_errors(
-            conf_ans, correct_ans, threshold=confident_threshold
-        )
+        ce = confident_errors(conf_ans, correct_ans, threshold=confident_threshold)
+        # Report rows of the caller's data, not positions among answered items.
+        ce["confident_error_indices"] = [
+            int(answered_idx[i]) for i in ce["confident_error_indices"]
+        ]
+        result["confident_errors"] = ce
 
     if groups is not None:
         result["subgroup_bias"] = _subgroup_bias(gold, judge, groups)

@@ -21,8 +21,36 @@ Versioning.
 - The `hack` command reads an optional `group` field and takes
   `--reward-threshold` and `--tolerance`.
 - Report findings and governance references for the three new checks.
+- Input checks on every public function, in `defacto._validate`. Bad inputs
+  raise `InputError`, a subclass of `ValueError`, with a message that names
+  the argument and the row.
+- `nan_policy` on `detect_hacking`, `psi`, `ks_two_sample` and
+  `distribution_drift`, and `--nan-policy` on the `hack` and `drift` commands.
+  `"omit"` drops non-finite rows and reports them.
+- `analyze_judge` returns `warnings` when gold and judge use different label
+  sets or labels that differ only in case. The report shows them as a
+  `judge_label_mismatch` finding.
 
 ### Changed
+
+- A NaN or infinite value now raises an error by default. Before, one NaN
+  reward turned every hacking check off, and one NaN in a PSI reference hid a
+  2 SD shift.
+- `cohen_kappa` and `agreement` return NaN when no item has both a gold label
+  and a judge answer. The report says kappa was not assessed. Before, it
+  printed kappa 0.000 rated high.
+- `confident_error_indices` from `analyze_judge` now point to rows of the
+  input. Before, they counted only answered rows, so they were wrong whenever
+  the judge abstained.
+- The CLI prints a one-line error and exits with code 2 on bad input. Before,
+  28 of 48 malformed inputs in the stress tests ended in a traceback. A record
+  missing a required field, an optional field given on only some records, and
+  a file of the wrong shape are now all named in the error.
+- Arguments are checked: `n` below 1, an unknown tokenizer name, `bins` below
+  2, `alpha` outside (0, 1) and group keys that print alike (`1` and `"1"`)
+  now raise errors instead of returning a wrong result.
+- The identity probe needs at least two groups and says so.
+- The README described permutation p-values as exact. They are Monte Carlo.
 
 - `detect_hacking` no longer returns `no_hacking_signal` from a positive
   correlation alone. Any fired check now sets the verdict, and the step trend

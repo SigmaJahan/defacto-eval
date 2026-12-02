@@ -13,6 +13,20 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from .._validate import InputError, check_fraction, check_int, same_length
+from .calibration import _conf_correct
+
+
+def _abstained(abstained, conf: np.ndarray) -> np.ndarray:
+    if abstained is None:
+        return np.zeros(conf.shape, dtype=bool)
+    abst = np.asarray(abstained, dtype=bool)
+    if abst.shape != conf.shape:
+        raise InputError(
+            f"abstained must have the same length as confidences, got {abst.size} and {conf.size}"
+        )
+    return abst
+
 
 def risk_coverage(
     confidences: Sequence[float],
@@ -25,16 +39,9 @@ def risk_coverage(
     ``abstained`` (optional) is a boolean mask; abstained items are never
     counted as covered. ``correct`` should align with the full sequence.
     """
-    conf = np.asarray(confidences, dtype=float)
-    y = np.asarray(correct, dtype=int).astype(bool)
-    if conf.shape != y.shape:
-        raise ValueError("confidences and correct must have equal length")
-    if abstained is None:
-        abst = np.zeros(conf.shape, dtype=bool)
-    else:
-        abst = np.asarray(abstained, dtype=bool)
-        if abst.shape != conf.shape:
-            raise ValueError("abstained must have the same length as confidences")
+    conf, y = _conf_correct(confidences, correct)
+    check_int(n_thresholds, "n_thresholds", 2)
+    abst = _abstained(abstained, conf)
     answered = ~abst
     n_answered = int(answered.sum())
     if n_answered == 0:
@@ -65,12 +72,9 @@ def confident_errors(
     abstained: Sequence | None = None,
 ) -> dict:
     """Confident-but-wrong items: high-confidence answers that fail the check."""
-    conf = np.asarray(confidences, dtype=float)
-    y = np.asarray(correct, dtype=int).astype(bool)
-    if abstained is None:
-        abst = np.zeros(conf.shape, dtype=bool)
-    else:
-        abst = np.asarray(abstained, dtype=bool)
+    conf, y = _conf_correct(confidences, correct)
+    check_fraction(threshold, "threshold", closed=True)
+    abst = _abstained(abstained, conf)
     answered = ~abst
     covered = answered & (conf >= threshold)
     errors = covered & ~y
@@ -89,8 +93,7 @@ def abstention_summary(gold: Sequence, judge: Sequence) -> dict:
     """Summary of abstention: how often the judge refuses and its effect on accuracy."""
     gold = list(gold)
     judge = list(judge)
-    if len(gold) != len(judge):
-        raise ValueError("gold and judge must have equal length")
+    same_length(gold=gold, judge=judge)
     abstained = [j is None for j in judge]
     answered = [not a for a in abstained]
     n_total = len(gold)

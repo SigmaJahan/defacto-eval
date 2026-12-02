@@ -117,6 +117,18 @@ _GOVERNANCE = {
             "note": "Validation should test model behavior across segments and scenarios.",
         },
     ],
+    "judge_label_mismatch": [
+        {
+            "framework": _NIST,
+            "reference": "Measure, test, evaluate, verify and validate",
+            "note": "Agreement statistics are valid only when gold and judge use the same label set.",
+        },
+        {
+            "framework": _OSFI,
+            "reference": "Data quality principle",
+            "note": "Evaluation inputs must be checked for consistency before results are relied on.",
+        },
+    ],
     "judge_classification": [
         {
             "framework": _NIST,

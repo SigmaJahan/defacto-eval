@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import sys
 
 from . import __version__
+from ._validate import InputError
 from .hack import detect_hacking
-from .io import load, load_numbers, load_records
+from .io import column, load_list, load_numbers, load_records
 from .judge import analyze_judge
 from .leakage import identity_probe, ngram_containment
 from .monitoring import distribution_drift
@@ -57,10 +59,6 @@ def _emit_csv(report: dict, output: str | None) -> None:
         print(buf.getvalue(), end="")
 
 
-def _has(records: list, key: str) -> bool:
-    return any(key in r for r in records)
-
-
 def _save_plot(fig, path: str) -> None:
     import matplotlib
 
@@ -89,15 +87,27 @@ def _plot_contamination(result, path: str) -> None:
 
 
 def _cmd_judge(args) -> int:
-    records = load_records(args.records)
+    path = args.records
+    records = load_records(path)
     if not records:
-        print("no records", file=sys.stderr)
-        return 1
-    gold = [r["gold"] for r in records]
-    judge = [r.get("judge") for r in records]
-    confidence = [r["confidence"] for r in records] if _has(records, "confidence") else None
-    groups = [r.get("group") for r in records] if _has(records, "group") else None
-    clusters = [r.get("cluster") for r in records] if _has(records, "cluster") else None
+        raise InputError(f"{path}: no records")
+    gold = column(records, "gold", path)
+    judge = column(records, "judge", path)
+    # Confidence may be left off abstained rows, where the judge gave no answer.
+    if any("confidence" in r for r in records):
+        confidence = [r.get("confidence") for r in records]
+        missing = [
+            i for i, r in enumerate(records) if "confidence" not in r and r["judge"] is not None
+        ]
+        if missing:
+            raise InputError(
+                f"{path}: {len(missing)} answered record(s) have no 'confidence' field "
+                f"({', '.join(map(str, missing[:5]))}{', ...' if len(missing) > 5 else ''})"
+            )
+    else:
+        confidence = None
+    groups = column(records, "group", path, required=False)
+    clusters = column(records, "cluster", path, required=False)
     result = analyze_judge(
         gold,
         judge,
@@ -116,8 +126,8 @@ def _cmd_judge(args) -> int:
 
 
 def _cmd_contamination(args) -> int:
-    train = load(args.train)
-    test = load(args.test)
+    train = load_list(args.train, "text")
+    test = load_list(args.test, "text")
     result = ngram_containment(train, test, n=args.n, tokenizer=args.tokenizer)
     report = build_report(f"{args.train} vs {args.test}", contamination_findings(result))
     _emit(report, args.format, args.output)
@@ -127,9 +137,9 @@ def _cmd_contamination(args) -> int:
 
 
 def _cmd_probe(args) -> int:
-    texts = load(args.texts)
-    groups = load(args.groups)
-    clusters = load(args.clusters) if args.clusters else None
+    texts = load_list(args.texts, "text")
+    groups = load_list(args.groups, "group label")
+    clusters = load_list(args.clusters, "cluster id") if args.clusters else None
     result = identity_probe(
         texts=texts,
         groups=groups,
@@ -146,11 +156,14 @@ def _cmd_probe(args) -> int:
 
 
 def _cmd_hack(args) -> int:
-    records = load_records(args.records)
-    rewards = [r["reward"] for r in records]
-    successes = [r["success"] for r in records]
-    steps = [r["step"] for r in records] if _has(records, "step") else None
-    groups = [r["group"] for r in records] if _has(records, "group") else None
+    path = args.records
+    records = load_records(path)
+    if not records:
+        raise InputError(f"{path}: no records")
+    rewards = column(records, "reward", path)
+    successes = column(records, "success", path)
+    steps = column(records, "step", path, required=False)
+    groups = column(records, "group", path, required=False)
     result = detect_hacking(
         rewards,
         successes,
@@ -160,6 +173,7 @@ def _cmd_hack(args) -> int:
         n_permutations=args.n_permutations,
         reward_threshold=args.reward_threshold,
         tolerance=args.tolerance,
+        nan_policy=args.nan_policy,
     )
     report = build_report(args.records, hacking_findings(result))
     _emit(report, args.format, args.output)
@@ -171,17 +185,21 @@ def _cmd_hack(args) -> int:
 def _cmd_drift(args) -> int:
     expected = load_numbers(args.expected)
     actual = load_numbers(args.actual)
-    result = distribution_drift(expected, actual, bins=args.bins)
+    result = distribution_drift(expected, actual, bins=args.bins, nan_policy=args.nan_policy)
     report = build_report(f"{args.expected} vs {args.actual}", drift_findings(result))
     _emit(report, args.format, args.output)
     return 0
 
 
 def _cmd_report(args) -> int:
-    import json
-
-    with open(args.findings, encoding="utf-8") as f:
+    path = args.findings
+    with open(path, encoding="utf-8") as f:
         report = json.load(f)
+    if not isinstance(report, dict) or not isinstance(report.get("findings"), list):
+        raise InputError(f"{path}: expected a report object with a 'findings' list")
+    for i, finding in enumerate(report["findings"]):
+        if not isinstance(finding, dict):
+            raise InputError(f"{path}: finding {i} is {type(finding).__name__}, expected an object")
     _emit(report, args.format, args.output)
     return 0
 
@@ -244,6 +262,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="largest overclaim of success among high-reward items that passes",
     )
     h.add_argument("--seed", type=int, default=0)
+    h.add_argument(
+        "--nan-policy",
+        choices=["raise", "omit"],
+        default="raise",
+        help="what to do with null, NaN or infinite values: stop with an error, or drop them",
+    )
     h.add_argument("--plot", default=None, help="save a reward-success scatter to this path")
     common(h)
     h.set_defaults(func=_cmd_hack)
@@ -254,6 +278,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     d.add_argument("--actual", required=True, help="monitoring scores (JSON array or one-per-line)")
     d.add_argument("--bins", type=int, default=10, help="PSI bin count")
+    d.add_argument(
+        "--nan-policy",
+        choices=["raise", "omit"],
+        default="raise",
+        help="what to do with null, NaN or infinite values: stop with an error, or drop them",
+    )
     common(d)
     d.set_defaults(func=_cmd_drift)
 
@@ -268,7 +298,20 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except InputError as exc:
+        message = str(exc)
+    except FileNotFoundError as exc:
+        message = f"file not found: {exc.filename}"
+    except (IsADirectoryError, PermissionError, UnicodeDecodeError) as exc:
+        message = f"cannot read input: {exc}"
+    except json.JSONDecodeError as exc:
+        message = f"invalid JSON: {exc}"
+    except ImportError as exc:
+        message = str(exc)
+    print(f"defacto {args.command}: error: {message}", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

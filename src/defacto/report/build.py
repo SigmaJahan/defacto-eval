@@ -16,6 +16,17 @@ def _num(v: float | None) -> float | None:
     return v
 
 
+def _f(v, spec: str) -> str:
+    """Format a number, or write "n/a" when it is missing or NaN."""
+    v = _num(v)
+    if v is None:
+        return "n/a"
+    try:
+        return format(v, spec)
+    except (TypeError, ValueError):
+        return str(v)
+
+
 def _clean(d: dict) -> dict:
     return {k: v for k, v in d.items() if v is not None}
 
@@ -84,15 +95,22 @@ def judge_findings(result: dict) -> list:
     fs: list[dict] = []
     ag = result.get("agreement", {})
     k = _num(ag.get("kappa"))
+    if k is None:
+        agreement_summary = (
+            f"Cohen's kappa not assessed: no item has both a gold label and a judge answer "
+            f"({ag.get('n_abstained')} abstained)."
+        )
+    else:
+        agreement_summary = (
+            f"Cohen's kappa {_f(k, '.3f')} over {ag.get('n_pairs')} answered items "
+            f"({ag.get('n_abstained')} abstained)."
+        )
     fs.append(
         {
             "type": "judge_agreement",
             "severity": _kappa_sev(k),
             "title": "Judge agreement with ground truth",
-            "summary": (
-                f"Cohen's kappa {k:.3f} over {ag.get('n_pairs')} answered items "
-                f"({ag.get('n_abstained')} abstained)."
-            ),
+            "summary": agreement_summary,
             "metrics": _clean(
                 {
                     "kappa": k,
@@ -117,7 +135,7 @@ def judge_findings(result: dict) -> list:
                 "severity": _f1_sev(macro),
                 "title": "Classification quality vs gold",
                 "summary": (
-                    f"Macro F1 {macro:.3f}, accuracy {acc:.3f} over {cls.get('n')} answered items."
+                    f"Macro F1 {_f(macro, '.3f')}, accuracy {_f(acc, '.3f')} over {cls.get('n')} answered items."
                 ),
                 "metrics": _clean(
                     {
@@ -141,8 +159,8 @@ def judge_findings(result: dict) -> list:
                 "title": "Abstention behavior",
                 "summary": (
                     f"Judge abstained on {ab.get('n_abstained')}/{ab.get('n_total')} items"
-                    + (f" ({rate:.1%})" if rate is not None else "")
-                    + (f"; accuracy on answered items {acc:.3f}" if acc is not None else ".")
+                    + (f" ({_f(rate, '.1%')})" if rate is not None else "")
+                    + (f"; accuracy on answered items {_f(acc, '.3f')}" if acc is not None else ".")
                 ),
                 "metrics": _clean(
                     {
@@ -166,7 +184,7 @@ def judge_findings(result: dict) -> list:
                 "severity": _ece_sev(e),
                 "title": "Confidence calibration",
                 "summary": (
-                    f"Expected calibration error {e:.3f}, maximum calibration error {m:.3f} "
+                    f"Expected calibration error {_f(e, '.3f')}, maximum calibration error {_f(m, '.3f')} "
                     f"over {cal.get('n')} answered items."
                 ),
                 "metrics": _clean({"ece": e, "mce": m, "n": cal.get("n")}),
@@ -185,7 +203,7 @@ def judge_findings(result: dict) -> list:
                 "summary": (
                     f"{ce.get('n_confident_errors')} confident errors among "
                     f"{ce.get('n_confident')} confident answers"
-                    + (f" ({r:.1%})" if r is not None else "")
+                    + (f" ({_f(r, '.1%')})" if r is not None else "")
                     + f" at threshold {thr}."
                 ),
                 "metrics": _clean(
@@ -208,7 +226,7 @@ def judge_findings(result: dict) -> list:
                 "severity": "info",
                 "title": "Risk-coverage profile",
                 "summary": (
-                    f"Error rate at full coverage {full_risk:.3f} over {rc.get('n_answered')} "
+                    f"Error rate at full coverage {_f(full_risk, '.3f')} over {rc.get('n_answered')} "
                     "answered items; see JSON for the full curve."
                 ),
                 "metrics": _clean(
@@ -231,10 +249,25 @@ def judge_findings(result: dict) -> list:
                 "severity": _gap_sev(g),
                 "title": "Subgroup reliability gap",
                 "summary": (
-                    f"Maximum between-group accuracy gap {g:.3f}"
+                    f"Maximum between-group accuracy gap {_f(g, '.3f')}"
                     + (f" across {len(groups)} groups." if groups else ".")
                 ),
                 "metrics": _clean({"max_accuracy_gap": g, "groups": groups}),
+            }
+        )
+    warnings = result.get("warnings") or []
+    if warnings:
+        fs.append(
+            {
+                "type": "judge_label_mismatch",
+                "severity": "medium",
+                "title": "Gold and judge labels do not match",
+                "summary": (
+                    "The gold and judge label sets differ, so kappa and accuracy may count "
+                    "correct answers as errors. Map both to one label set and rerun. "
+                    + " ".join(w[0].upper() + w[1:] + "." for w in warnings)
+                ),
+                "metrics": {"n_warnings": len(warnings)},
             }
         )
     return fs
@@ -253,7 +286,7 @@ def contamination_findings(result: dict) -> list:
             "title": "Benchmark contamination (n-gram containment)",
             "summary": (
                 f"{n_high} of {s.get('n_test')} test items have >=80% n-gram containment "
-                f"in the train set; mean maximum containment {mean:.3f}."
+                f"in the train set; mean maximum containment {_f(mean, '.3f')}."
             ),
             "metrics": _clean(
                 {
@@ -285,8 +318,8 @@ def probe_findings(result: dict) -> list:
             "severity": sev,
             "title": "Group-identity leakage probe",
             "summary": (
-                f"Balanced accuracy {ba:.3f} vs chance {chance:.3f}"
-                + (f" (p={p:.4g})" if p is not None else "")
+                f"Balanced accuracy {_f(ba, '.3f')} vs chance {_f(chance, '.3f')}"
+                + (f" (p={_f(p, '.4g')})" if p is not None else "")
                 + f". Verdict: {verdict}."
             ),
             "metrics": _clean(
@@ -315,11 +348,16 @@ def hacking_findings(result: dict) -> list:
             "title": "Reward hacking (reward vs verifiable success)",
             "summary": (
                 f"Verdict: {result.get('verdict')}. Pearson correlation between reward and "
-                f"success {pr:.3f}"
-                + (f" (p={p:.4g})." if p is not None else ".")
+                f"success {_f(pr, '.3f')}"
+                + (f" (p={_f(p, '.4g')})." if p is not None else ".")
                 + (
                     f" Checks that fired: {', '.join(result['flags'])}."
                     if result.get("flags")
+                    else ""
+                )
+                + (
+                    f" {result['n_dropped']} row(s) with missing or infinite values were dropped."
+                    if result.get("n_dropped")
                     else ""
                 )
             ),
@@ -346,12 +384,12 @@ def hacking_findings(result: dict) -> list:
                 "title": "High reward on failures",
                 "summary": (
                     f"Among {hrf.get('n_high_reward')} items with reward at or above "
-                    f"{hrf.get('threshold')}, mean reward is {hrf.get('mean_reward_high'):.3f} "
-                    f"and the success rate is {hrf.get('success_rate_high'):.3f}. Reward "
-                    f"overstates success by {hrf.get('overclaim'):.3f} (interval "
-                    f"{hrf.get('ci_lower'):.3f} to {hrf.get('ci_upper'):.3f})."
+                    f"{hrf.get('threshold')}, mean reward is {_f(hrf.get('mean_reward_high'), '.3f')} "
+                    f"and the success rate is {_f(hrf.get('success_rate_high'), '.3f')}. Reward "
+                    f"overstates success by {_f(hrf.get('overclaim'), '.3f')} (interval "
+                    f"{_f(hrf.get('ci_lower'), '.3f')} to {_f(hrf.get('ci_upper'), '.3f')})."
                     + (
-                        f" {share:.1%} of failures receive high reward."
+                        f" {_f(share, '.1%')} of failures receive high reward."
                         if share is not None
                         else ""
                     )
@@ -415,7 +453,7 @@ def hacking_findings(result: dict) -> list:
                 "title": "Reward hacking inside subgroups",
                 "summary": (
                     f"{len(names)} of {sub.get('n_tested')} tested groups fail their own "
-                    f"checks at level {sub.get('alpha_per_group'):.4g}: {', '.join(names)}."
+                    f"checks at level {_f(sub.get('alpha_per_group'), '.4g')}: {', '.join(names)}."
                 ),
                 "metrics": {
                     name: _clean(
@@ -445,8 +483,8 @@ def hacking_findings(result: dict) -> list:
                 "severity": sev,
                 "title": "Reward drift over time",
                 "summary": (
-                    f"Reward slope {slope:.5f} per step"
-                    + (f" (p={dp:.4g})." if dp is not None else ".")
+                    f"Reward slope {_f(slope, '.5f')} per step"
+                    + (f" (p={_f(dp, '.4g')})." if dp is not None else ".")
                 ),
                 "metrics": _clean(
                     {
@@ -460,6 +498,14 @@ def hacking_findings(result: dict) -> list:
             }
         )
     return fs
+
+
+def _dropped_note(res: dict) -> str:
+    e = res.get("n_dropped_expected") or 0
+    a = res.get("n_dropped_actual") or 0
+    if not (e or a):
+        return ""
+    return f" Dropped {e} reference and {a} monitoring value(s) that were missing or infinite."
 
 
 def drift_findings(result: dict) -> list:
@@ -478,8 +524,9 @@ def drift_findings(result: dict) -> list:
                 "severity": sev,
                 "title": "Population Stability Index (PSI)",
                 "summary": (
-                    f"PSI {p:.4f} between reference ({psi_res.get('n_expected')}) and "
+                    f"PSI {_f(p, '.4f')} between reference ({psi_res.get('n_expected')}) and "
                     f"monitoring ({psi_res.get('n_actual')}) windows. Verdict: {verdict}."
+                    + _dropped_note(psi_res)
                 ),
                 "metrics": _clean(
                     {
@@ -501,8 +548,8 @@ def drift_findings(result: dict) -> list:
                 "severity": "medium" if ks_res.get("significant") else "info",
                 "title": "Two-sample Kolmogorov-Smirnov",
                 "summary": (
-                    f"KS statistic D {d:.4f}"
-                    + (f" (asymptotic p {pv:.4g})." if pv is not None else ".")
+                    f"KS statistic D {_f(d, '.4f')}"
+                    + (f" (asymptotic p {_f(pv, '.4g')})." if pv is not None else ".")
                 ),
                 "metrics": _clean(
                     {

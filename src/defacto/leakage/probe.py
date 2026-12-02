@@ -22,6 +22,15 @@ from collections.abc import Sequence
 import numpy as np
 
 from .._stats import cluster_bootstrap
+from .._validate import (
+    InputError,
+    check_choice,
+    check_fraction,
+    check_int,
+    distinct_keys,
+    finite_rows,
+    text_list,
+)
 
 _DEFAULT_DIM = 256
 
@@ -101,9 +110,9 @@ def _as_int_labels(groups: Sequence) -> np.ndarray:
 def _cluster_split(clusters: list, test_size: float, seed: int) -> tuple[list, list]:
     uniq = sorted(set(clusters))
     if len(uniq) < 2:
-        raise ValueError("the probe needs at least two clusters")
+        raise InputError("the probe needs at least two clusters")
     if not 0.0 < test_size < 1.0:
-        raise ValueError("held_out must be a fraction in (0, 1)")
+        raise InputError("held_out must be a fraction in (0, 1)")
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(uniq))
     n_test = min(max(1, int(round(len(uniq) * test_size))), len(uniq) - 1)
@@ -138,26 +147,51 @@ def identity_probe(
     returned balanced accuracy, permutation p-value, and cluster-bootstrap CI
     are all computed on that held-out score, so the probe cannot overfit.
     """
-    if features is None:
-        if texts is None or groups is None:
-            raise ValueError("provide either features+groups or texts+groups")
-        X = _text_features(list(texts), n, feature_dim, tokenizer)
-    else:
-        X = np.asarray(features, dtype=float)
-        if X.ndim != 2:
-            raise ValueError("features must be a 2D array")
     if groups is None:
-        raise ValueError("groups is required")
+        raise InputError("groups is required")
+    groups = list(groups)
+    check_int(n_bootstrap, "n_bootstrap", 1)
+    check_int(n_permutations, "n_permutations", 1)
+    check_fraction(alpha, "alpha")
+    check_fraction(held_out, "held_out")
+    if not lam > 0:
+        raise InputError(f"lam must be positive, got {lam!r}")
+    if features is None:
+        if texts is None:
+            raise InputError("provide either features+groups or texts+groups")
+        texts = text_list(texts, "texts")
+        check_int(n, "n", 1)
+        check_int(feature_dim, "feature_dim", 1)
+        check_choice(tokenizer, "tokenizer", ("word", "char"))
+        X = _text_features(texts, n, feature_dim, tokenizer)
+    else:
+        try:
+            X = np.asarray(features, dtype=float)
+        except (TypeError, ValueError):
+            raise InputError("features must be a 2D array of numbers") from None
+        if X.ndim != 2:
+            raise InputError(f"features must be a 2D array, got shape {X.shape}")
+        if X.size:
+            finite_rows({"features": X.ravel()})
+    if len(groups) != X.shape[0]:
+        raise InputError(
+            f"groups and features/texts must have equal length, got {len(groups)} and {X.shape[0]}"
+        )
+    distinct_keys(groups, "groups")
+    if len(set(groups)) < 2:
+        raise InputError(
+            f"the probe needs at least two groups, got {len(set(groups))} over {len(groups)} rows"
+        )
     y = _as_int_labels(groups)
-    if len(y) != X.shape[0]:
-        raise ValueError("groups and features/texts must have equal length")
 
     if clusters is None:
         clusters = list(range(len(y)))
     else:
         clusters = list(clusters)
         if len(clusters) != len(y):
-            raise ValueError("clusters must have the same length as groups")
+            raise InputError(
+                f"clusters must have the same length as groups, got {len(clusters)} and {len(y)}"
+            )
 
     k = int(y.max()) + 1
     chance = 1.0 / k

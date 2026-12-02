@@ -109,8 +109,12 @@ auditable and easy to install.
 
 - Cluster bootstrap with bias-corrected and accelerated, percentile, or basic
   intervals.
-- Exact permutation p-values. The formula `(1 + count) / (n + 1)` never reports
-  a zero.
+- Monte Carlo permutation p-values. The formula `(1 + count) / (n + 1)` never
+  reports a zero.
+- Input checks on every entry point. A NaN, a label mismatch or a malformed
+  file stops with a message that names the row, and the CLI prints one line
+  instead of a traceback. `nan_policy="omit"` (`--nan-policy omit`) drops
+  non-finite rows and reports how many.
 - A seed on every stochastic routine.
 
 The methods extend published work on evaluation validity: within-program

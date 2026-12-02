@@ -15,6 +15,7 @@ from collections.abc import Iterable, Sequence
 
 import numpy as np
 
+from .._validate import InputError, check_fraction, check_int, check_tokenizer, text_list
 from .text import _tokenize
 
 
@@ -79,6 +80,14 @@ def near_duplicates_minhash(
     Returns the same list of dicts as ``near_duplicates``, sorted by similarity.
     Raise ``num_perm`` and ``num_bands`` to cut false negatives on large corpora.
     """
+    texts = text_list(texts, "texts")
+    check_int(n, "n", 1)
+    check_tokenizer(tokenizer)
+    check_fraction(threshold, "threshold", closed=True)
+    check_int(num_perm, "num_perm", 1)
+    check_int(num_bands, "num_bands", 1)
+    if num_bands > num_perm:
+        raise InputError(f"num_bands ({num_bands}) cannot exceed num_perm ({num_perm})")
     shingle_sets = [_tokenize(t, n, tokenizer) for t in texts]
     mh = MinHash(num_perm=num_perm, seed=seed)
     signatures = np.stack([mh.signature(s) for s in shingle_sets])

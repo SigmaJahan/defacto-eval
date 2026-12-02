@@ -114,3 +114,32 @@ covers crashes, speed and input handling.
 
 Each fix should turn the matching stress scenario into a regression test, so
 the numbers in this file become checks the suite runs on every change.
+
+## Fix status
+
+### Step 1, input checks (2026-12-01)
+
+A shared module, `src/defacto/_validate.py`, now checks inputs at every public
+entry point. `tests/test_validation.py` turns each case below into a
+regression test.
+
+- **#2 fixed.** A NaN or infinite reward, success or step raises an error that
+  names the rows. `nan_policy="omit"` drops them and reports `dropped_rows`.
+- **#7 fixed.** The same applies to PSI and KS. With the NaN dropped, the 2 SD
+  shift reads `significant_shift`.
+- **#19 fixed.** `analyze_judge` returns `warnings` when the judge uses labels
+  that gold never uses, or labels that differ only in case or type. The report
+  adds a `judge_label_mismatch` finding at medium severity.
+- **Tier 4, CLI fixed.** All 48 malformed inputs from the stress script now
+  end in a one-line error (38) or a valid result (10). None ends in a
+  traceback. A null confidence on an answered row names the row.
+- **Tier 4, wrong rows fixed.** `confident_error_indices` point to input rows.
+- **Tier 4, silent bad arguments fixed.** `n = 0`, the tokenizer name "Word",
+  `bins` of 0 or 1, and group keys `1` and `"1"` together all raise errors.
+- **Tier 4, severity with no data, partly fixed.** Zero answered items now
+  gives kappa "not assessed" at info severity. Kappa from very few items still
+  gets a normal severity. Step 3 handles that case.
+- **Tier 4, docs, partly fixed.** The README now calls the p-values Monte
+  Carlo. The `judge_risk_coverage` governance reference waits for step 4.
+- **#5, not fixed yet.** The input checks do not change short-item scoring.
+  Step 2 adds exact-match hashing.

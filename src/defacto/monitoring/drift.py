@@ -14,6 +14,18 @@ import math
 import numpy as np
 from numpy.typing import ArrayLike
 
+from .._validate import InputError, check_int, finite_rows, numeric_array
+
+
+def _sample(values: ArrayLike, name: str, nan_policy: str) -> tuple[np.ndarray, int]:
+    """Check one sample. Returns the finite values and how many were dropped."""
+    a = numeric_array(values, name)
+    clean, dropped = finite_rows({name: a}, nan_policy=nan_policy)
+    a = clean[name]
+    if a.size == 0:
+        raise InputError(f"{name} has no finite values")
+    return a, int(dropped.size)
+
 
 def _psi_verdict(psi: float) -> str:
     if psi < 0.1:
@@ -28,6 +40,7 @@ def psi(
     actual: ArrayLike,
     bins: int = 10,
     epsilon: float = 1e-6,
+    nan_policy: str = "raise",
 ) -> dict:
     """Population Stability Index between a reference and a monitoring sample.
 
@@ -37,11 +50,15 @@ def psi(
 
     Thresholds follow credit-risk practice: below 0.10 is stable, 0.10 to 0.25
     is a moderate shift worth review, and 0.25 or above is a significant shift.
+
+    A NaN or infinite value raises an error unless ``nan_policy="omit"``,
+    which drops it from its own sample and reports the count.
     """
-    exp = np.asarray(expected, dtype=float)
-    act = np.asarray(actual, dtype=float)
-    if exp.size == 0 or act.size == 0:
-        raise ValueError("expected and actual must be non-empty")
+    exp, drop_e = _sample(expected, "expected", nan_policy)
+    act, drop_a = _sample(actual, "actual", nan_policy)
+    check_int(bins, "bins", 2)
+    if not epsilon > 0:
+        raise InputError(f"epsilon must be positive, got {epsilon!r}")
     lo = min(float(exp.min()), float(act.min()))
     hi = max(float(exp.max()), float(act.max()))
     n_e = exp.size
@@ -53,6 +70,8 @@ def psi(
             "verdict": "stable",
             "n_expected": n_e,
             "n_actual": n_a,
+            "n_dropped_expected": drop_e,
+            "n_dropped_actual": drop_a,
             "bins": [],
         }
 
@@ -84,6 +103,8 @@ def psi(
         "verdict": _psi_verdict(value),
         "n_expected": n_e,
         "n_actual": n_a,
+        "n_dropped_expected": drop_e,
+        "n_dropped_actual": drop_a,
         "bins": table,
     }
 
@@ -106,16 +127,15 @@ def _kolmogorov_sf(x: float) -> float:
 def ks_two_sample(
     expected: ArrayLike,
     actual: ArrayLike,
+    nan_policy: str = "raise",
 ) -> dict:
     """Two-sample Kolmogorov-Smirnov statistic with an asymptotic p-value.
 
     The p-value uses the asymptotic Kolmogorov distribution and is labelled as
     such. For small samples it is an approximation, not an exact test.
     """
-    exp = np.asarray(expected, dtype=float)
-    act = np.asarray(actual, dtype=float)
-    if exp.size == 0 or act.size == 0:
-        raise ValueError("expected and actual must be non-empty")
+    exp, drop_e = _sample(expected, "expected", nan_policy)
+    act, drop_a = _sample(actual, "actual", nan_policy)
     n = exp.size
     m = act.size
 
@@ -133,6 +153,8 @@ def ks_two_sample(
         "p_value": p_value,
         "n_expected": n,
         "n_actual": m,
+        "n_dropped_expected": drop_e,
+        "n_dropped_actual": drop_a,
         "significant": p_value < 0.05,
     }
 
@@ -142,9 +164,10 @@ def distribution_drift(
     actual: ArrayLike,
     bins: int = 10,
     epsilon: float = 1e-6,
+    nan_policy: str = "raise",
 ) -> dict:
     """Combined drift report: PSI plus the two-sample KS statistic."""
     return {
-        "psi": psi(expected, actual, bins=bins, epsilon=epsilon),
-        "ks": ks_two_sample(expected, actual),
+        "psi": psi(expected, actual, bins=bins, epsilon=epsilon, nan_policy=nan_policy),
+        "ks": ks_two_sample(expected, actual, nan_policy=nan_policy),
     }

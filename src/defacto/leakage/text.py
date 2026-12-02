@@ -7,6 +7,8 @@ from collections.abc import Callable, Iterable, Sequence
 
 import numpy as np
 
+from .._validate import InputError, check_fraction, check_int, check_tokenizer, text_list
+
 _Tokenizer = str | Callable[[str], Iterable[str]]
 
 
@@ -39,6 +41,15 @@ def ngram_containment(
     Uses an inverted index, so it scales to tens of thousands of documents
     without a pairwise blow-up.
     """
+    train_texts = text_list(train_texts, "train_texts")
+    test_texts = text_list(test_texts, "test_texts")
+    if not train_texts or not test_texts:
+        raise InputError(
+            f"need at least one train and one test text, got {len(train_texts)} train "
+            f"and {len(test_texts)} test"
+        )
+    check_int(n, "n", 1)
+    check_tokenizer(tokenizer)
     train_sets = [_tokenize(t, n, tokenizer) for t in train_texts]
     test_sets = [_tokenize(t, n, tokenizer) for t in test_texts]
     train_sizes = [len(s) for s in train_sets]
@@ -119,6 +130,10 @@ def near_duplicates(
     Exact pairwise comparison; for very large corpora pre-filter with a
     shingle index (not yet implemented).
     """
+    texts = text_list(texts, "texts")
+    check_int(n, "n", 1)
+    check_tokenizer(tokenizer)
+    check_fraction(threshold, "threshold", closed=True)
     sets = [_tokenize(t, n, tokenizer) for t in texts]
     pairs = []
     for i in range(len(sets)):

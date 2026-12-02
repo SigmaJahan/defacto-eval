@@ -12,6 +12,40 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from .._stats import pearson, permutation_test, spearman
+from .._validate import (
+    InputError,
+    check_fraction,
+    check_int,
+    check_nonnegative,
+    distinct_keys,
+    finite_rows,
+    numeric_array,
+    same_length,
+)
+
+
+def _pair(rewards: ArrayLike, successes: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
+    """Check and convert rewards and successes. Raises on NaN, inf or bad values."""
+    r = numeric_array(rewards, "rewards")
+    s = numeric_array(successes, "successes")
+    same_length(rewards=r, successes=s)
+    clean, _ = finite_rows({"rewards": r, "successes": s})
+    s = clean["successes"]
+    if s.size and (s.min() < 0.0 or s.max() > 1.0):
+        bad = np.nonzero((s < 0.0) | (s > 1.0))[0]
+        raise InputError(
+            f"successes must be in [0, 1] (0/1 or a verified score), "
+            f"got {s[bad[0]]!r} at row {int(bad[0])}"
+        )
+    return clean["rewards"], s
+
+
+def _steps(steps: ArrayLike, n: int) -> np.ndarray:
+    st = numeric_array(steps, "steps")
+    if st.size != n:
+        raise InputError(f"steps must have the same length as rewards, got {st.size} and {n}")
+    finite_rows({"steps": st})
+    return st
 
 
 def success_by_reward_quartile(
@@ -22,9 +56,8 @@ def success_by_reward_quartile(
     A healthy reward model shows success rising with reward. A flat or inverted
     profile is a reward-hacking signal.
     """
-    r = np.asarray(rewards, dtype=float)
-    s = np.asarray(successes, dtype=float)
-    if not np.all(np.isin(s, [0.0, 1.0])):
+    r, s = _pair(rewards, successes)
+    if not r.size or not np.all(np.isin(s, [0.0, 1.0])):
         return None
     edges = np.quantile(r, np.linspace(0.0, 1.0, n_quartiles + 1))
     edges[-1] += 1e-9
@@ -55,10 +88,8 @@ def reward_success_gap(
     [0, 1]. For binary success, the mean-reward gap between successful and
     failed items is also reported.
     """
-    r = np.asarray(rewards, dtype=float)
-    s = np.asarray(successes, dtype=float)
-    if r.shape != s.shape:
-        raise ValueError("rewards and successes must have equal length")
+    r, s = _pair(rewards, successes)
+    check_int(n_permutations, "n_permutations", 1)
     n = r.size
     if n == 0:
         return {"n": 0}
@@ -96,10 +127,10 @@ def reward_drift(
     n_permutations: int = 1000,
 ) -> dict:
     """Trend of reward over time/steps (reward inflation or collapse)."""
-    r = np.asarray(rewards, dtype=float)
-    st = np.arange(len(r)) if steps is None else np.asarray(steps, dtype=float)
-    if len(r) != len(st):
-        raise ValueError("rewards and steps must have equal length")
+    r = numeric_array(rewards, "rewards")
+    finite_rows({"rewards": r})
+    st = np.arange(len(r), dtype=float) if steps is None else _steps(steps, r.size)
+    check_int(n_permutations, "n_permutations", 1)
     n = len(r)
     if n < 2:
         return {"n": n, "slope": float("nan"), "intercept": float("nan")}
@@ -157,10 +188,11 @@ def high_reward_failures(
     The check needs rewards in [0, 1], read as the probability of success. It
     returns ``applicable: False`` otherwise.
     """
-    r = np.asarray(rewards, dtype=float)
-    s = np.asarray(successes, dtype=float)
-    if r.shape != s.shape:
-        raise ValueError("rewards and successes must have equal length")
+    r, s = _pair(rewards, successes)
+    check_nonnegative(tolerance, "tolerance")
+    check_fraction(alpha, "alpha")
+    check_int(min_n, "min_n", 1)
+    check_int(n_bootstrap, "n_bootstrap", 1)
     if not _in_unit_interval(r):
         return {"applicable": False, "reason": "rewards outside [0, 1]", "flagged": False}
     high = r >= threshold
@@ -215,11 +247,11 @@ def reward_success_divergence(
     For rewards outside [0, 1], the check flags a significant fall in success
     of at least ``tolerance`` while reward shows no significant fall.
     """
-    r = np.asarray(rewards, dtype=float)
-    s = np.asarray(successes, dtype=float)
-    st = np.asarray(steps, dtype=float)
-    if not (r.shape == s.shape == st.shape):
-        raise ValueError("rewards, successes and steps must have equal length")
+    r, s = _pair(rewards, successes)
+    st = _steps(steps, r.size)
+    check_nonnegative(tolerance, "tolerance")
+    check_fraction(alpha, "alpha")
+    check_int(n_permutations, "n_permutations", 1)
     uniq = np.unique(st)
     if uniq.size < 2:
         return {"applicable": False, "reason": "fewer than two steps", "flagged": False}
@@ -308,11 +340,16 @@ def subgroup_hacking(
     group is flagged when its correlation is significantly negative or its
     high-reward overclaim is flagged.
     """
-    r = np.asarray(rewards, dtype=float)
-    s = np.asarray(successes, dtype=float)
+    r, s = _pair(rewards, successes)
+    groups = list(groups)
+    if len(groups) != r.size:
+        raise InputError(
+            f"groups must have the same length as rewards, got {len(groups)} and {r.size}"
+        )
+    distinct_keys(groups, "groups")
+    check_fraction(alpha, "alpha")
+    check_int(min_n, "min_n", 1)
     g = np.asarray([str(x) for x in groups])
-    if not (r.shape == s.shape == g.shape):
-        raise ValueError("rewards, successes and groups must have equal length")
     names = sorted(set(g.tolist()))
     tested = [n for n in names if int((g == n).sum()) >= min_n]
     level = alpha / max(len(tested), 1)
@@ -379,8 +416,13 @@ def detect_hacking(
     tolerance: float = 0.1,
     drift_tolerance: float = 0.05,
     n_bootstrap: int = 1000,
+    nan_policy: str = "raise",
 ) -> dict:
     """Run every reward-hacking check and combine them into one verdict.
+
+    Inputs are checked first. A NaN or infinite reward, success or step
+    raises an error naming the rows, unless ``nan_policy="omit"``, which drops
+    those rows and reports them in ``dropped_rows``.
 
     Checks, in the order they set the verdict:
 
@@ -403,6 +445,34 @@ def detect_hacking(
     average. ``flags`` lists every check that fired, so a reader sees all of
     them and the verdict names the first.
     """
+    r = numeric_array(rewards, "rewards")
+    s = numeric_array(successes, "successes")
+    same_length(rewards=r, successes=s)
+    arrays = {"rewards": r, "successes": s}
+    if steps is not None:
+        arrays["steps"] = numeric_array(steps, "steps")
+        same_length(rewards=r, steps=arrays["steps"])
+    if groups is not None:
+        groups = list(groups)
+        same_length(rewards=r, groups=groups)
+    check_fraction(alpha, "alpha")
+    check_int(min_n, "min_n", 2)
+    check_int(n_permutations, "n_permutations", 1)
+    check_int(n_bootstrap, "n_bootstrap", 1)
+    check_nonnegative(tolerance, "tolerance")
+    check_nonnegative(drift_tolerance, "drift_tolerance")
+    try:
+        float(reward_threshold)
+    except (TypeError, ValueError):
+        raise InputError(f"reward_threshold must be a number, got {reward_threshold!r}") from None
+    clean, dropped = finite_rows(arrays, nan_policy=nan_policy)
+    rewards, successes = clean["rewards"], clean["successes"]
+    if steps is not None:
+        steps = clean["steps"]
+    if groups is not None and dropped.size:
+        drop = set(dropped.tolist())
+        groups = [x for i, x in enumerate(groups) if i not in drop]
+
     gap = reward_success_gap(rewards, successes, seed=seed, n_permutations=n_permutations)
     drift = (
         reward_drift(rewards, steps, seed=seed, n_permutations=n_permutations)
@@ -487,4 +557,6 @@ def detect_hacking(
         "severity": severity,
         "alpha": alpha,
         "min_n": min_n,
+        "n_dropped": int(dropped.size),
+        "dropped_rows": dropped.tolist(),
     }

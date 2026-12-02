@@ -14,6 +14,31 @@ from collections.abc import Callable, Sequence
 import numpy as np
 
 from .._stats import cluster_bootstrap
+from .._validate import InputError, check_choice, check_fraction, check_int, same_length
+
+
+def _label_index(labels: list, values) -> dict:
+    """Map each label to its position, refusing data labels missing from ``labels``."""
+    try:
+        idx = {lab: i for i, lab in enumerate(labels)}
+    except TypeError:
+        raise InputError("labels must be hashable values such as strings or integers") from None
+    missing = {v for v in values if v not in idx}
+    if missing:
+        raise InputError(
+            f"the data contains label(s) {sorted(map(repr, missing))} that are not in labels"
+        )
+    return idx
+
+
+def _sorted_labels(values) -> list:
+    try:
+        return sorted(set(values))
+    except TypeError:
+        try:
+            return sorted(set(values), key=repr)
+        except TypeError:
+            raise InputError("labels must be hashable values such as strings or integers") from None
 
 
 def _weight_matrix(k: int, kind: str) -> np.ndarray:
@@ -36,25 +61,27 @@ def cohen_kappa(
     """Cohen's kappa between two raters, excluding abstentions (``None`` values).
 
     ``weights`` may be ``None`` (unweighted), ``"linear"`` or ``"quadratic"``.
+    Returns NaN when no item has both a gold label and a judge answer.
     """
     gold = list(gold)
     judge = list(judge)
-    if len(gold) != len(judge):
-        raise ValueError("gold and judge must have equal length")
+    same_length(gold=gold, judge=judge)
+    if weights is not None:
+        check_choice(weights, "weights", ("linear", "quadratic"))
     pairs = [(g, j) for g, j in zip(gold, judge, strict=False) if g is not None and j is not None]
     if not pairs:
-        return 0.0
+        return float("nan")
     g = [p[0] for p in pairs]
     j = [p[1] for p in pairs]
     if labels is None:
-        labels = sorted(set(g) | set(j))
+        labels = _sorted_labels(g + j)
     labels = list(labels)
     k = len(labels)
     if k < 2:
         if all(x == labels[0] for x in g) and all(x == labels[0] for x in j):
             return 1.0
         return 0.0
-    idx = {lab: i for i, lab in enumerate(labels)}
+    idx = _label_index(labels, g + j)
     cm = np.zeros((k, k), dtype=float)
     for a, b in zip(g, j, strict=False):
         cm[idx[a], idx[b]] += 1.0
@@ -151,15 +178,13 @@ def agreement(
     """
     gold = list(gold)
     judge = list(judge)
-    if len(gold) != len(judge):
-        raise ValueError("gold and judge must have equal length")
-    n_total = len(gold)
-    if clusters is None:
-        clusters = list(range(n_total))
-    else:
-        clusters = list(clusters)
-        if len(clusters) != n_total:
-            raise ValueError("clusters must have the same length as gold/judge")
+    n_total = same_length(gold=gold, judge=judge, clusters=clusters)
+    if weights is not None:
+        check_choice(weights, "weights", ("linear", "quadratic"))
+    check_fraction(alpha, "alpha")
+    if ci:
+        check_int(n_bootstrap, "n_bootstrap", 1)
+    clusters = list(range(n_total)) if clusters is None else list(clusters)
 
     by_cluster: dict = defaultdict(list)
     for g, j, c in zip(gold, judge, clusters, strict=False):
@@ -169,8 +194,9 @@ def agreement(
 
     pairs = [p for grp in groups for p in grp]
     if labels is None:
-        labels = sorted({p[0] for p in pairs} | {p[1] for p in pairs})
+        labels = _sorted_labels([p[0] for p in pairs] + [p[1] for p in pairs])
     labels = list(labels)
+    _label_index(labels, [p[0] for p in pairs] + [p[1] for p in pairs])
 
     stat = _pair_statistic(labels, weights)
     kappa = stat(groups)
@@ -198,7 +224,7 @@ def agreement(
         result["po"] = float("nan")
         result["pe"] = float("nan")
 
-    if ci and groups:
+    if ci and pairs:
         ci_res = cluster_bootstrap(
             groups, stat, n_bootstrap=n_bootstrap, seed=seed, alpha=alpha, method=method
         )

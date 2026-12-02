@@ -11,6 +11,25 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from .._validate import InputError, check_choice, check_int, finite_rows, numeric_array
+
+
+def _conf_correct(confidences, correct) -> tuple[np.ndarray, np.ndarray]:
+    """Check confidences (finite, in [0, 1]) and align them with ``correct``."""
+    conf = numeric_array(confidences, "confidences")
+    finite_rows({"confidences": conf})
+    y = np.asarray(correct)
+    if y.shape != conf.shape:
+        raise InputError(
+            f"confidences and correct must have equal length, got {conf.size} and {y.size}"
+        )
+    bad = np.nonzero((conf < 0) | (conf > 1))[0]
+    if bad.size:
+        raise InputError(
+            f"confidences must be in [0, 1], got {conf[bad[0]]!r} at row {int(bad[0])}"
+        )
+    return conf, y.astype(int).astype(bool)
+
 
 def _bin_indices(conf: np.ndarray, n_bins: int, scheme: str) -> tuple[np.ndarray, np.ndarray]:
     """Return (bin_assignments, bin_edges) for confidence values in [0, 1]."""
@@ -34,12 +53,9 @@ def reliability_curve(
     scheme: str = "equal_width",
 ) -> dict:
     """Binned confidence vs accuracy (a reliability diagram's data)."""
-    conf = np.asarray(confidences, dtype=float)
-    y = np.asarray(correct, dtype=int).astype(bool)
-    if conf.shape != y.shape:
-        raise ValueError("confidences and correct must have equal length")
-    if np.any(conf < 0) or np.any(conf > 1):
-        raise ValueError("confidences must be in [0, 1]")
+    conf, y = _conf_correct(confidences, correct)
+    check_int(n_bins, "n_bins", 1)
+    check_choice(scheme, "scheme", ("equal_width", "equal_mass"))
     bins, edges = _bin_indices(conf, n_bins, scheme)
     bin_conf = np.full(n_bins, np.nan)
     bin_acc = np.full(n_bins, np.nan)
@@ -67,10 +83,9 @@ def ece(
     scheme: str = "equal_width",
 ) -> dict:
     """Expected calibration error (ECE) and maximum calibration error (MCE)."""
-    conf = np.asarray(confidences, dtype=float)
-    y = np.asarray(correct, dtype=int).astype(bool)
-    if conf.shape != y.shape:
-        raise ValueError("confidences and correct must have equal length")
+    conf, y = _conf_correct(confidences, correct)
+    check_int(n_bins, "n_bins", 1)
+    check_choice(scheme, "scheme", ("equal_width", "equal_mass"))
     n = conf.size
     if n == 0:
         return {"ece": float("nan"), "mce": float("nan"), "n": 0}
