@@ -86,6 +86,34 @@ The identity probe scores 0.522 against 0.500 chance (p = 0.14).
 Leakage detection covers verbatim and near-verbatim overlap. A paraphrased test
 item needs an embedding model to catch, and DeFacto does not include one.
 
+## How we tested it
+
+We stress-tested every module against planted problems and clean controls,
+with 200 to 400 random seeds per scenario. The first round found 21 failures,
+from missed problems to false alarms, wrong names and slow runs. Each fix came
+with a regression test, so the suite rechecks these numbers on every change.
+The full record, including what is still open, is in
+[`validation/FINDINGS.md`](validation/FINDINGS.md).
+
+Some results on clean data, where every alarm is false:
+
+| Check | 0.2.0 rule | Now |
+|---|---|---|
+| PSI with no shift, n = 50 | 98% alarms | 5% |
+| Judge subgroup gap with no group effect, 8 groups of 25 | 99% rated medium or high | 1.7% |
+| ECE of a judge calibrated by construction, n = 30 | 98% rated medium or worse | 5% |
+| KS p-value on tied Likert scores, nominal 5% | 0.5 to 1.3% rejections | 4.5 to 5% |
+| Clean GSM8K split with a shared prompt template | rated "medium" or "high" | rated "low" |
+
+Real problems are still caught. PSI flags a 0.5 SD shift at n = 200 in 95% of
+runs, verbatim contamination is found at every rate from 1% to 50%, and a 20%
+reward shortcut is caught in 100% of runs at n = 1,000. Permutation p-values
+are calibrated, with P(p ≤ 0.05) between 0.046 and 0.052 over 1,000 seeds.
+
+Speed fixes keep large audits on a laptop. A judge analysis on 8,000 rows went
+from 58 s to 0.3 s, and MinHash on 10,000 short texts went from 409 s and
+3.9 GB to under a second.
+
 ## Plots
 
 Every check has a plot. The `viz` extra adds these:
