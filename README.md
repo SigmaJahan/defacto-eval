@@ -10,7 +10,7 @@ benchmark leakage, measures how reliable an LLM judge or reward model is, flags 
 hacking, tracks distribution drift, and writes an audit report mapped to AI
 governance frameworks.
 
-![Five failures DeFacto detects, placed where each enters a model's lifecycle from training data to deployment, each drawn from a DeFacto run on simulated data](docs/_static/overview.png)
+![Where each failure DeFacto detects enters a model's life, from training data to deployment](docs/_static/lifecycle.png)
 
 A benchmark can look good because its test set leaked into training. A judge
 can agree with itself and not with people. A reward model can be exploited so
@@ -70,6 +70,21 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
 | Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins with a test against sampling variability, two-sample Kolmogorov-Smirnov with a minimum effect size | |
 | What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act | |
 
+<p>
+  <img src="docs/_static/contamination.png" alt="Token coverage of a disjoint, a boilerplate and a near-duplicate test item" width="60%">
+  <img src="docs/_static/reliability.png" alt="Reliability diagram of a calibrated and an overconfident judge" width="38%">
+</p>
+<p>
+  <img src="docs/_static/reward_shortcut.png" alt="Mean reward and verified success by reward decile" width="41%">
+  <img src="docs/_static/collapse.png" alt="Success collapses at a change point while reward rises" width="57%">
+</p>
+<p>
+  <img src="docs/_static/ece_test.png" alt="ECE of an overconfident judge against its null distribution" width="52%">
+  <img src="docs/_static/drift.png" alt="Reference and live score distributions with PSI" width="46%">
+</p>
+
+Each plot is a DeFacto run on simulated data.
+
 ## Examples
 
 A controlled experiment in `docs/case-study.md` injects a known amount of
@@ -92,7 +107,9 @@ random seeds per scenario, and measured its Type I error rate and its power.
 The scenarios are regression tests in `tests/`. Results and open issues are in
 [`validation/FINDINGS.md`](validation/FINDINGS.md).
 
-![Study design: each seed draws a null case and an injected fault, the diagnostic returns a p-value for each, and the Type I error rate of twelve null scenarios falls from up to 100% under the v0.2.0 rules to at most 5.5%](docs/_static/study_design.png)
+![Injected faults for each module, one chart per fault](docs/_static/injected_faults.png)
+
+![Study design: each seed draws a null case and an injected fault, the diagnostic flags each at p at most 0.05, and the share of seeds flagged gives the Type I error rate and the power](docs/_static/study_design.png)
 
 | Diagnostic, null case | 0.2.0 | Current |
 |---|---|---|

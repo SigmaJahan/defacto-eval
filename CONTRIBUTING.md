@@ -39,7 +39,7 @@ pytest --cov=defacto  # tests with coverage
 ## Figures
 
 The README figures are scripts in `docs/figures/`. Regenerate them from the
-repository root with `python docs/figures/overview.py` and
+repository root with `python docs/figures/readme_figures.py` and
 `python docs/figures/study_design.py`. `python examples/plot_gallery.py` draws
 an example of each `viz` plot into `docs/_static/`.
 
