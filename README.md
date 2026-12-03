@@ -107,7 +107,9 @@ random seeds per scenario, and measured its Type I error rate and its power.
 The scenarios are regression tests in `tests/`. Results and open issues are in
 [`validation/FINDINGS.md`](validation/FINDINGS.md).
 
-![Study design: each seed draws a null case and an injected fault, the diagnostic returns a p-value for each, and the Type I error rate of twelve null scenarios falls from up to 100% under the v0.2.0 rules to at most 5.5%](docs/_static/study_design.png)
+![Injected faults for each module, one chart per fault](docs/_static/injected_faults.png)
+
+![Study design: each seed draws a null case and an injected fault, the diagnostic flags each at p at most 0.05, and the share of seeds flagged gives the Type I error rate and the power](docs/_static/study_design.png)
 
 | Diagnostic, null case | 0.2.0 | Current |
 |---|---|---|
