@@ -10,7 +10,7 @@ benchmark leakage, measures how reliable an LLM judge or reward model is, flags 
 hacking, tracks distribution drift, and writes an audit report mapped to AI
 governance frameworks.
 
-![Five failures DeFacto detects, placed where each enters a model's lifecycle from training data to deployment, each drawn from a DeFacto run on simulated data](docs/_static/overview.png)
+![Where each failure DeFacto detects enters a model's life, from training data to deployment](docs/_static/lifecycle.png)
 
 A benchmark can look good because its test set leaked into training. A judge
 can agree with itself and not with people. A reward model can be exploited so
@@ -69,6 +69,21 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
 | Is the reward model being exploited? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time, high reward on failures, success falling at the top of the reward ranking (any reward scale), per-subgroup tests, reward-success divergence during training, including a collapse that never recovers | `reward_success_scatter`, `reward_drift_plot` |
 | Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins with a test against sampling variability, two-sample Kolmogorov-Smirnov with a minimum effect size | |
 | What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act | |
+
+<p>
+  <img src="docs/_static/contamination.png" alt="Token coverage of a disjoint, a boilerplate and a near-duplicate test item" width="60%">
+  <img src="docs/_static/reliability.png" alt="Reliability diagram of a calibrated and an overconfident judge" width="38%">
+</p>
+<p>
+  <img src="docs/_static/reward_shortcut.png" alt="Mean reward and verified success by reward decile" width="41%">
+  <img src="docs/_static/collapse.png" alt="Success collapses at a change point while reward rises" width="57%">
+</p>
+<p>
+  <img src="docs/_static/ece_test.png" alt="ECE of an overconfident judge against its null distribution" width="52%">
+  <img src="docs/_static/drift.png" alt="Reference and live score distributions with PSI" width="46%">
+</p>
+
+Each plot is a DeFacto run on simulated data.
 
 ## Examples
 

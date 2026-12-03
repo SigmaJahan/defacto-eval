@@ -26,12 +26,12 @@ BAND = "#e2ecf5"
 
 plt.rcParams.update(
     {
-        "font.family": "serif",
-        "font.serif": ["Charter", "Georgia", "DejaVu Serif"],
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Helvetica", "Arial", "DejaVu Sans"],
         "mathtext.fontset": "custom",
-        "mathtext.rm": "Charter",
-        "mathtext.it": "Charter:italic",
-        "font.size": 11,
+        "mathtext.rm": "Helvetica",
+        "mathtext.it": "Helvetica:italic",
+        "font.size": 12,
         "axes.edgecolor": SOFT,
         "axes.linewidth": 0.7,
         "xtick.color": SOFT,
@@ -210,7 +210,7 @@ fig.text(
 sl = fig.add_axes((0.69, 0.1, 0.235, 0.82))
 sl.fill_between([0.82, 1.18], 0, 5, color=BAND, lw=0, zorder=0)
 sl.text(
-    0.8, 2.5, "α = 5%", va="center", ha="right", fontsize=10.5, color=NAVY, family="STIXGeneral"
+    0.8, 2.5, "α = 5%", va="center", ha="right", fontsize=10.5, color=NAVY, family="DejaVu Sans"
 )
 rows = sorted(NULL_RATES, key=lambda r: -r[1])
 label_y, prev = [], 104.0
