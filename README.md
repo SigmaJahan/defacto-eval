@@ -109,7 +109,7 @@ The scenarios are regression tests in `tests/`. Results and open issues are in
 
 ![Injected faults for each module, one chart per fault](docs/_static/injected_faults.png)
 
-![Study design: each seed draws a null case and an injected fault, the diagnostic flags each at p at most 0.05, and the share of seeds flagged gives the Type I error rate and the power](docs/_static/study_design.png)
+![Study design: each seed draws a null case and an injected fault, the diagnostic flags each at p at most 0.05, and the share of seeds flagged gives the Type I error rate and the power](docs/_static/simulation_flow.png)
 
 | Diagnostic, null case | 0.2.0 | Current |
 |---|---|---|

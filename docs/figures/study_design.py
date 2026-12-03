@@ -1,7 +1,7 @@
 """Draw the two validation study figures into docs/_static/.
 
 injected_faults.png shows the faults we injected for each module, one small
-chart per fault. study_design.png shows how each scenario runs: every seed
+chart per fault. simulation_flow.png shows how each scenario runs: every seed
 draws a null case and an injected fault, the diagnostic decides whether to
 flag each, and the share of flagged seeds gives the Type I error rate and the
 power. The dot grids are real PSI results at n = 50 over 400 seeds, computed
@@ -481,7 +481,7 @@ def study_design():
         ax.text(84.5, y - 3.2, f"flagged = {metric}", ha="left", va="center", fontsize=14)
     ax.text(64.6, 45.4, "400 seeds, one dot each", fontsize=13, va="bottom")
     ax.text(52.25, 1.2, "Example shown: PSI at n = 50", ha="center", fontsize=12)
-    save(fig, "study_design.png")
+    save(fig, "simulation_flow.png")
 
 
 injected_faults()
