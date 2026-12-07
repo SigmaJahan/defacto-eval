@@ -5,12 +5,20 @@ raised an alarm, and that the same check still fires on a real problem.
 """
 
 import numpy as np
+import pytest
 
+from defacto._validate import InputError
 from defacto.hack import reward_success_divergence
 from defacto.judge import analyze_judge, ece
 from defacto.leakage import ngram_containment
 from defacto.monitoring import distribution_drift, ks_two_sample, psi
-from defacto.report import contamination_findings, drift_findings, judge_findings
+from defacto.report import (
+    build_report,
+    contamination_findings,
+    drift_findings,
+    holm_adjust,
+    judge_findings,
+)
 
 ALARM = ("medium", "high")
 
@@ -340,3 +348,63 @@ def test_aligned_copies_are_rated_by_share():
     assert contamination_findings(summ(1319, 3))[0]["severity"] == "medium"
     assert contamination_findings(summ(1319, 14))[0]["severity"] == "high"
     assert contamination_findings(summ(100, 1))[0]["severity"] == "high"
+
+
+def test_holm_adjust_matches_hand_computation():
+    # Sorted: 0.005 * 4 = 0.02, 0.01 * 3 = 0.03, 0.03 * 2 = 0.06, then 0.04 * 1
+    # is raised to the running maximum 0.06.
+    got = holm_adjust([0.01, 0.04, 0.03, 0.005])
+    assert np.allclose(got, [0.03, 0.06, 0.06, 0.02])
+
+
+def _tested_findings(p_values):
+    return [
+        {
+            "type": "distribution_drift",
+            "severity": "medium" if p <= 0.05 else "info",
+            "summary": "Drift.",
+            "metrics": {"p_value": float(p)},
+        }
+        for p in p_values
+    ]
+
+
+# Simulation study: a full audit of 14 tests, each at alpha 0.05, raised at
+# least one false alarm in 33% to 40% of clean audits. Holm holds the rate at
+# the family-wise level.
+def test_family_alpha_holds_the_report_false_alarm_rate():
+    rng = np.random.default_rng(3)
+    raw = holm = 0
+    for _ in range(2000):
+        p = rng.random(14)
+        raw += any(f["severity"] != "info" for f in _tested_findings(p))
+        rep = build_report("t", _tested_findings(p), family_alpha=0.05)
+        holm += any(f["severity"] != "info" for f in rep["findings"])
+    assert raw / 2000 > 0.4
+    assert holm / 2000 <= 0.065
+
+
+def test_family_alpha_keeps_strong_findings_and_explains_dropped_ones():
+    fs = _tested_findings([1e-4, 0.03] + [0.5] * 12)
+    fs.append({"type": "judge_agreement", "severity": "high", "metrics": {"p_value": 0.9}})
+    rep = build_report("t", fs, family_alpha=0.05)
+    sev = [f["severity"] for f in rep["findings"]]
+    assert sev[0] == "medium"
+    assert sev[1] == "info"
+    assert "Holm" in rep["findings"][1]["summary"]
+    assert rep["findings"][1]["metrics"]["holm_p_value"] > 0.05
+    # Findings whose severity does not rest on their own p-value are untouched.
+    assert sev[-1] == "high"
+    assert "holm_p_value" not in rep["findings"][-1]["metrics"]
+    assert rep["meta"]["n_tests_corrected"] == 14
+
+
+def test_without_family_alpha_the_report_is_unchanged():
+    rep = build_report("t", _tested_findings([0.03, 0.5]))
+    assert [f["severity"] for f in rep["findings"]] == ["medium", "info"]
+    assert "family_alpha" not in rep["meta"]
+
+
+def test_family_alpha_must_be_a_level():
+    with pytest.raises(InputError):
+        build_report("t", [], family_alpha=1.5)

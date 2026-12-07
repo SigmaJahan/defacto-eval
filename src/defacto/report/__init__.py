@@ -7,6 +7,7 @@ from .build import (
     contamination_findings,
     drift_findings,
     hacking_findings,
+    holm_adjust,
     judge_findings,
     probe_findings,
 )
@@ -21,6 +22,7 @@ __all__ = [
     "probe_findings",
     "hacking_findings",
     "drift_findings",
+    "holm_adjust",
     "governance_mapping",
     "render_markdown",
     "to_json",

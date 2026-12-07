@@ -6,6 +6,7 @@ import math
 from datetime import datetime, timezone
 
 from .. import __version__
+from .._validate import check_fraction
 from .governance import governance_mapping
 
 
@@ -891,7 +892,69 @@ def drift_findings(result: dict) -> list:
     return fs
 
 
-def build_report(target: str, findings: list, extra_meta: dict | None = None) -> dict:
+# Findings whose severity rests on their own p-value. Their tests form the
+# family that `family_alpha` corrects. Other findings may carry a p-value
+# without their severity depending on it, so they stay out.
+TESTED_FINDINGS = frozenset(
+    {"judge_calibration", "judge_bias", "distribution_drift", "reward_drift"}
+)
+
+
+def holm_adjust(p_values: list[float]) -> list[float]:
+    """Holm step-down adjusted p-values, in the input order."""
+    m = len(p_values)
+    order = sorted(range(m), key=lambda i: p_values[i])
+    adjusted = [1.0] * m
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * p_values[i]))
+        adjusted[i] = running
+    return adjusted
+
+
+def _apply_holm(findings: list, family_alpha: float) -> int:
+    family = [
+        f
+        for f in findings
+        if f.get("type") in TESTED_FINDINGS
+        and _num((f.get("metrics") or {}).get("p_value")) is not None
+    ]
+    if not family:
+        return 0
+    adjusted = holm_adjust([float(f["metrics"]["p_value"]) for f in family])
+    m = len(family)
+    for f, adj in zip(family, adjusted, strict=True):
+        f["metrics"]["holm_p_value"] = adj
+        if adj > family_alpha and f.get("severity", "info") != "info":
+            f["severity"] = "info"
+            f["summary"] = (
+                f.get("summary", "")
+                + f" After Holm's correction across the {m} tests in this report, the "
+                f"adjusted p is {_f(adj, '.3g')}, above the family-wise level "
+                f"{_f(family_alpha, '.3g')}, so the finding is not reported as a problem."
+            )
+    return m
+
+
+def build_report(
+    target: str,
+    findings: list,
+    extra_meta: dict | None = None,
+    family_alpha: float | None = None,
+) -> dict:
+    """Assemble findings into a report.
+
+    With ``family_alpha`` set, the p-values of the tested findings (calibration,
+    subgroup gap, drift and reward drift) are adjusted with Holm's step-down
+    procedure, which holds the chance of any false alarm in the report at
+    ``family_alpha`` under any dependence between the tests. A tested finding
+    whose adjusted p is above that level is rated info. Each tested finding
+    gains ``holm_p_value`` in its metrics. Without ``family_alpha`` every test
+    runs at its own level, and a report of many tests on clean data raises at
+    least one false alarm much more often than that level.
+    """
+    if family_alpha is not None:
+        family_alpha = check_fraction(family_alpha, "family_alpha")
     meta: dict = {
         "tool": "defacto",
         "version": __version__,
@@ -900,6 +963,9 @@ def build_report(target: str, findings: list, extra_meta: dict | None = None) ->
     }
     if extra_meta:
         meta.update(extra_meta)
+    if family_alpha is not None:
+        meta["family_alpha"] = family_alpha
+        meta["n_tests_corrected"] = _apply_holm(findings, family_alpha)
     for f in findings:
         f.setdefault("type", "unknown")
         f.setdefault("severity", "info")

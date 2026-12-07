@@ -7,6 +7,14 @@ Versioning.
 
 ### Added
 
+- `family_alpha` on `build_report`, which adjusts the p-values of the
+  calibration, subgroup gap, drift and reward drift findings with Holm's
+  step-down procedure and rates a finding info when its adjusted p is above
+  that level. Each such finding reports `holm_p_value`. In a simulated audit
+  of 14 tests on clean data, the report raised at least one false alarm in
+  31% to 40% of audits at n = 30 to 300 and in 9.6% at n = 1,000. With
+  `family_alpha=0.05` the rate was 0.5% to 5.1%. `holm_adjust` in `defacto.report` returns the adjusted
+  p-values.
 - `high_reward_failures` in `defacto.hack`, which measures how far reward
   overstates success among items with reward at or above a threshold, with a
   bootstrap interval, and reports the share of failures that get high reward.
