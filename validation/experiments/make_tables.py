@@ -88,6 +88,7 @@ RULE_LABEL = {
     "psi_test": "PSI, simulated null",
     "defacto_psi": "PSI ≥ 0.1 and simulated null",
     "defacto_ks": "KS, permutation p",
+    "defacto_ks_flagged": "KS, permutation p and D ≥ 0.1",
     "ece_0.05": "ECE ≥ 0.05",
     "ece_0.10": "ECE ≥ 0.10",
     "defacto_ece": "ECE, resampling test",
@@ -423,6 +424,47 @@ def figure_false_alarms(er: dict) -> None:
     plt.close(fig)
 
 
+REAL_CONTROLS = (
+    ("drift_halves", "Drift: two random halves of MNLI", "none"),
+    ("drift_mismatched", "Drift: MNLI matched to mismatched", "negligible, D 0.01-0.04"),
+    ("drift_anli", "Drift: MNLI to ANLI R1", "real, D 0.09-0.51"),
+    ("calibration_resampled", "Calibration: outcomes drawn from confidence", "none"),
+    ("calibration_recalibrated", "Calibration: isotonic, held-out half", "none, ECE 0.004-0.017"),
+    ("calibration_raw", "Calibration: raw MNLI confidence", "real, ECE 0.03-0.28"),
+    ("subgroup_shuffled", "Subgroup: MNLI genres shuffled", "none"),
+    ("subgroup_genres", "Subgroup: MNLI genres", "small, gap 0.02-0.07"),
+    ("subgroup_hans", "Subgroup: HANS heuristics", "real, gap 0.14-0.37"),
+)
+REAL_RULES = {
+    "drift": (
+        "psi_0.1",
+        "psi_0.25",
+        "ks_scipy",
+        "psi_test",
+        "defacto_psi",
+        "defacto_ks",
+        "defacto_ks_flagged",
+    ),
+    "calibration": ("ece_0.05", "ece_0.10", "defacto_ece"),
+    "subgroup": ("gap_0.05", "gap_0.10", "pairwise_z", "defacto_gap"),
+}
+
+
+def real_controls_table(rc: dict) -> str:
+    rows = []
+    for key, label, truth in REAL_CONTROLS:
+        cells = rc["cells"][key]
+        for rule in REAL_RULES[key.split("_")[0]]:
+            rows.append([label, truth, RULE_LABEL[rule]] + [pct(cells[n][rule]) for n in NS])
+    return write_table(
+        "real_controls",
+        "Real verifier predictions (4 models, 3 seeds): flag rate (%) by control. Where the "
+        "problem is none, every flag is a false alarm. 1,000 draws per cell",
+        ["Control", "Problem in full data", "Rule"] + [f"n = {n}" for n in NS],
+        rows,
+    )
+
+
 def main() -> None:
     er = load("error_rates")
     parts = error_rate_tables(er)
@@ -433,6 +475,8 @@ def main() -> None:
     parts.append(kappa_table(load("kappa_coverage")))
     if os.path.exists(os.path.join(RESULTS, "audit_familywise.json")):
         parts.append(familywise_table(load("audit_familywise")))
+    if os.path.exists(os.path.join(RESULTS, "real_controls.json")):
+        parts.append(real_controls_table(load("real_controls")))
     figure_false_alarms(er)
     with open(os.path.join(TABLES, "all_tables.md"), "w") as fh:
         fh.write("\n\n".join(parts) + "\n")
