@@ -217,7 +217,7 @@ def _ci_warning(n_units: int, n_items: int, clustered: bool) -> str | None:
     if n_items < MIN_CI_ITEMS:
         return (
             f"The interval comes from {n_items} items. With fewer than {MIN_CI_ITEMS}, a "
-            "95% interval for kappa covered as little as 78% of the time in our "
+            "95% interval for kappa covered as little as 88% of the time in our "
             "simulation study."
         )
     return None
@@ -260,6 +260,9 @@ def agreement(
     -------
     dict with ``kappa``, ``po``, ``pe``, ``n_pairs``, ``n_total``,
     ``n_abstained``, ``labels`` and (when ``ci``) ``ci_lower``/``ci_upper``.
+    When every answered item agrees, ``ci_lower`` comes from the exact
+    binomial bound on agreement (``ci_exact_bound`` is then ``True``), since
+    the bootstrap interval would be [1, 1].
     ``ci_warning`` explains when the interval is likely too narrow: fewer
     than 30 clusters, or fewer than 100 answered items.
     When the judge abstains on any item with a gold label (and ``weights`` is
@@ -334,6 +337,16 @@ def agreement(
         result["ci_upper"] = ci_res["upper"]
         result["ci_se"] = ci_res["se"]
         result["ci_method"] = method
+        # When every answered item agrees, every bootstrap resample agrees too
+        # and the interval collapses to [1, 1]. Bound the observed agreement
+        # with the exact binomial (Clopper-Pearson) limit over the resampled
+        # units instead, and map it to kappa with pe held at its observed value.
+        pe = result["pe"]
+        if weights is None and result["po"] == 1.0 and pe < 1.0:
+            po_lower = (alpha / 2) ** (1.0 / len(groups))
+            result["ci_lower"] = min(result["ci_lower"], (po_lower - pe) / (1.0 - pe))
+            result["ci_upper"] = 1.0
+            result["ci_exact_bound"] = True
         warning = _ci_warning(len(groups), len(pairs), clustered)
         if warning:
             result["ci_warning"] = warning

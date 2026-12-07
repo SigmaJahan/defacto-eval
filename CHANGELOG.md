@@ -15,6 +15,11 @@ Versioning.
   31% to 40% of audits at n = 30 to 300 and in 9.6% at n = 1,000. With
   `family_alpha=0.05` the rate was 0.5% to 5.1%. `holm_adjust` in `defacto.report` returns the adjusted
   p-values.
+- When every answered item agrees, `agreement` takes the lower end of the
+  kappa interval from the exact binomial bound on agreement and sets
+  `ci_exact_bound`. The bootstrap interval was [1, 1] in that case. For a
+  binary judge with kappa 0.9 at n = 30, coverage of the 95% interval rose
+  from 78% to 99% in simulation.
 - `high_reward_failures` in `defacto.hack`, which measures how far reward
   overstates success among items with reward at or above a threshold, with a
   bootstrap interval, and reports the share of failures that get high reward.

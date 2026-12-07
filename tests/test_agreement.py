@@ -56,3 +56,21 @@ def test_fleiss_kappa_known():
     # 3 subjects, 2 raters, binary: Pbar=2/3, Pe=0.5 -> kappa=1/3
     ratings = [[1, 1], [1, 0], [0, 0]]
     assert fleiss_kappa(ratings) == pytest.approx(1.0 / 3.0)
+
+
+def test_perfect_agreement_interval_is_not_a_point():
+    # 30 items, all agree: the bootstrap gives [1, 1], the exact bound does not.
+    gold = ["a", "b"] * 15
+    res = agreement(gold, gold, n_bootstrap=200)
+    assert res["kappa"] == pytest.approx(1.0)
+    assert res["ci_exact_bound"] is True
+    assert res["ci_upper"] == 1.0
+    # po lower = 0.025 ** (1 / 30), pe = 0.5.
+    assert res["ci_lower"] == pytest.approx(2 * 0.025 ** (1 / 30) - 1)
+    assert res["ci_lower"] < 0.9
+
+
+def test_imperfect_agreement_keeps_the_bootstrap_interval():
+    gold, judge = _example()
+    res = agreement(gold, judge, n_bootstrap=200)
+    assert "ci_exact_bound" not in res

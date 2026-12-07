@@ -138,7 +138,7 @@ def test_interval_warning_reaches_the_report():
     f = next(
         x for x in judge_findings(analyze_judge(gold, judge)) if x["type"] == "judge_agreement"
     )
-    assert "covered as little as 78%" in f["summary"]
+    assert "covered as little as 88%" in f["summary"]
 
 
 def test_probe_interval_carries_its_measured_coverage():
