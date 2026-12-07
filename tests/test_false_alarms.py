@@ -291,3 +291,29 @@ def test_psi_null_holds_level_at_n30():
         for s in range(600)
     )
     assert alarms / 600 <= 0.075
+
+
+# Simulation study: a mildly miscalibrated judge (true gap 0.05) read medium or
+# high at n = 30 because raw ECE carries the small-sample bias. The severity
+# now grades the excess over a calibrated judge's mean ECE.
+def test_ece_severity_is_not_inflated_at_small_n():
+    rng = np.random.default_rng(3)
+    inflated = 0
+    for s in range(200):
+        conf = 1 / 3 + (2 / 3) * rng.beta(4.0, 1.5, size=30)
+        correct = rng.random(30) < np.clip(conf - 0.05, 0, 1)
+        gold = ["a"] * 30
+        judge = ["a" if c else "b" for c in correct]
+        res = analyze_judge(gold, judge, confidence=list(conf), seed=s, n_permutations=500)
+        inflated += _sev(judge_findings(res), "judge_calibration") in ALARM
+    assert inflated / 200 <= 0.1
+
+
+def test_large_miscalibration_keeps_high_severity():
+    rng = np.random.default_rng(4)
+    conf = rng.uniform(0.9, 1.0, size=1000)
+    correct = rng.random(1000) < 0.5
+    gold = ["a"] * 1000
+    judge = ["a" if c else "b" for c in correct]
+    res = analyze_judge(gold, judge, confidence=list(conf), seed=0)
+    assert _sev(judge_findings(res), "judge_calibration") == "high"

@@ -236,10 +236,17 @@ def judge_findings(result: dict) -> list:
                 f"(p = {_f(cp, '.3g')})."
             )
         elif cp is not None:
-            sev = _at_least(sev, "low")
+            # Small samples inflate ECE even when the miscalibration is real, so
+            # the severity grades the excess over a calibrated judge's mean ECE
+            # with the same confidences. The bias of a nonzero gap is smaller
+            # than the bias at zero, so this excess errs low and never
+            # overstates the size.
+            excess = max(0.0, e - chance) if e is not None and chance is not None else e
+            sev = _at_least(_ece_sev(excess), "low")
             note = (
                 f" A calibrated judge would show {_f(chance, '.3f')} on average, so the "
-                f"miscalibration is beyond sampling variability (p = {_f(cp, '.3g')})."
+                f"miscalibration is beyond sampling variability (p = {_f(cp, '.3g')}). "
+                f"The severity uses the excess over that level, {_f(excess, '.3f')}."
             )
         fs.append(
             {
@@ -251,7 +258,16 @@ def judge_findings(result: dict) -> list:
                     f"over {cal.get('n')} answered items." + note
                 ),
                 "metrics": _clean(
-                    {"ece": e, "mce": m, "n": cal.get("n"), "chance_ece": chance, "p_value": cp}
+                    {
+                        "ece": e,
+                        "mce": m,
+                        "n": cal.get("n"),
+                        "chance_ece": chance,
+                        "excess_ece": (
+                            max(0.0, e - chance) if e is not None and chance is not None else None
+                        ),
+                        "p_value": cp,
+                    }
                 ),
             }
         )
