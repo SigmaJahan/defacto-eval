@@ -93,6 +93,7 @@ RULE_LABEL = {
     "ece_0.10": "ECE ≥ 0.10",
     "defacto_ece": "ECE, resampling test",
     "defacto_ece_equal_mass": "ECE test, equal-mass bins",
+    "report_ece": "report, medium or high",
     "gap_0.05": "raw gap ≥ 0.05",
     "gap_0.10": "raw gap ≥ 0.10",
     "pairwise_z": "pairwise z, uncorrected",
@@ -429,7 +430,7 @@ REAL_CONTROLS = (
     ("drift_mismatched", "Drift: MNLI matched to mismatched", "negligible, D 0.01-0.04"),
     ("drift_anli", "Drift: MNLI to ANLI R1", "real, D 0.09-0.51"),
     ("calibration_resampled", "Calibration: outcomes drawn from confidence", "none"),
-    ("calibration_recalibrated", "Calibration: isotonic, held-out half", "none, ECE 0.004-0.017"),
+    ("calibration_recalibrated", "Calibration: isotonic fit outside the draw", "residual only"),
     ("calibration_raw", "Calibration: raw MNLI confidence", "real, ECE 0.03-0.28"),
     ("subgroup_shuffled", "Subgroup: MNLI genres shuffled", "none"),
     ("subgroup_genres", "Subgroup: MNLI genres", "small, gap 0.02-0.07"),
@@ -445,7 +446,7 @@ REAL_RULES = {
         "defacto_ks",
         "defacto_ks_flagged",
     ),
-    "calibration": ("ece_0.05", "ece_0.10", "defacto_ece"),
+    "calibration": ("ece_0.05", "ece_0.10", "defacto_ece", "report_ece"),
     "subgroup": ("gap_0.05", "gap_0.10", "pairwise_z", "defacto_gap"),
 }
 
@@ -459,8 +460,32 @@ def real_controls_table(rc: dict) -> str:
     return write_table(
         "real_controls",
         "Real verifier predictions (4 models, 3 seeds): flag rate (%) by control. Where the "
-        "problem is none, every flag is a false alarm. 1,000 draws per cell",
+        "problem is none, every flag is a false alarm. 2,000 draws per cell",
         ["Control", "Problem in full data", "Rule"] + [f"n = {n}" for n in NS],
+        rows,
+    )
+
+
+def ece_validity_table(v: dict) -> str:
+    label = {
+        "resampled": "fresh outcomes from confidence (exact null)",
+        "fixed_pool_4900": "fixed calibrated pool of 4,900",
+        "fixed_pool_9800": "fixed calibrated pool of 9,800",
+        "isotonic_refit": "real outcomes, isotonic fit outside the draw",
+    }
+    rows = []
+    for d, by_n in v["cells"].items():
+        for n, c in by_n.items():
+            rows.append(
+                [label[d], n, f"{c['draws']:,}"]
+                + [f"{100 * c[f'reject_{a}']:.2f}" for a in ("0.01", "0.05", "0.1")]
+                + [f"{c['ks_uniform_p']:.2g}"]
+            )
+    return write_table(
+        "ece_null_validity",
+        "ECE test on real MNLI confidences: rejection rate (%) at three levels and a "
+        "Kolmogorov-Smirnov test of p-value uniformity",
+        ["Design", "n", "draws", "at 0.01", "at 0.05", "at 0.10", "uniform p"],
         rows,
     )
 
@@ -477,6 +502,8 @@ def main() -> None:
         parts.append(familywise_table(load("audit_familywise")))
     if os.path.exists(os.path.join(RESULTS, "real_controls.json")):
         parts.append(real_controls_table(load("real_controls")))
+    if os.path.exists(os.path.join(RESULTS, "ece_null_validity.json")):
+        parts.append(ece_validity_table(load("ece_null_validity")))
     figure_false_alarms(er)
     with open(os.path.join(TABLES, "all_tables.md"), "w") as fh:
         fh.write("\n\n".join(parts) + "\n")

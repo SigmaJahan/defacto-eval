@@ -15,16 +15,24 @@ Controls with no problem, by construction:
                         matched items.
     subgroup_shuffled   n MNLI matched items with their genre labels
                         shuffled, 5 groups.
-    calibration_recalibrated  Isotonic recalibration of the confidence, fitted
-                        on one random half of MNLI matched, with n items
-                        drawn from the other half. The full-data ECE of that
-                        half is recorded. A recalibrated model is close to
-                        calibrated, but not exactly. Temperature scaling
-                        left 9 of the 12 runs miscalibrated (held-out ECE
-                        0.025 to 0.078, p = 0.001), so it is not used.
     calibration_resampled  Real MNLI matched confidences, with each item
                         counted correct with probability equal to its
                         confidence. Calibrated by construction.
+
+Control close to no problem:
+    calibration_recalibrated  Real outcomes, with the confidence recalibrated
+                        by isotonic regression fitted on all MNLI matched
+                        items outside the draw, refitted for every draw. No
+                        real model is exactly calibrated, and isotonic
+                        recalibration leaves a small residual that the ECE
+                        test detects at large n. The report rule (severity
+                        medium or high) measures whether that residual is
+                        overstated. Temperature scaling left 9 of the 12
+                        runs with held-out ECE 0.025 to 0.078 (p = 0.001),
+                        so it is not used. Drawing from one fixed held-out
+                        half, as a first version did, also inflates the
+                        rate: the draws then share one set of outcomes and
+                        its sampling noise.
 
 Controls with a problem documented in the full data:
     drift_anli          Reference n items of MNLI matched, monitoring n
@@ -59,6 +67,7 @@ from verifier_audit import MODELS, judge_inputs, load  # noqa: E402
 from defacto.judge import _subgroup_bias  # noqa: E402
 from defacto.judge.calibration import ece  # noqa: E402
 from defacto.monitoring import ks_two_sample, psi  # noqa: E402
+from defacto.report import judge_findings  # noqa: E402
 
 warnings.simplefilter("ignore")
 NS = (30, 100, 300, 1000)
@@ -90,16 +99,13 @@ def _arrays(rows: list[dict]) -> dict:
     }
 
 
-def _recalibrate(rows: list[dict], seed: int) -> dict:
-    """Fit isotonic recalibration on one random half and return the other half, recalibrated."""
-    a = _arrays(rows)
-    idx = np.random.default_rng(seed).permutation(len(rows))
-    fit, held = idx[: len(idx) // 2], idx[len(idx) // 2 :]
-    order = fit[np.argsort(a["conf"][fit], kind="stable")]
-    x = a["conf"][order]
-    y = optimize.isotonic_regression(a["correct"][order].astype(float)).x
-    pos = np.clip(np.searchsorted(x, a["conf"][held], side="right") - 1, 0, x.size - 1)
-    return {"conf": np.clip(y[pos], 1e-6, 1.0), "correct": a["correct"][held]}
+def isotonic(conf_fit: np.ndarray, correct_fit: np.ndarray, conf: np.ndarray) -> np.ndarray:
+    """Isotonic recalibration fitted on (conf_fit, correct_fit), applied to conf."""
+    order = np.argsort(conf_fit, kind="stable")
+    x = conf_fit[order]
+    y = optimize.isotonic_regression(correct_fit[order].astype(float)).x
+    pos = np.clip(np.searchsorted(x, conf, side="right") - 1, 0, x.size - 1)
+    return np.clip(y[pos], 1e-6, 1.0)
 
 
 def data(unit: int) -> dict:
@@ -111,7 +117,6 @@ def data(unit: int) -> dict:
             "mismatched": _arrays(load(s, m, "mnli_mismatched")),
             "anli": _arrays(load(s, m, "anli_r1")),
             "hans": _arrays(load(s, m, "hans")),
-            "recalibrated": _recalibrate(mnli, BASE_SEED + unit),
         }
     return _DATA[unit]
 
@@ -136,6 +141,10 @@ def _calibration_rules(conf: np.ndarray, correct: np.ndarray, seed: int) -> dict
         "ece_0.05": e["ece"] >= 0.05,
         "ece_0.10": e["ece"] >= 0.10,
         "defacto_ece": e["p_value"] <= 0.05,
+        "report_ece": any(
+            f["type"] == "judge_calibration" and f["severity"] in ("medium", "high")
+            for f in judge_findings({"calibration": e})
+        ),
     }
 
 
@@ -189,9 +198,10 @@ def one(scenario: str, n: int, rng: np.random.Generator) -> dict:
             groups = rng.permutation(groups)
         return _subgroup_rules(src["correct"][idx], groups, s)
     if scenario == "calibration_recalibrated":
-        t = d["recalibrated"]
-        idx = rng.choice(t["conf"].size, size=n, replace=False)
-        return _calibration_rules(t["conf"][idx], t["correct"][idx], s)
+        perm = rng.permutation(mnli["conf"].size)
+        e, f = perm[:n], perm[n:]
+        conf = isotonic(mnli["conf"][f], mnli["correct"][f], mnli["conf"][e])
+        return _calibration_rules(conf, mnli["correct"][e], s)
     idx = rng.choice(mnli["conf"].size, size=n, replace=False)
     conf = mnli["conf"][idx]
     if scenario == "calibration_resampled":
@@ -216,8 +226,14 @@ def full_data() -> dict:
     for u, (m, s) in enumerate(UNITS):
         d = data(u)
         row: dict = {}
-        for name, arr in (("ece_raw", d["mnli"]), ("ece_recalibrated", d["recalibrated"])):
-            e = ece(arr["conf"], arr["correct"], seed=0)
+        # Recalibrated ECE on every item, each half recalibrated by a fit on the other.
+        c, y = d["mnli"]["conf"], d["mnli"]["correct"]
+        half = np.random.default_rng(BASE_SEED + u).permutation(c.size) < c.size // 2
+        rec = np.empty_like(c)
+        rec[half] = isotonic(c[~half], y[~half], c[half])
+        rec[~half] = isotonic(c[half], y[half], c[~half])
+        for name, cc in (("ece_raw", c), ("ece_recalibrated", rec)):
+            e = ece(cc, y, seed=0)
             row[name] = e["ece"]
             row[f"{name}_p"] = e["p_value"]
         for name, key in (("ks_anli", "anli"), ("ks_mismatched", "mismatched")):
