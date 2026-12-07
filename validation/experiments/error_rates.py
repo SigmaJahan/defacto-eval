@@ -16,7 +16,10 @@ drift_continuous, drift_likert
     ks_scipy             scipy.stats.ks_2samp with its default method, p < 0.05.
     ks_asymptotic        scipy.stats.ks_2samp(method="asymp"), p < 0.05.
     ad_scipy             scipy.stats.anderson_ksamp, p < 0.05 (scipy caps its p-value to [0.001, 0.25]).
-    defacto_psi          PSI band reached and PSI above its same-size null (p <= 0.05).
+    psi_test             PSI above its same-size null (p <= 0.05), with no band.
+    defacto_psi          PSI band reached (0.1 or more) and psi_test passed. The
+                         band is an effect floor, so power falls at large n
+                         for shifts whose PSI stays below 0.1.
     defacto_ks           KS with a permutation p for ties or n < 1,000, p < 0.05.
 calibration
     A 3-class judge with confidence in [1/3, 1]. Planted problem: accuracy is
@@ -84,6 +87,7 @@ def _drift(rng, n: int, effect: float, likert: bool) -> dict:
         "ks_scipy": stats.ks_2samp(ref, mon).pvalue < 0.05,
         "ks_asymptotic": stats.ks_2samp(ref, mon, method="asymp").pvalue < 0.05,
         "ad_scipy": stats.anderson_ksamp([ref, mon]).pvalue < 0.05,
+        "psi_test": p["p_value"] <= 0.05,
         "defacto_psi": p["verdict"] in ("moderate_shift", "significant_shift"),
         "defacto_ks": bool(k["significant"]),
     }

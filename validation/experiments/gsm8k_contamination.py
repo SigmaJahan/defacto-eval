@@ -66,6 +66,9 @@ EDITS = (
     "sentence_reorder",
 )
 POOL = 600
+# GSM8K test item (0-based) that reuses a train problem with new names and
+# numbers. The none_excl_reused cells draw clean sets without it.
+REUSED = 632
 BASE_SEED = 20261206
 
 
@@ -167,15 +170,20 @@ def main() -> None:
             print(fmt, method, out["per_item_summary"][f"{fmt}/{method}"], flush=True)
             for n in NS:
                 for rho in RHOS:
-                    for e in EDITS if rho > 0 else ("none",):
+                    for e in EDITS if rho > 0 else ("none", "none_excl_reused"):
                         k = int(round(rho * n))
                         pidx = np.flatnonzero(tags == e) if k else np.array([], dtype=int)
+                        pool_idx = (
+                            clean_idx[clean_idx != REUSED] if e == "none_excl_reused" else clean_idx
+                        )
+                        if pool_idx.size < n - k:
+                            continue  # the full test set has no draw without the reused item
                         drng = np.random.default_rng(
                             [BASE_SEED, n, int(rho * 1000), zlib.crc32(e.encode())]
                         )
                         flags, ests = [], []
                         for _ in range(args.draws):
-                            c = drng.choice(clean_idx, size=n - k, replace=False)
+                            c = drng.choice(pool_idx, size=n - k, replace=False)
                             p = drng.choice(pidx, size=k, replace=False) if k else pidx
                             f, est = verdict(method, s, np.concatenate([c, p]))
                             flags.append(f)

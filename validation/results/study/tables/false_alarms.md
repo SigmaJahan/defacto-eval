@@ -7,14 +7,16 @@
 | Drift, continuous | scipy KS (default) | 3.0 | 3.2 | 4.0 | 4.8 |
 | Drift, continuous | scipy KS (asymptotic) | 3.0 | 4.9 | 5.0 | 4.8 |
 | Drift, continuous | scipy Anderson-Darling | 5.2 | 4.1 | 4.4 | 5.0 |
-| Drift, continuous | PSI, simulated null | 5.4 | 5.6 | 5.1 | 0.0 |
+| Drift, continuous | PSI, simulated null | 5.4 | 5.6 | 5.1 | 5.5 |
+| Drift, continuous | PSI ≥ 0.1 and simulated null | 5.4 | 5.6 | 5.1 | 0.0 |
 | Drift, continuous | KS, permutation p | 3.0 | 3.5 | 3.9 | 4.8 |
 | Drift, 5-point | PSI ≥ 0.1 | 73.7 | 19.8 | 0.0 | 0.0 |
 | Drift, 5-point | PSI ≥ 0.25 | 39.1 | 1.2 | 0.0 | 0.0 |
 | Drift, 5-point | scipy KS (default) | 0.3 | 0.2 | 0.4 | 0.6 |
 | Drift, 5-point | scipy KS (asymptotic) | 0.3 | 0.7 | 0.7 | 0.6 |
 | Drift, 5-point | scipy Anderson-Darling | 8.7 | 8.3 | 8.1 | 8.3 |
-| Drift, 5-point | PSI, simulated null | 4.9 | 4.1 | 0.0 | 0.0 |
+| Drift, 5-point | PSI, simulated null | 4.9 | 4.1 | 3.9 | 4.7 |
+| Drift, 5-point | PSI ≥ 0.1 and simulated null | 4.9 | 4.1 | 0.0 | 0.0 |
 | Drift, 5-point | KS, permutation p | 2.9 | 3.3 | 3.5 | 4.3 |
 | Calibration | ECE ≥ 0.05 | 99.7 | 92.6 | 36.5 | 0.2 |
 | Calibration | ECE ≥ 0.10 | 83.6 | 17.6 | 0.1 | 0.0 |

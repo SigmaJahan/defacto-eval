@@ -7,14 +7,16 @@
 | Drift, continuous | scipy KS (default) | 3.0 | 3.2 | 4.0 | 4.8 |
 | Drift, continuous | scipy KS (asymptotic) | 3.0 | 4.9 | 5.0 | 4.8 |
 | Drift, continuous | scipy Anderson-Darling | 5.2 | 4.1 | 4.4 | 5.0 |
-| Drift, continuous | PSI, simulated null | 5.4 | 5.6 | 5.1 | 0.0 |
+| Drift, continuous | PSI, simulated null | 5.4 | 5.6 | 5.1 | 5.5 |
+| Drift, continuous | PSI ≥ 0.1 and simulated null | 5.4 | 5.6 | 5.1 | 0.0 |
 | Drift, continuous | KS, permutation p | 3.0 | 3.5 | 3.9 | 4.8 |
 | Drift, 5-point | PSI ≥ 0.1 | 73.7 | 19.8 | 0.0 | 0.0 |
 | Drift, 5-point | PSI ≥ 0.25 | 39.1 | 1.2 | 0.0 | 0.0 |
 | Drift, 5-point | scipy KS (default) | 0.3 | 0.2 | 0.4 | 0.6 |
 | Drift, 5-point | scipy KS (asymptotic) | 0.3 | 0.7 | 0.7 | 0.6 |
 | Drift, 5-point | scipy Anderson-Darling | 8.7 | 8.3 | 8.1 | 8.3 |
-| Drift, 5-point | PSI, simulated null | 4.9 | 4.1 | 0.0 | 0.0 |
+| Drift, 5-point | PSI, simulated null | 4.9 | 4.1 | 3.9 | 4.7 |
+| Drift, 5-point | PSI ≥ 0.1 and simulated null | 4.9 | 4.1 | 0.0 | 0.0 |
 | Drift, 5-point | KS, permutation p | 2.9 | 3.3 | 3.5 | 4.3 |
 | Calibration | ECE ≥ 0.05 | 99.7 | 92.6 | 36.5 | 0.2 |
 | Calibration | ECE ≥ 0.10 | 83.6 | 17.6 | 0.1 | 0.0 |
@@ -38,14 +40,16 @@
 | Drift, continuous (0.2) | scipy KS (default) | 6.7 | 19.4 | 53.8 | 97.4 |
 | Drift, continuous (0.2) | scipy KS (asymptotic) | 6.7 | 24.2 | 57.6 | 97.4 |
 | Drift, continuous (0.2) | scipy Anderson-Darling | 11.0 | 27.6 | 64.8 | 99.2 |
-| Drift, continuous (0.2) | PSI, simulated null | 8.2 | 11.0 | 33.5 | 2.3 |
+| Drift, continuous (0.2) | PSI, simulated null | 8.2 | 11.0 | 33.5 | 90.5 |
+| Drift, continuous (0.2) | PSI ≥ 0.1 and simulated null | 8.2 | 11.0 | 33.5 | 2.3 |
 | Drift, continuous (0.2) | KS, permutation p | 6.7 | 20.4 | 54.1 | 97.4 |
 | Drift, 5-point (0.2) | PSI ≥ 0.1 | 75.8 | 42.6 | 11.7 | 0.2 |
 | Drift, 5-point (0.2) | PSI ≥ 0.25 | 45.0 | 5.1 | 0.0 | 0.0 |
 | Drift, 5-point (0.2) | scipy KS (default) | 1.3 | 4.6 | 23.8 | 84.4 |
 | Drift, 5-point (0.2) | scipy KS (asymptotic) | 1.3 | 6.8 | 27.0 | 84.4 |
 | Drift, 5-point (0.2) | scipy Anderson-Darling | 17.1 | 34.6 | 71.8 | 98.9 |
-| Drift, 5-point (0.2) | PSI, simulated null | 5.7 | 9.5 | 11.7 | 0.2 |
+| Drift, 5-point (0.2) | PSI, simulated null | 5.7 | 9.5 | 45.6 | 95.7 |
+| Drift, 5-point (0.2) | PSI ≥ 0.1 and simulated null | 5.7 | 9.5 | 11.7 | 0.2 |
 | Drift, 5-point (0.2) | KS, permutation p | 6.4 | 17.1 | 50.7 | 97.1 |
 | Calibration (0.05) | ECE ≥ 0.05 | 99.7 | 97.6 | 83.2 | 65.9 |
 | Calibration (0.05) | ECE ≥ 0.10 | 89.1 | 41.4 | 4.7 | 0.0 |
@@ -66,21 +70,22 @@
 |---|---|---|---|---|---|
 | KS drift, continuous | SD | 0.90 | 0.48 | 0.27 | 0.16 |
 | KS drift, 5-point | latent SD | 0.95 | 0.50 | 0.28 | 0.16 |
-| PSI drift, continuous | SD | 1.23 | 0.57 | 0.33 | 0.34 |
-| ECE test | overconfidence gap | 0.23 | 0.13 | 0.07 | 0.04 |
-| ECE test, verbalized | overconfidence gap | 0.24 | 0.14 | 0.08 | 0.04 |
-| Max-gap test, 4 groups | accuracy drop | 0.67 | 0.38 | 0.20 | 0.11 |
+| PSI ≥ 0.1 and test, continuous | SD | 1.23 | 0.57 | 0.33 | 0.34 |
+| PSI test, continuous | SD | 1.19 | 0.59 | 0.34 | 0.18 |
+| ECE test | overconfidence gap | 0.23 | 0.13 | 0.08 | 0.04 |
+| ECE test, verbalized | overconfidence gap | 0.24 | 0.13 | 0.08 | 0.04 |
+| Max-gap test, 4 groups | accuracy drop | 0.66 | 0.36 | 0.20 | 0.11 |
 
 **GSM8K test sets of 100 items flagged as contaminated (%), clean and with 1% planted copies of train items, 500 draws per cell**
 
-| Format: method | clean | verbatim | 10% words replaced | 20% words replaced | numbers changed | sentences reordered |
-|---|---|---|---|---|---|---|
-| raw: 13-gram, any match | 20.8 | 100.0 | 85.0 | 39.2 | 80.8 | 94.6 |
-| raw: n-gram coverage, filtered | 0.0 | 100.0 | 3.6 | 0.0 | 18.2 | 39.0 |
-| raw: + aligned coverage | 8.8 | 100.0 | 96.4 | 7.0 | 92.4 | 100.0 |
-| template: 13-gram, any match | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
-| template: n-gram coverage, filtered | 0.0 | 100.0 | 13.6 | 0.0 | 41.6 | 12.4 |
-| template: + aligned coverage | 0.0 | 100.0 | 96.4 | 1.2 | 92.0 | 100.0 |
+| Format: method | clean | clean, item 632 removed | verbatim | 10% words replaced | 20% words replaced | numbers changed | sentences reordered |
+|---|---|---|---|---|---|---|---|
+| raw: 13-gram, any match | 20.8 | 14.2 | 100.0 | 85.0 | 39.2 | 80.8 | 94.6 |
+| raw: n-gram coverage, filtered | 0.0 | 0.0 | 100.0 | 3.6 | 0.0 | 18.2 | 39.0 |
+| raw: + aligned coverage | 8.8 | 0.0 | 100.0 | 96.4 | 7.0 | 92.4 | 100.0 |
+| template: 13-gram, any match | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| template: n-gram coverage, filtered | 0.0 | 0.0 | 100.0 | 13.6 | 0.0 | 41.6 | 12.4 |
+| template: + aligned coverage | 0.0 | 0.0 | 100.0 | 96.4 | 1.2 | 92.0 | 100.0 |
 
 **Item level: clean GSM8K test items called copies (%) and planted copies found at the 0.8 level (%)**
 
@@ -125,22 +130,22 @@
 | sft_dpo | 0.629 | 0.44 | 0.24-0.28 | 0.001 | high/medium | high | 0.13-0.17 |
 | sft_dpo_lr5e-6 | 0.658 | 0.48 | 0.17-0.19 | 0.001 | medium | high | 0.39-0.42 |
 
-**Coverage (%) of 95% kappa intervals. Top: clustered data, clusters of 10 items, iid against cluster BCa bootstrap. Bottom: unclustered data, BCa**
+**Coverage (%) of 95% kappa intervals. Top: clustered data, clusters of 10 items, iid against cluster BCa bootstrap, 1,000 data sets per cell. Bottom: unclustered data, BCa, 2,000 data sets per cell (1,000 at n=1000)**
 
 | Clusters or setting | iid BCa | cluster BCa |
 |---|---|---|
-| 5 | 72.3 | 84.7 |
-| 10 | 72.3 | 90.7 |
-| 30 | 73.3 | 94.0 |
-| 100 | 69.5 | 93.0 |
-| 3 classes, balanced, n=30 | 95.8 |  |
-| 3 classes, balanced, n=100 | 95.0 |  |
-| 3 classes, balanced, n=1000 | 93.5 |  |
-| binary, prevalence 0.1, n=30 | 87.0 |  |
-| binary, prevalence 0.1, n=100 | 97.5 |  |
-| binary, prevalence 0.1, n=1000 | 94.5 |  |
-| binary, kappa 0.9, n=30 | 78.0 |  |
-| binary, kappa 0.9, n=100 | 96.0 |  |
+| 5 | 71.8 | 84.0 |
+| 10 | 69.4 | 90.5 |
+| 30 | 72.8 | 95.6 |
+| 100 | 70.2 | 94.1 |
+| 3 classes, balanced, n=30 | 95.3 |  |
+| 3 classes, balanced, n=100 | 94.9 |  |
+| 3 classes, balanced, n=1000 | 94.0 |  |
+| binary, prevalence 0.1, n=30 | 88.4 |  |
+| binary, prevalence 0.1, n=100 | 97.2 |  |
+| binary, prevalence 0.1, n=1000 | 95.3 |  |
+| binary, kappa 0.9, n=30 | 99.0 |  |
+| binary, kappa 0.9, n=100 | 95.5 |  |
 | binary, kappa 0.9, n=1000 | 95.5 |  |
 
 **Full audit of 14 tests: audits with at least one false alarm (%), mean false alarms per audit, and detection of the one planted problem (%). 1,000 seeds per cell**

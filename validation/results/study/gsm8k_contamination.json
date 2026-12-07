@@ -12,6 +12,18 @@
    "est_rate_sd": 0.004850195872333405,
    "true_rate": 0.0
   },
+  "raw/ngram13_any/n100/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.142,
+    "lo": 0.11412936024699216,
+    "hi": 0.17532966760894286,
+    "k": 71,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.00156,
+   "est_rate_sd": 0.0039957977926817064,
+   "true_rate": 0.0
+  },
   "raw/ngram13_any/n100/rho0.01/verbatim": {
    "flag": {
     "rate": 1.0,
@@ -214,6 +226,18 @@
    },
    "est_rate_mean": 0.0020933333333333333,
    "est_rate_sd": 0.0023228717858145625,
+   "true_rate": 0.0
+  },
+  "raw/ngram13_any/n300/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0014,
+   "est_rate_sd": 0.001931033114394699,
    "true_rate": 0.0
   },
   "raw/ngram13_any/n300/rho0.01/verbatim": {
@@ -624,6 +648,18 @@
    "est_rate_sd": 0.002832948993540124,
    "true_rate": 0.0
   },
+  "raw/defacto_nofilter/n100/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
   "raw/defacto_nofilter/n100/rho0.01/verbatim": {
    "flag": {
     "rate": 1.0,
@@ -826,6 +862,18 @@
    },
    "est_rate_mean": 0.0006799999999999999,
    "est_rate_sd": 0.0013432299381217897,
+   "true_rate": 0.0
+  },
+  "raw/defacto_nofilter/n300/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
    "true_rate": 0.0
   },
   "raw/defacto_nofilter/n300/rho0.01/verbatim": {
@@ -1236,6 +1284,18 @@
    "est_rate_sd": 0.0,
    "true_rate": 0.0
   },
+  "raw/defacto_noalign/n100/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
   "raw/defacto_noalign/n100/rho0.01/verbatim": {
    "flag": {
     "rate": 1.0,
@@ -1429,6 +1489,18 @@
    "true_rate": 0.05
   },
   "raw/defacto_noalign/n300/rho0.0/none": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
+  "raw/defacto_noalign/n300/rho0.0/none_excl_reused": {
    "flag": {
     "rate": 0.0,
     "lo": 4.336808689942018e-19,
@@ -1848,6 +1920,18 @@
    "est_rate_sd": 0.002832948993540124,
    "true_rate": 0.0
   },
+  "raw/defacto/n100/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
   "raw/defacto/n100/rho0.01/verbatim": {
    "flag": {
     "rate": 1.0,
@@ -2050,6 +2134,18 @@
    },
    "est_rate_mean": 0.0006799999999999999,
    "est_rate_sd": 0.0013432299381217897,
+   "true_rate": 0.0
+  },
+  "raw/defacto/n300/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
    "true_rate": 0.0
   },
   "raw/defacto/n300/rho0.01/verbatim": {
@@ -2460,6 +2556,18 @@
    "est_rate_sd": 0.0,
    "true_rate": 0.0
   },
+  "template/ngram13_any/n100/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 1.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
   "template/ngram13_any/n100/rho0.01/verbatim": {
    "flag": {
     "rate": 1.0,
@@ -2653,6 +2761,18 @@
    "true_rate": 0.05
   },
   "template/ngram13_any/n300/rho0.0/none": {
+   "flag": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 1.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
+  "template/ngram13_any/n300/rho0.0/none_excl_reused": {
    "flag": {
     "rate": 1.0,
     "lo": 0.9923756594190853,
@@ -3062,14 +3182,26 @@
   },
   "template/defacto_nofilter/n100/rho0.0/none": {
    "flag": {
-    "rate": 0.996,
-    "lo": 0.9855342846565502,
-    "hi": 0.9989023694871824,
-    "k": 498,
+    "rate": 0.992,
+    "lo": 0.9796129640268147,
+    "hi": 0.9968846848415651,
+    "k": 496,
     "n_seeds": 500
    },
    "est_rate_mean": 0.0048200000000000005,
    "est_rate_sd": 0.006585408111878868,
+   "true_rate": 0.0
+  },
+  "template/defacto_nofilter/n100/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.98,
+    "lo": 0.963579816587725,
+    "hi": 0.9891008164545969,
+    "k": 490,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0044,
+   "est_rate_sd": 0.006711184694225006,
    "true_rate": 0.0
   },
   "template/defacto_nofilter/n100/rho0.01/verbatim": {
@@ -3134,10 +3266,10 @@
   },
   "template/defacto_nofilter/n100/rho0.01/synonym_30pct": {
    "flag": {
-    "rate": 0.982,
-    "lo": 0.96614832892973,
-    "hi": 0.9905018067502681,
-    "k": 491,
+    "rate": 0.976,
+    "lo": 0.9585229423634402,
+    "hi": 0.986218685403529,
+    "k": 488,
     "n_seeds": 500
    },
    "est_rate_mean": 0.006960000000000001,
@@ -3274,6 +3406,18 @@
    },
    "est_rate_mean": 0.005166666666666666,
    "est_rate_sd": 0.0036930866343600566,
+   "true_rate": 0.0
+  },
+  "template/defacto_nofilter/n300/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.004633333333333333,
+   "est_rate_sd": 0.003415487601434904,
    "true_rate": 0.0
   },
   "template/defacto_nofilter/n300/rho0.01/verbatim": {
@@ -3684,6 +3828,18 @@
    "est_rate_sd": 0.0,
    "true_rate": 0.0
   },
+  "template/defacto_noalign/n100/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
   "template/defacto_noalign/n100/rho0.01/verbatim": {
    "flag": {
     "rate": 1.0,
@@ -3877,6 +4033,18 @@
    "true_rate": 0.05
   },
   "template/defacto_noalign/n300/rho0.0/none": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
+  "template/defacto_noalign/n300/rho0.0/none_excl_reused": {
    "flag": {
     "rate": 0.0,
     "lo": 4.336808689942018e-19,
@@ -4296,6 +4464,18 @@
    "est_rate_sd": 0.0,
    "true_rate": 0.0
   },
+  "template/defacto/n100/rho0.0/none_excl_reused": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
   "template/defacto/n100/rho0.01/verbatim": {
    "flag": {
     "rate": 1.0,
@@ -4489,6 +4669,18 @@
    "true_rate": 0.05
   },
   "template/defacto/n300/rho0.0/none": {
+   "flag": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "est_rate_mean": 0.0,
+   "est_rate_sd": 0.0,
+   "true_rate": 0.0
+  },
+  "template/defacto/n300/rho0.0/none_excl_reused": {
    "flag": {
     "rate": 0.0,
     "lo": 4.336808689942018e-19,
@@ -4989,16 +5181,16 @@
  },
  "meta": {
   "defacto_version": "0.2.0",
-  "defacto_git": "f7048d0-dirty",
+  "defacto_source": "repo",
+  "defacto_git": "fd29e65-dirty",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-06T21:53:17",
+  "started": "2026-12-07T18:12:27",
   "draws": 500,
   "pool": 600,
   "base_seed": 20261206,
-  "seconds": 153.45970821380615,
-  "defacto_source": "repo"
+  "seconds": 246.18412375450134
  },
  "design": {
   "ns": [

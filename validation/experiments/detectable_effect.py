@@ -30,6 +30,7 @@ TESTS = {
     "drift_continuous/defacto_ks": (lambda r, n, e: _drift(r, n, e, False)["defacto_ks"], 2.0),
     "drift_likert/defacto_ks": (lambda r, n, e: _drift(r, n, e, True)["defacto_ks"], 2.0),
     "drift_continuous/defacto_psi": (lambda r, n, e: _drift(r, n, e, False)["defacto_psi"], 2.0),
+    "drift_continuous/psi_test": (lambda r, n, e: _drift(r, n, e, False)["psi_test"], 2.0),
     "calibration/defacto_ece": (lambda r, n, e: _calibration(r, n, e)["defacto_ece"], 0.5),
     "calibration_discrete/defacto_ece": (
         lambda r, n, e: _calibration(r, n, e, True)["defacto_ece"],

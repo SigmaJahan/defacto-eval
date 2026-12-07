@@ -377,7 +377,7 @@ def sec_coverage(pool):
     for name, P in scen.items():
         true_k = ref_kappa_table(P)
         out[name] = {"true_kappa": true_k}
-        for n, reps in ((30, 400), (100, 400), (1000, 200)):
+        for n, reps in ((30, 2000), (100, 2000), (1000, 1000)):
             jobs = [(P, n, 10_000 * n + s, ("bca", "percentile"), 2000) for s in range(reps)]
             rs = pool.map(_cov_worker, jobs, chunksize=4)
             ks = np.array([r["kappa"] for r in rs])
@@ -404,7 +404,7 @@ def sec_coverage(pool):
     true_k = 2 * Ea - 1  # balanced binary gold, symmetric errors -> pe = 0.5
     cl = {"true_kappa": true_k, "cluster_size": 10, "logit_sd": sd}
     for K in (5, 10, 30, 100):
-        reps = 300 if K <= 30 else 200
+        reps = 1000
         for use, label in ((False, "iid_bootstrap"), (True, "cluster_bootstrap")):
             for method in ("bca", "percentile"):
                 jobs = [(K, 10, sd, 7_000 * K + s, use, method, 2000) for s in range(reps)]

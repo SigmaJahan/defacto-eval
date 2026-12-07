@@ -85,7 +85,8 @@ RULE_LABEL = {
     "ks_scipy": "scipy KS (default)",
     "ks_asymptotic": "scipy KS (asymptotic)",
     "ad_scipy": "scipy Anderson-Darling",
-    "defacto_psi": "PSI, simulated null",
+    "psi_test": "PSI, simulated null",
+    "defacto_psi": "PSI ≥ 0.1 and simulated null",
     "defacto_ks": "KS, permutation p",
     "ece_0.05": "ECE ≥ 0.05",
     "ece_0.10": "ECE ≥ 0.10",
@@ -152,7 +153,8 @@ def mde_table(de: dict) -> str:
     label = {
         "drift_continuous/defacto_ks": ("KS drift, continuous", "SD"),
         "drift_likert/defacto_ks": ("KS drift, 5-point", "latent SD"),
-        "drift_continuous/defacto_psi": ("PSI drift, continuous", "SD"),
+        "drift_continuous/psi_test": ("PSI test, continuous", "SD"),
+        "drift_continuous/defacto_psi": ("PSI ≥ 0.1 and test, continuous", "SD"),
         "calibration/defacto_ece": ("ECE test", "overconfidence gap"),
         "calibration_discrete/defacto_ece": ("ECE test, verbalized", "overconfidence gap"),
         "subgroup/defacto_gap": ("Max-gap test, 4 groups", "accuracy drop"),
@@ -187,8 +189,9 @@ def contamination_tables(g: dict) -> list[str]:
     for fmt in ("raw", "template"):
         for m, ml in methods.items():
             clean = g["cells"][f"{fmt}/{m}/n100/rho0.0/none"]["flag"]
+            excl = g["cells"][f"{fmt}/{m}/n100/rho0.0/none_excl_reused"]["flag"]
             rows.append(
-                [f"{fmt}: {ml}", pct(clean)]
+                [f"{fmt}: {ml}", pct(clean), pct(excl)]
                 + [pct(g["cells"][f"{fmt}/{m}/n100/rho0.01/{e}"]["flag"]) for e in edits]
             )
     out = [
@@ -196,7 +199,7 @@ def contamination_tables(g: dict) -> list[str]:
             "contamination_sets",
             "GSM8K test sets of 100 items flagged as contaminated (%), clean and with 1% planted "
             "copies of train items, 500 draws per cell",
-            ["Format: method", "clean"] + [edit_label[e] for e in edits],
+            ["Format: method", "clean", "clean, item 632 removed"] + [edit_label[e] for e in edits],
             rows,
         )
     ]
@@ -328,7 +331,8 @@ def kappa_table(k: dict) -> str:
     return write_table(
         "kappa_coverage",
         "Coverage (%) of 95% kappa intervals. Top: clustered data, clusters of 10 items, "
-        "iid against cluster BCa bootstrap. Bottom: unclustered data, BCa",
+        "iid against cluster BCa bootstrap, 1,000 data sets per cell. Bottom: unclustered data, "
+        "BCa, 2,000 data sets per cell (1,000 at n=1000)",
         ["Clusters or setting", "iid BCa", "cluster BCa"],
         rows,
     )
