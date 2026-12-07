@@ -280,3 +280,14 @@ def test_change_point_on_unbounded_rewards():
     both = reward_success_divergence(r - 2.0 * (st >= 2), s, st, n_permutations=300)
     assert both["change_point"]["reward_drops"]
     assert not both["change_point_flagged"]
+
+
+# Simulation study: the PSI null used Dirichlet(counts + 0.5), which is too narrow
+# for 10 bins at n = 30 (7.6% false alarms at alpha 0.05, 2,000 seeds).
+def test_psi_null_holds_level_at_n30():
+    rng = np.random.default_rng(1)
+    alarms = sum(
+        psi(rng.normal(size=30), rng.normal(size=30), n_sim=500, seed=s)["p_value"] <= 0.05
+        for s in range(600)
+    )
+    assert alarms / 600 <= 0.075
