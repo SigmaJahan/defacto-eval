@@ -218,6 +218,29 @@ Versioning.
   correlation alone. Any detector that fires now sets the verdict, and the step trend
   now feeds into the verdict. Results that passed under 0.2.0 can now be
   flagged.
+- The PSI p-value draws the expected histogram from Dirichlet(counts +
+  1 / bins), so the parameters sum to n + 1. The earlier counts + 0.5 gave
+  7.6% false alarms at n = 30 with 10 bins and a nominal 5%. The rate is now
+  5.75%.
+- When the calibration test is significant, the severity grades the ECE
+  minus the mean ECE of a calibrated judge with the same confidences. Binned
+  ECE is biased upward at small n, and a mildly miscalibrated judge read
+  medium or high in 60% of 30-item audits. That share is now 9.7%. The
+  finding reports the value as `excess_ece`. Ratings can be lower than in
+  0.2.0.
+- `ngram_containment` adds aligned coverage, found by greedy string tiling
+  against the five train items that share the most 5-grams, after removing
+  boilerplate tokens. Each item reports `aligned_coverage` and
+  `match_score`, the larger of the two coverages. Pass `align=False` to turn
+  it off. At 1% contamination in 100 items, copies with 10% of
+  words replaced are now flagged in 96% of runs, up from 4%, and reordered
+  copies in 100%, up from 39%. Shared prompt templates still raise no alarm.
+- Whole-item exact match runs for every test item and ignores the
+  boilerplate filter. An item copied into more train items than the filter's
+  cutoff scored 0 and now scores 1.
+- The contamination finding rates any n-gram copy high. Copies found only by
+  alignment rate high at 1% of the test set, medium at 0.2% with at least
+  two copies, and low otherwise with the copies listed.
 
 ## 0.2.0 - 2026-11-29
 
