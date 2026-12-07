@@ -1,0 +1,686 @@
+{
+ "meta": {
+  "defacto_version": "0.2.0",
+  "defacto_git": "f7048d0-dirty",
+  "python": "3.13.18",
+  "numpy": "2.5.5",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "started": "2026-12-06T22:02:53",
+  "tag": "v020",
+  "defacto_source": "installed"
+ },
+ "cells": {
+  "seed0/roberta": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "high"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.397043517213212,
+     "ece": 0.1930328572394222,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6017699115044248,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 1.4202391684050117,
+     "ks_d": 0.5867675897916771
+    }
+   ]
+  },
+  "seed0/sft": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "high"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.43157428770724904,
+     "ece": 0.21361370310850455,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6312684365781711,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.5524755463975005,
+     "ks_d": 0.38708105858079483
+    }
+   ]
+  },
+  "seed0/sft_dpo": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "high"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.42938973629614163,
+     "ece": 0.23752540696839708,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6194690265486725,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.3017713285137485,
+     "ks_d": 0.12530276186139755
+    }
+   ]
+  },
+  "seed0/sft_dpo_lr5e-6": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.47533632286995514,
+     "ece": 0.19399965526300292,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6548672566371682,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.5374741400389078,
+     "ks_d": 0.40405646044748195
+    }
+   ]
+  },
+  "seed1/roberta": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "high"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.397043517213212,
+     "ece": 0.1930328572394222,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6017699115044248,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 1.4202391684050117,
+     "ks_d": 0.5867675897916771
+    }
+   ]
+  },
+  "seed1/sft": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "high"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.44878048780487817,
+     "ece": 0.2026018357269819,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.640117994100295,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.6181331894359992,
+     "ks_d": 0.3985315354711123
+    }
+   ]
+  },
+  "seed1/sft_dpo": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "high"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.4355301238255077,
+     "ece": 0.27536760654365605,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6283185840707964,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.21085441512259845,
+     "ks_d": 0.17110436887732794
+    }
+   ]
+  },
+  "seed1/sft_dpo_lr5e-6": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.4677968337730871,
+     "ece": 0.17005719221310062,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6489675516224189,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.6696099876606653,
+     "ks_d": 0.42112112428000603
+    }
+   ]
+  },
+  "seed2/roberta": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "high"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.397043517213212,
+     "ece": 0.1930328572394222,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6017699115044248,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 1.4202391684050117,
+     "ks_d": 0.5867675897916771
+    }
+   ]
+  },
+  "seed2/sft": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.4646573715396348,
+     "ece": 0.19103445630178312,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6548672566371682,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.3625507132673391,
+     "ks_d": 0.36206065906587503
+    }
+   ]
+  },
+  "seed2/sft_dpo": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "high"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.45082261084332553,
+     "ece": 0.25090303485989124,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.640117994100295,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.12843058105724017,
+     "ks_d": 0.17021535576303204
+    }
+   ]
+  },
+  "seed2/sft_dpo_lr5e-6": {
+   "judge": [
+    {
+     "type": "judge_agreement",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_classification",
+     "severity": "low"
+    },
+    {
+     "type": "judge_abstention",
+     "severity": "info"
+    },
+    {
+     "type": "judge_calibration",
+     "severity": "medium"
+    },
+    {
+     "type": "judge_confident_errors",
+     "severity": "high"
+    },
+    {
+     "type": "judge_risk_coverage",
+     "severity": "info"
+    },
+    {
+     "type": "_numbers",
+     "kappa": 0.49264381639607135,
+     "ece": 0.19252527242937412,
+     "ece_p": null,
+     "gap": null,
+     "gap_p": null
+    }
+   ],
+   "ece_threshold_0.05": true,
+   "ece_threshold_0.10": true,
+   "accuracy": 0.6696165191740413,
+   "drift_from_mnli_matched": [
+    {
+     "type": "distribution_drift",
+     "severity": "high",
+     "title": "Population Stability Index (PSI)"
+    },
+    {
+     "type": "distribution_drift",
+     "severity": "medium",
+     "title": "Two-sample Kolmogorov-Smirnov"
+    },
+    {
+     "type": "_numbers",
+     "psi": 0.3725259834124546,
+     "ks_d": 0.38612081622103306
+    }
+   ]
+  }
+ }
+}
