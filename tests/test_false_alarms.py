@@ -317,3 +317,26 @@ def test_large_miscalibration_keeps_high_severity():
     judge = ["a" if c else "b" for c in correct]
     res = analyze_judge(gold, judge, confidence=list(conf), seed=0)
     assert _sev(judge_findings(res), "judge_calibration") == "high"
+
+
+# GSM8K study: aligned matching finds one train problem reused with new
+# names and numbers in unmodified GSM8K. One such copy in 1,319 is listed and
+# rated low. A 1% share of aligned copies is high, and 3 copies are medium.
+def test_aligned_copies_are_rated_by_share():
+    def summ(n_test, n_match):
+        return {
+            "summary": {
+                "n_test": n_test,
+                "n": 13,
+                "mean_max_containment": 0.01,
+                "n_coverage_ge_0_5": 0,
+                "n_coverage_ge_0_8": 0,
+                "n_match_ge_0_8": n_match,
+            }
+        }
+
+    assert contamination_findings(summ(1319, 1))[0]["severity"] == "low"
+    assert "Inspect them by hand" in contamination_findings(summ(1319, 1))[0]["summary"]
+    assert contamination_findings(summ(1319, 3))[0]["severity"] == "medium"
+    assert contamination_findings(summ(1319, 14))[0]["severity"] == "high"
+    assert contamination_findings(summ(100, 1))[0]["severity"] == "high"

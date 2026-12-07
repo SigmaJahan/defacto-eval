@@ -379,25 +379,44 @@ def judge_findings(result: dict) -> list:
 # many test items show one, and at least this share of the test set.
 MIN_PARTIAL_MATCHES = 3
 PARTIAL_MATCH_SHARE = 0.002
+MIN_COPIES = 2
+HIGH_COPY_SHARE = 0.01
 
 
 def contamination_findings(result: dict) -> list:
     s = result.get("summary", {})
     mean = _num(s.get("mean_max_containment"))
     # Token coverage counts a copy with a few changed words; older results lack it.
-    n_high = s.get("n_coverage_ge_0_8", s.get("n_containment_ge_0_8", 0))
+    # The match score adds aligned coverage, which counts copies with several
+    # replaced words. Partial matches stay on n-gram coverage, since templated
+    # but unrelated problems align at 0.5 more often (0.7% of clean GSM8K).
+    n_ngram = s.get("n_coverage_ge_0_8", s.get("n_containment_ge_0_8", 0))
+    n_high = max(n_ngram, s.get("n_match_ge_0_8", n_ngram))
     n_half = s.get("n_coverage_ge_0_5", s.get("n_containment_ge_0_5", 0))
     n_test = s.get("n_test") or 0
     # Unrelated items that share a problem template reach 50% coverage now and
     # then (1 of 1,319 unmodified GSM8K test items). A partial match counts as
     # contamination only when several items show it.
     min_partial = max(MIN_PARTIAL_MATCHES, math.ceil(PARTIAL_MATCH_SHARE * n_test))
-    if n_high:
+    # One n-gram copy (verbatim or lightly edited) is rated high, as before.
+    # Copies found only by alignment (several words replaced, names and
+    # numbers changed) are rated by their share of the test set. Unmodified
+    # GSM8K holds one train problem reused with new names and numbers (0.08%
+    # of the test set). It is listed and rated low. High needs 1%.
+    min_copies = max(MIN_COPIES, math.ceil(PARTIAL_MATCH_SHARE * n_test))
+    if n_ngram or (n_high and n_test and n_high / n_test >= HIGH_COPY_SHARE):
         sev = "high"
-    elif n_half >= min_partial or (mean or 0) >= 0.5:
+    elif n_high >= min_copies or n_half >= min_partial or (mean or 0) >= 0.5:
         sev = "medium"
     else:
         sev = "low"
+    copy_note = (
+        f" {n_high} item(s) match one train item at 80% or more, below the "
+        f"{min_copies} copies or {HIGH_COPY_SHARE:.0%} of the test set needed to rate "
+        "this higher. Inspect them by hand."
+        if n_high and sev == "low"
+        else ""
+    )
     partial_note = (
         f" {n_half} item(s) reach 50%, fewer than the {min_partial} needed to rate this as "
         "contamination. Shared problem templates produce isolated matches like these. "
@@ -413,9 +432,10 @@ def contamination_findings(result: dict) -> list:
             "title": "Benchmark contamination (n-gram overlap)",
             "summary": (
                 f"{n_high} of {s.get('n_test')} test items have at least 80% of their tokens "
-                f"inside {s.get('n')}-grams shared with one train item, and {n_half} have at "
-                f"least 50%. Mean maximum n-gram containment {_f(mean, '.3f')}."
+                f"inside {s.get('n')}-grams shared with one train item or aligned to one train "
+                f"item, and {n_half} have at least 50% n-gram coverage. Mean maximum n-gram containment {_f(mean, '.3f')}."
                 + partial_note
+                + copy_note
                 + (
                     f" {n_short} test item(s) are shorter than {s.get('n')} tokens and were "
                     "tested for exact copies only."
@@ -435,6 +455,7 @@ def contamination_findings(result: dict) -> list:
                     "n_containment_ge_0_8": s.get("n_containment_ge_0_8"),
                     "n_coverage_ge_0_5": s.get("n_coverage_ge_0_5"),
                     "n_coverage_ge_0_8": s.get("n_coverage_ge_0_8"),
+                    "n_match_ge_0_8": s.get("n_match_ge_0_8"),
                 }
             ),
         }

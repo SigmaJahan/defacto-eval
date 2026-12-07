@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from defacto.leakage import (
@@ -7,6 +8,7 @@ from defacto.leakage import (
     near_duplicates_minhash,
     ngram_containment,
 )
+from defacto.report import contamination_findings
 
 
 def test_containment_identical():
@@ -89,3 +91,64 @@ def test_identity_probe_held_out():
     assert res["balanced_accuracy"] > 0.9
     assert res["n_train"] + res["n_test"] == 40
     assert res["p_value"] < 0.05
+
+
+def test_item_copied_past_boilerplate_cutoff_is_still_found():
+    # A long test item copied into more train items than max_train_freq has
+    # every n-gram marked boilerplate. Whole-item exact match must still find it.
+    rng = np.random.default_rng(0)
+    vocab = [f"w{i}" for i in range(5000)]
+    train = [" ".join(rng.choice(vocab, size=30)) for _ in range(500)]
+    copied = " ".join(rng.choice(vocab, size=30))
+    train += [copied] * 20
+    clean = " ".join(rng.choice(vocab, size=30))
+    res = ngram_containment(train, [copied, clean], n=13, max_train_freq=10)
+    assert res["per_test"][0]["coverage"] == 1.0
+    assert res["per_test"][0]["match"] == "exact"
+    assert res["per_test"][1]["coverage"] in (0.0,) or res["per_test"][1]["max_containment"] == 0.0
+
+
+def _swap(text, frac, rng):
+    words = text.split()
+    for i in rng.choice(len(words), max(1, round(frac * len(words))), replace=False):
+        words[i] = words[i] + "x"
+    return " ".join(words)
+
+
+def test_copies_with_several_replaced_words_are_found():
+    # GSM8K study: with 4 of 45 words replaced, few 13-grams survive and
+    # n-gram coverage fell to a median near 0.47. Aligned coverage finds them.
+    rng = np.random.default_rng(0)
+    vocab = [f"w{i}" for i in range(3000)]
+    train = [" ".join(rng.choice(vocab, size=45)) for _ in range(400)]
+    copies = [_swap(train[i], 0.10, rng) for i in range(40)]
+    clean = [" ".join(rng.choice(vocab, size=45)) for _ in range(40)]
+    res = ngram_containment(train, copies + clean, n=13)
+    score = np.array([r["match_score"] for r in res["per_test"]])
+    assert np.mean(score[:40] >= 0.8) >= 0.9
+    assert np.all(score[40:] < 0.5)
+    assert res["summary"]["n_match_ge_0_8"] >= 36
+    assert contamination_findings(res)[0]["severity"] == "high"
+    off = ngram_containment(train, copies, n=13, align=False)
+    assert off["summary"]["n_match_ge_0_8"] < 20
+
+
+def test_alignment_ignores_a_shared_template():
+    rng = np.random.default_rng(1)
+    vocab = [f"w{i}" for i in range(3000)]
+    tpl = "the following is a problem read it carefully and answer with one number at the end"
+    train = [f"{tpl} " + " ".join(rng.choice(vocab, size=30)) + " final answer" for _ in range(400)]
+    test = [f"{tpl} " + " ".join(rng.choice(vocab, size=30)) + " final answer" for _ in range(50)]
+    res = ngram_containment(train, test, n=13)
+    assert max(r["aligned_coverage"] for r in res["per_test"]) < 0.3
+    assert contamination_findings(res)[0]["severity"] == "low"
+
+
+def test_reordered_copies_are_found():
+    rng = np.random.default_rng(2)
+    vocab = [f"w{i}" for i in range(3000)]
+    sents = [[" ".join(rng.choice(vocab, size=12)) + " ." for _ in range(4)] for _ in range(300)]
+    train = [" ".join(s) for s in sents]
+    copies = [" ".join(s[::-1]) for s in sents[:30]]
+    res = ngram_containment(train, copies, n=13)
+    assert np.mean([r["match_score"] >= 0.8 for r in res["per_test"]]) >= 0.9
