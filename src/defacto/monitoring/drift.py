@@ -61,11 +61,9 @@ def _psi_null_p(
     each bin is drawn from Dirichlet(reference counts + 1 / bins), and the
     monitoring counts from a multinomial with those shares. With bin edges at
     reference order statistics on continuous data, the bin shares follow a
-    Dirichlet whose parameters sum to n + 1, which these parameters match.
-    The test then holds its level at small sample sizes. An earlier prior of
-    counts + 0.5 summed to n + bins / 2, gave too narrow a null and raised
-    false alarms in 7.6% of runs at n = 30 with 10 bins (5.75% now, 2,000
-    seeds). Each simulation costs one draw per bin, whatever the number of
+    Dirichlet whose parameters sum to n + 1, and these parameters match it.
+    At n = 30 with 10 bins the test rejected in 5.75% of 2,000 null runs at a
+    nominal 5%. Each simulation costs one draw per bin, whatever the number of
     rows.
 
     Returns the Monte Carlo p-value and the median PSI under no shift.
@@ -125,7 +123,7 @@ def psi(
     cannot stretch the bins and hide a shift in the bulk of the data. Tied
     quantiles, as in discrete scores, merge into fewer bins.
     ``binning="uniform"`` uses fixed-width bins over the combined range of both
-    samples, the method before version 0.3.
+    samples, as DeFacto 0.2.0 did.
 
     The epsilon term prevents log-of-zero; the per-bin proportions are
     renormalized so they still sum to one.
@@ -280,8 +278,8 @@ def ks_two_sample(
     ``method`` picks the p-value. ``"asymptotic"`` uses the Kolmogorov
     distribution, which is accurate for large samples of continuous values.
     With ties (such as Likert scores) or small samples it is far too
-    conservative: at n = 10, or on 5-point scores, it rejected 0.1% to 1.25%
-    of the time at a nominal 5%. ``"permutation"`` shuffles the pooled sample
+    conservative: at n = 10, or on 5-point scores, it rejected 0.5% to 1.5%
+    of the time at a nominal 5% (validation/FINDINGS.md, finding 21). ``"permutation"`` shuffles the pooled sample
     ``n_permutations`` times and counts how often ``D`` is at least as large.
     ``"auto"`` (the default) uses the permutation test when the samples share
     any tied value or the smaller one has fewer than 1,000 values, as long as
@@ -294,8 +292,7 @@ def ks_two_sample(
     statistically significant. ``D`` itself is the effect size, the largest
     gap between the two cumulative distributions. ``flagged`` requires both
     ``p_value < alpha`` and ``D >= min_effect``. The default 0.1 matches a
-    shift of about a quarter of a standard deviation in a normal score, which
-    is near where PSI on 10 bins reaches its 0.1 review threshold.
+    mean shift of about a quarter of a standard deviation in a normal score.
     """
     exp, drop_e = _sample(expected, "expected", nan_policy)
     act, drop_a = _sample(actual, "actual", nan_policy)

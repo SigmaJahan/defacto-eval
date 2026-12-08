@@ -1,12 +1,13 @@
-"""Power of each DeFacto test against the best test that knows the alternative.
+"""Power of each DeFacto test against a reference test told the alternative.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/power_ceiling.py [--seeds 400]
+    PYTHONPATH=src python validation/experiments/power_ceiling.py [--seeds 400]
 
 The data generators are those of error_rates.py. For each planted problem we
 run reference tests that are told the form of the alternative, which no audit
-tool can know. Their power is an upper limit for any test of the same null at
-that n. The gap between a DeFacto test and its reference is the price of
-testing without knowing the alternative.
+tool can know. The gap between a DeFacto test and its reference is the price
+of testing without knowing the alternative. Monte Carlo error can put a
+DeFacto test slightly above its reference (calibration at n = 30, see
+tables/power_ceiling.md).
 
 Reference tests, all at alpha 0.05:
 

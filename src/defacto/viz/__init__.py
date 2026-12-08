@@ -1,4 +1,4 @@
-"""Visualization for VeriScope results (requires the optional ``viz`` extra)."""
+"""Visualization for DeFacto results (requires the optional ``viz`` extra)."""
 
 from __future__ import annotations
 

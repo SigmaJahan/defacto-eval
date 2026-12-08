@@ -5,7 +5,7 @@ The items are those at or above the matched cosine level of
 contamination_benchmarks.py (0.824, the level that calls as many clean items
 copies as DeFacto) and below DeFacto's copy level, read by hand.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/math_embed_inspect.py
+PYTHONPATH=src python validation/experiments/alternatives/math_embed_inspect.py
 """
 
 import json

@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """60 random clean MATH test items at DeFacto's copy level, each beside its matched train item, for reading by hand.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/math_inspect.py
+PYTHONPATH=src python validation/experiments/alternatives/math_inspect.py
 """
 
 import os

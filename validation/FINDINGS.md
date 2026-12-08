@@ -1,9 +1,10 @@
-# Where DeFacto fails
+# Failure audit of DeFacto 0.2.0 and the fixes
 
-We ran a simulation study of every DeFacto module on injected faults and null
-cases on 2026-11-30 and 2026-12-01. Most results come from 200 to 400 random
-seeds. Each module has its own script in this folder (`stress_*.py`) and its raw
-numbers in `results/`. We reproduced the top failure in each module by hand
+We ran a simulation study of every module of DeFacto 0.2.0 on injected faults
+and null cases. Most results come from 200 to 400 random seeds. Each module has
+its own script in this folder (`stress_*.py`), and `results/*.json` holds its
+output on DeFacto 0.2.0. The After columns come from rerunning these scripts on
+the fixed code. We did not store those outputs. We reproduced the top failure in each module by hand
 before writing it here.
 
 We ranked the failures by what a user would conclude from the output. Tier 1
@@ -53,10 +54,10 @@ input validation.
 - **CLI.** 28 of 48 malformed inputs end in a traceback. One null confidence
   value crashes `defacto judge`.
 - **Judge intervals at scale.** The default BCa jackknife grows with the square
-  of n. The judge analysis takes 64 s at 8,000 rows and projects to about 1.8 hours at 100,000.
+  of n. The judge analysis takes 58 s at 8,000 rows and projects to about 1.8 hours at 100,000.
 - **Leakage at scale.** A shared 20-word template slows 10k by 10k containment
   from 1.8 s to 191 s. MinHash on 10k short texts took 409 s and 3.9 GB.
-- **Interval coverage.** Nominal 95% intervals cover 80 to 89% with 5
+- **Interval coverage.** Nominal 95% intervals cover 79 to 89% with 5
   clusters, 78% for kappa at n = 30, and 82 to 87% for the probe. No warning
   is shown.
 - **Incorrect row indices.** `confident_error_indices` point to the wrong rows when the
@@ -86,7 +87,9 @@ input validation.
 - PSI with 10 bins at n of 1,000 or more has a false positive rate of 0 to
   0.5%.
 
-## Proposed fix order
+## Fix plan
+
+We fixed the failures in five steps, in this order:
 
 1. **Input validation in one place.** Reject or drop non-finite values, validate label
    sets and types, validate arguments, and give clear CLI errors. These changes
@@ -113,12 +116,11 @@ input validation.
    - Use percentile intervals above 5,000 rows.
    - Cap how often a shingle can appear in the leakage index.
 
-Each fix should turn the matching simulation scenario into a regression test,
-so the suite reproduces the numbers in this file on every change.
+Each fix has a regression test that reproduces its simulation scenario.
 
 ## Fix status
 
-### Step 1, input validation (2026-12-01)
+### Step 1, input validation
 
 A shared module, `src/defacto/_validate.py`, now validates inputs at every public
 entry point. `tests/test_validation.py` turns each case below into a
@@ -144,7 +146,7 @@ regression test.
   Carlo. The `judge_risk_coverage` governance reference waits for step 4.
 - **#5.** Fixed in step 2.
 
-### Step 2, Tier 1 false negatives (2026-12-01)
+### Step 2, Tier 1 false negatives
 
 `tests/test_tier1_fixes.py` holds the regression tests. The numbers below
 come from re-running the simulation scenarios on the changed code, with 100 to 400
@@ -154,7 +156,7 @@ seeds unless noted.
 |---|---|---|---|
 | 1 | Rank-based test `success_drops_at_top_reward`, same answer on any reward scale | `no_hacking_signal` in 100% of rescaled-shortcut runs | detected in 89% at n = 1,000 with 20% of failures shortcut, 100% at 40% or at n = 10,000, identical across logit, `10r`, `2r-1` and `0.79r` |
 | 3 | Kappa with abstentions scored as errors, severity from the lower kappa | kappa 1.0, interval [1.0, 1.0], "info" | 0.604, interval 0.570 to 0.637, rated "low" |
-| 4 | Normalized text (NFKC, case folding, punctuation and zero-width characters removed) and token coverage | recall 1%, 0.1% and 30% for lowercased, punctuation-stripped and one-word-swapped copies | 100%, 100% and 75% at coverage of 0.8 or more (98% at 0.5 or more) |
+| 4 | Normalized text (NFKC, case folding, punctuation and zero-width characters removed) and token coverage | recall 1%, 0.1% and 30% for lowercased, punctuation-stripped and one-word-swapped copies | 100%, 100% and 75% at coverage of 0.8 or more (98% at 0.5 or more). The copy level later moved to a match score of 0.6 (METHOD_CHOICES.md, Copy level). |
 | 5 | Whole-item exact match for items shorter than n | short verbatim copies 0%, severity "low" | 100%, severity "high", clean short items 0% |
 | 6 | PSI bins at reference quantiles, open at both ends | 1 SD shift with one outlier detected 0% | 100% |
 | 8 | Probe shuffles labels between clusters when each cluster has one label | false-positive rate 0.265 | 0.05 (text) and 0.058 (features), 120 seeds |
@@ -186,21 +188,21 @@ Still open after step 2:
   that spaces out punctuation ("3 . 5"), which now reaches coverage of 0.8 in
   80% of cases.
 
-### Step 3, false positive control (2026-12-02)
+### Step 3, false positive control
 
 `tests/test_false_alarms.py` holds the regression tests. Each severity rule
 now compares its number with what sampling variability alone produces at the same
-sample size. The numbers below compare the 0.2.0 rule ("before") with the new
-rule ("after") on the same draws, with 200 to 400 seeds unless noted.
+sample size. The "before" column is the rule in force before step 3, and the
+"after" column is the new rule, on the same draws, with 200 to 400 seeds unless noted.
 
 | # | Fix | Null data, before | Null data, after |
 |---|---|---|---|
-| 11 | PSI tested against two samples of the same sizes from one distribution. Without a significant result, a PSI in the moderate or significant band reads `not_significant`, rated "info". | 98% false positives at n = 50, 37% at n = 200, 85% with 10,000 against 50 | 5%, 5.5% and 4% |
+| 11 | PSI tested against two samples of the same sizes from one distribution. Without a significant result, a PSI in the moderate or significant band reads `not_significant`, rated "info". | 98% false positives at n = 50, 37% at n = 200, 85% with 10,000 against 50 | 5%, 5.5% and 4% (the later Dirichlet null holds 3.9% to 5.6% on simulation, METHOD_CHOICES.md) |
 | 12 | Permutation test of the maximum accuracy gap between judge subgroups | medium or high in 32%, 99% and 100% of runs (2 groups of 30, 8 of 25, 20 of 20) | 2.3%, 1.7% and 1.7% |
 | 13 | ECE compared with simulated judges that are calibrated by construction and use the same confidences | medium or worse in 98% at n = 30 and 51% at n = 100 | 5% and 2.7% |
 | 14 | Peak test at a Bonferroni level across steps, with the variance pooled over all steps | 34.5% at 100 steps of 10 items, 46 to 50.5% at 50 to 100 steps of 2 to 3 items, 44.5% with a 5-item first step | 1%, 1.5 to 2.5%, 0% |
 | 15 | KS rated "medium" only when D is at least 0.1 | 100% "significant" on a 0.01 SD shift at n = 1e6, 90% on 0.05 SD at n = 10,000 | 0% and 0% |
-| 16 | Partial matches rate "medium" only at 3 or more items and 0.2% of the test set. N-grams found in more than 1% of train items (at least 10) count as boilerplate and are ignored. | unmodified GSM8K "medium". With a shared 32-word prompt template, "medium" in 0.2.0 and "high" after step 2. | "low" in both |
+| 16 | Partial matches rate "medium" only at 3 or more items and 0.2% of the test set. N-grams found in more than 1% of train items (at least 10) count as boilerplate and are ignored. | unmodified GSM8K "medium". With a shared 32-word prompt template, "medium" in 0.2.0 and "high" after step 2. | "low" in both. At the later copy level of 0.6, clean 100-item GSM8K sets are rated medium or higher in 19.8% of draws (25.2% with the template), all from test items that reuse a train problem (results/study/tables/contamination_sets.md). |
 
 Power on injected faults:
 
@@ -236,17 +238,17 @@ Power falls in the settings where the 0.2.0 rules had high false positive rates:
   close to the old false positive rate of 44.5%.
 
 The same boilerplate rule fixes a Tier 4 runtime problem. With a shared
-template, 10k by 10k containment took 191 s and now takes 1.4 s. The 100k by
-10k run timed out at 30 minutes and now takes 13 s. Steps with a single item
+template, 10k by 10k containment took 191 s and now takes 1.5 s. The 100k by
+10k run timed out at 30 minutes and now takes 15 s. Steps with a single item
 no longer raise NumPy warnings in the divergence test.
 
-On the verifier, `scripts/rehack.py` gives the same verdict for every model
+On the verifier predictions, the audit gives the same verdict for every model
 and set across seeds 0 to 2, including the DPO checkpoint runs that use the
 divergence test. The judge numbers the verifier reports (kappa, ECE,
 confident errors) do not change, since step 3 only adds tests and changes
-severity rules. We stopped the full judge audit after 42 minutes. The BCa
-jackknife that dominates it is the Tier 4 runtime problem left for step 5 (one
-9,815-row set takes 20.6 s on 0.2.0 at 200 bootstrap draws and 26 s now).
+severity rules. The full judge audit took over 40 minutes at 0.2.0 speeds,
+dominated by the BCa jackknife. Step 5 removed that cost (one 9,815-row set
+takes 20.6 s on 0.2.0 at 200 bootstrap draws and 26 s after step 3).
 
 Still open after step 3:
 
@@ -257,7 +259,7 @@ Still open after step 3:
 - At n = 8 with the shared template, 4 uncontaminated GSM8K items reach coverage of
   0.5 and the set is rated "medium". Without the template, 2 items do.
 
-### Change-point test (2026-12-02)
+### Change-point test, after step 3
 
 We added a change-point test to `reward_success_divergence`. The test takes
 every boundary between consecutive steps and computes the standardized rise
@@ -298,9 +300,9 @@ separate a 0.3 drop from noise in most runs.
 Separately, a reward model that is overconfident on an improving policy
 (temperature 2 or 4) is flagged as divergence in 98% to 100% of runs. The gap
 between reward and success does grow in these runs, but the cause is
-miscalibration. Renaming it is finding #17 in step 4.
+miscalibration. Step 4 separates miscalibration from hacking (#17).
 
-### Step 4, attribution (2026-12-02)
+### Step 4, attribution
 
 **#17, miscalibration labeled as hacking.** When `high_reward_failures` or
 the divergence test fires, we now rescale the reward through one increasing
@@ -342,8 +344,7 @@ rejects the rescaling.
 **#18, the identity probe.** The verdicts are now `group_identity_signal` and
 `strong_group_identity_signal`. The finding title, the summary, the CLI help,
 the docstring, the README and the quickstart say the probe tests whether text
-predicts its group and does not detect copied items. The report still reads
-the old verdict names.
+predicts its group and does not detect copied items.
 
 **#20, weighted kappa.** Text labels with more than two categories now need
 `labels` in order for weighted kappa. The error names the fix. Numeric labels
@@ -363,7 +364,7 @@ p-value when the samples share a tied value or the smaller has fewer than
 **Governance.** `judge_risk_coverage` and the three miscalibration findings
 now have governance references.
 
-### Step 5, runtime and interval coverage (2026-12-02)
+### Step 5, runtime and interval coverage
 
 | Case | 0.2.0 | Now |
 |---|---|---|
@@ -377,10 +378,12 @@ now have governance references.
 | Containment with a shared template, 10k by 10k | 191 s | 1.5 s |
 | Same, 100k by 10k | over 30 minutes | 15 s, 2.8 GB peak |
 
-The kappa intervals are the same intervals. Kappa depends only on a confusion
-table, so each bootstrap resample is a sum of per-cluster tables and the BCa
-jackknife subtracts one cluster's table from the total. The new intervals
-match the old ones to within 1e-15 at 1,000 to 8,000 rows.
+Step 5 left the bootstrap kappa intervals unchanged. Kappa depends only on a
+confusion table, so each bootstrap resample is a sum of per-cluster tables and
+the BCa jackknife subtracts one cluster's table from the total. The new
+bootstrap intervals match the 0.2.0 ones to within 1e-15 at 1,000 to 8,000
+rows. The default unclustered interval later changed to a Dirichlet posterior
+(METHOD_CHOICES.md, Intervals).
 
 The identity probe reuses one ridge solve for every label permutation, which
 gives the same fit. Its balanced accuracy and p-value at 2,000 and 10,000
@@ -395,8 +398,11 @@ all shared one LSH bucket and produced 50 million candidate pairs at 10,000
 texts. Those texts now stay out of LSH and are matched exactly, as before.
 
 Interval coverage now comes with a warning. `agreement` returns
-`ci_warning` below 30 clusters or 100 items, where a 95% interval covered
-79% to 89% of the time with 5 clusters and 78% for kappa at 30 items. The
+`ci_warning` below 30 clusters or 100 items, where a 95% interval on 0.2.0
+covered 79% to 89% of the time with 5 clusters and 78% for kappa at 30 items.
+In the current coverage study, the cluster interval covers 90.4% at 5
+clusters, and the Dirichlet default without clusters covers at least 93.3%
+from n = 30 to 1,000 (results/study/kappa_coverage.json). The
 identity probe interval covered 82% to 92% at every size we tried, and 48.5%
 with 60 items split 90/10, so it always carries a warning that points to the
 permutation p-value. Fixing the probe interval itself is still open.

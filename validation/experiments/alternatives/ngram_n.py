@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """Contamination recall and clean false calls for n-gram sizes 8, 10, 13 and 16.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/ngram_n.py
+PYTHONPATH=src python validation/experiments/alternatives/ngram_n.py
 """
 
 import os

@@ -1,16 +1,14 @@
-"""Split/dataset-identity probe: does the text itself leak which group it came from?
+"""Split/dataset-identity probe: does the text itself reveal which group it came from?
 
-This generalizes the published evaluation-gap diagnostic, where a classifier
-predicting *program identity* from within-program evaluation features reached
-0.62 accuracy versus 0.026 chance, exposing data leakage. Here a ridge linear
-probe on hashed n-gram features predicts group membership.
+A ridge linear probe on hashed n-gram features predicts which group each text
+came from. Accuracy above chance means the groups differ in a way a model can
+learn, so a score computed across them can reward that difference.
 
 The reported accuracy is held-out: clusters are split into probe-train and
 probe-test, the ridge fits on train and is scored on test. In-sample accuracy
-would be meaningless here, because the ridge has more features than examples
+would be uninformative here, since the ridge has more features than examples
 and can fit any labeling, so an in-sample permutation test has no power. The
-held-out number, with a permutation test and cluster bootstrap computed on it,
-does not overfit and answers the question honestly.
+permutation test and the cluster bootstrap both use the held-out score.
 """
 
 from __future__ import annotations
@@ -112,7 +110,7 @@ def _cluster_split(clusters: list, test_size: float, seed: int) -> tuple[list, l
     if len(uniq) < 2:
         raise InputError("the probe needs at least two clusters")
     if not 0.0 < test_size < 1.0:
-        raise InputError("held_out must be a fraction in (0, 1)")
+        raise InputError("test_size must be a fraction in (0, 1)")
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(uniq))
     n_test = min(max(1, int(round(len(uniq) * test_size))), len(uniq) - 1)
@@ -152,7 +150,7 @@ def identity_probe(
     Clusters are split into probe-train and probe-test (the ``held_out``
     fraction). A ridge classifier fits on train and is scored on test. The
     returned balanced accuracy, permutation p-value, and cluster-bootstrap CI
-    are all computed on that held-out score, so the probe cannot overfit.
+    are all computed on that held-out score, so overfitting cannot inflate them.
 
     The probe measures whether the text reveals which group it came from,
     such as its source, split or program. A signal means the groups differ in

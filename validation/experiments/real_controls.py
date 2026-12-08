@@ -1,9 +1,10 @@
 """False alarm rate and detection rate on real verifier predictions, with known controls.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/real_controls.py [--reps 1000]
+    PYTHONPATH=src python validation/experiments/real_controls.py [--reps 1000]
 
 Reads the saved per-item predictions of the NLI claim verifier (4 models,
-3 training seeds) in ../defacto-verifier/runs/preds/. Needs no GPU. Writes
+3 training seeds) from the verifier study's saved predictions (directory set
+by DEFACTO_VERIFIER_DIR), under runs/preds/. Needs no GPU. Writes
 validation/results/study/real_controls.json.
 
 Each replicate picks one of the 12 model and seed runs at random, draws n
@@ -30,9 +31,9 @@ Control close to no problem:
                         overstated. Temperature scaling left 9 of the 12
                         runs with held-out ECE 0.025 to 0.078 (p = 0.001),
                         so it is not used. Drawing from one fixed held-out
-                        half, as a first version did, also inflates the
-                        rate: the draws then share one set of outcomes and
-                        its sampling noise.
+                        half also inflates the rate, since the draws share
+                        one set of outcomes and its sampling noise
+                        (ece_null_validity.json).
 
 Controls with a problem documented in the full data:
     drift_anli          Reference n items of MNLI matched, monitoring n
@@ -42,8 +43,8 @@ Controls with a problem documented in the full data:
                         0.1 effect floor, so a flag here is a flag on a
                         negligible shift.
     subgroup_hans       n HANS items, 3 heuristic groups, scored as 2 classes.
-    subgroup_genres     n MNLI matched items, 5 genres, true gaps 0.03 to 0.07.
-    calibration_raw     Raw MNLI matched confidences, true ECE 0.03 to 0.22.
+    subgroup_genres     n MNLI matched items, 5 genres, true gaps 0.015 to 0.067.
+    calibration_raw     Raw MNLI matched confidences, true ECE 0.03 to 0.28.
 """
 
 from __future__ import annotations

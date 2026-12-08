@@ -1,6 +1,6 @@
 """Validity of the ECE test's p-value on real confidences, and what inflates it.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/ece_null_validity.py [--reps 20000]
+    PYTHONPATH=src python validation/experiments/ece_null_validity.py [--reps 20000]
 
 Uses the MNLI matched confidences of the 12 verifier runs in real_controls.py.
 For each design, `reps` draws of n items, a uniform test of the p-values

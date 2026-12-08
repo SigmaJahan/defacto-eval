@@ -1,8 +1,9 @@
-"""Coverage of the kappa intervals, iid and cluster bootstrap.
+"""Coverage of the kappa intervals.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/kappa_coverage.py
+    PYTHONPATH=src python validation/experiments/kappa_coverage.py
 
-Reuses the simulation in validation/stress_judge.py (sec_coverage): planted
+The intervals are the Dirichlet default, BCa and percentile without clusters,
+and cluster BCa with them. Reuses the simulation in validation/stress_judge.py (sec_coverage): planted
 joint label distributions with a known population kappa at n of 30, 100 and
 1,000, and clustered data with 5 to 100 clusters of 10 items. Writes
 validation/results/study/kappa_coverage.json.

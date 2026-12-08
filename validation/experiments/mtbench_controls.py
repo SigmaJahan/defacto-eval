@@ -1,9 +1,10 @@
 """Real LLM-as-judge controls: GPT-4 pairwise verdicts against human verdicts on MT-Bench.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/mtbench_controls.py [--reps 1000]
+    PYTHONPATH=src python validation/experiments/mtbench_controls.py [--reps 1000]
 
-Data: lmsys/mt_bench_human_judgments (CC BY 4.0), in
-defacto-verifier/data/mtbench. Each of the 3,355 human judgments of a pair of
+Data: lmsys/mt_bench_human_judgments (CC BY 4.0), in the verifier study's
+saved data (directory set by DEFACTO_VERIFIER_DIR), under data/mtbench.
+Each of the 3,355 human judgments of a pair of
 answers to one of 80 questions is joined to GPT-4's verdict on the same pair
 and turn. Labels are first model wins, second model wins, or tie, with the
 models in alphabetical order. GPT-4's "tie (inconsistent)" (its verdict

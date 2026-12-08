@@ -1,6 +1,6 @@
 """Minimum detectable effect (80% power at alpha 0.05) of each DeFacto test, by n.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/detectable_effect.py [--seeds 400]
+    PYTHONPATH=src python validation/experiments/detectable_effect.py [--seeds 400]
 
 Uses the data generators of error_rates.py. For each test and n, the
 effect is found by bisection: power is estimated with `seeds` replicates at

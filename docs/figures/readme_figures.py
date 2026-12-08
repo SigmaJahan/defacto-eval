@@ -1,8 +1,9 @@
 """Draw the README figures into docs/_static/.
 
 lifecycle.png maps each failure DeFacto detects to the stage where it enters a
-model's life. The other six figures each run DeFacto on simulated data, so the
-numbers come from the library. Run from the repository root:
+model's life. The ECE, collapse and drift figures run DeFacto on simulated
+data. The contamination, reliability and reward figures are schematics drawn
+from simulated data. Run from the repository root:
 
     python docs/figures/readme_figures.py
 """
@@ -207,9 +208,9 @@ def ece_test():
     n = 30
     conf = np.random.default_rng(3).uniform(0.55, 0.95, n)
     bins, _ = _bin_indices(conf, 15, "equal_width")
-    null = _calibrated_ece_null(conf, bins, 15, 20_000, 0)
+    null, _ = _calibrated_ece_null(conf, bins, 15, 20_000, 0)
     over = (np.random.default_rng(105).random(n) < conf - 0.25).astype(int)
-    obs = ece(conf, over, n_sim=20_000, seed=1)
+    obs = ece(conf, over, n_sim=20_000, seed=1, test="ece")
     q95 = float(np.quantile(null, 0.95))
     share = float((null >= 0.10).mean())
     ax.hist(
@@ -226,7 +227,7 @@ def ece_test():
     ax.text(
         0.095,
         top * 1.02,
-        f"threshold 0.10\n{share:.0%} false positives",
+        f"0.2.0 fixed threshold 0.10\n{share:.0%} of calibrated judges flagged",
         color=RED,
         ha="right",
         va="bottom",

@@ -47,14 +47,6 @@ def numeric_array(values, name: str) -> np.ndarray:
     return arr
 
 
-def nonfinite_mask(*arrays: np.ndarray) -> np.ndarray:
-    """Rows where any of ``arrays`` holds NaN or an infinity."""
-    mask = np.zeros(arrays[0].shape, dtype=bool)
-    for a in arrays:
-        mask |= ~np.isfinite(a)
-    return mask
-
-
 def finite_rows(
     arrays: dict[str, np.ndarray], nan_policy: str = "raise"
 ) -> tuple[dict[str, np.ndarray], np.ndarray]:

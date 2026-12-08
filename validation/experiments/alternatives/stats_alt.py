@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """Alternative statistics on the error_rates.py generators: KS against Anderson-Darling and Mann-Whitney for drift, ECE against the mean gap for calibration, max gap against chi-square for subgroups.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/stats_alt.py
+PYTHONPATH=src python validation/experiments/alternatives/stats_alt.py
 """
 
 import os

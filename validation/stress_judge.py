@@ -1,7 +1,7 @@
 """Adversarial stress test of defacto.judge and analyze_judge.
 
 Run from the repo root:
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/stress_judge.py
+    PYTHONPATH=src python validation/stress_judge.py
 
 Writes validation/results/judge.json. Every reference value is computed here
 from textbook formulas with NumPy, independently of the library code.
@@ -33,7 +33,11 @@ from defacto.judge import (
 from defacto.report.build import judge_findings
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERIFIER = os.path.join(os.path.dirname(ROOT), "defacto-verifier")
+# Saved predictions and data from the verifier study. Set DEFACTO_VERIFIER_DIR
+# when the verifier repository is not next to this one.
+VERIFIER = os.environ.get(
+    "DEFACTO_VERIFIER_DIR", os.path.join(os.path.dirname(ROOT), "defacto-verifier")
+)
 PREDS = os.path.join(VERIFIER, "runs", "preds", "seed0")
 CHAOS = os.path.join(VERIFIER, "data", "chaosnli", "chaosNLI_mnli_m.jsonl")
 OUT = os.path.join(ROOT, "validation", "results", "judge.json")
@@ -222,7 +226,7 @@ def sec_correctness():
         f1d.append(max(abs(rep["labels"][str(l)]["f1"] - v) for l, v in rf.items()))
     out["ece_max_abs_diff"] = max(ed)
     out["f1_max_abs_diff"] = max(f1d)
-    # ECE boundary: confidence exactly on a bin edge (k/15) goes to which bin?
+    # Confidence exactly on a bin edge (k/15).
     conf_edge = np.array([1 / 15] * 10 + [0.0] * 0)
     corr_edge = np.array([1] * 10)
     out["ece_bin_edge_note"] = {

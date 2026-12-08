@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """ECE test, Spiegelhalter's Z and their exact min-p combination.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/cal_spiegel.py
+PYTHONPATH=src python validation/experiments/alternatives/cal_spiegel.py
 
 All three p-values come from one set of 1,000 outcome vectors drawn from the
 confidences (consistency resampling), so the combination is exact. Spiegelhalter's

@@ -2,7 +2,7 @@
 
 Run from the repo root:
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/stress_leakage.py [section ...]
+    PYTHONPATH=src python validation/stress_leakage.py [section ...]
 
 Sections: power rates false_alarms neardup edges probe_null probe_power
 probe_contam scale. With no argument every section runs. Results merge into

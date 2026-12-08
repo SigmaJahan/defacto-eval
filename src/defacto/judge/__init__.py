@@ -1,7 +1,8 @@
 """Judge and reward-model reliability analysis.
 
 The single entry point is :func:`analyze_judge`, which bundles agreement,
-calibration, risk-coverage and abstention into one auditable result.
+classification metrics, calibration, risk-coverage, confident errors,
+abstention and subgroup gaps into one result.
 """
 
 from __future__ import annotations
@@ -131,7 +132,7 @@ def _subgroup_bias(
     Without ``clusters`` it shuffles group membership among answered items.
     Items of one cluster (one prompt, one document) are correlated, and that
     shuffle then rejects far too often: on MT-Bench, with the category fixed
-    per question, it fired in most draws where the null held. With
+    per question, it rejected in 48% to 62% of draws where the null held. With
     ``clusters``, whole clusters are shuffled between groups when every
     cluster lies in one group, and items are shuffled inside clusters
     otherwise. ``permutation`` names the scheme used.
@@ -246,11 +247,11 @@ def analyze_judge(
     labels:
         Category labels, inferred when omitted.
     ci:
-        Compute a bootstrap CI on kappa.
+        Compute an interval for kappa.
     n_bootstrap, seed:
-        Bootstrap parameters.
+        Number of bootstrap resamples or Dirichlet draws, and the random seed.
     confident_threshold:
-        Confidence above which an answer is "confident" for the
+        Confidence at or above which an answer is "confident" for the
         confident-error audit.
     n_permutations:
         Permutations for the subgroup-gap test and simulated judges for the
@@ -259,7 +260,7 @@ def analyze_judge(
     Returns
     -------
     dict
-        A JSON-serializable result with ``agreement``, ``calibration``,
+        A JSON-serializable result with ``agreement``, ``classification``, ``calibration``,
         ``risk_coverage``, ``abstention``, ``confident_errors`` and (when
         ``groups`` is given) ``subgroup_bias`` sections. ``warnings`` lists
         label mismatches between gold and judge, such as a label only the

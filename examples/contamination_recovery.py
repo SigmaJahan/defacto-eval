@@ -46,7 +46,7 @@ def _containment_recovery() -> None:
 
     print("Contamination recovery, n-gram containment (n=5)")
     print()
-    print("| Injected share | Mean containment | Items at 80% or more |")
+    print("| Injected share | Mean containment | Items with containment 0.8 or more |")
     print("|---|---|---|")
     for f in (0.0, 0.25, 0.5, 0.75, 1.0):
         n_cont = int(n_test * f)

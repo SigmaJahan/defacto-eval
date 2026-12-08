@@ -45,17 +45,45 @@ def demo_contamination():
 
 
 def demo_probe():
-    # Two datasets with distinct style; the probe should detect group identity.
-    texts = ["alpha beta gamma delta epsilon"] * 30 + ["zeta eta theta iota kappa"] * 30
-    groups = ["dataset-a"] * 30 + ["dataset-b"] * 30
-    result = identity_probe(texts=texts, groups=groups, n_bootstrap=200, n_permutations=200, seed=0)
+    import numpy as np
+
+    # Two datasets that share most words but differ in style. The probe should
+    # detect which dataset each text came from.
+    rng = np.random.default_rng(0)
+    shared = ["the", "a", "model", "answer", "question", "result", "data", "test", "value", "score"]
+    style = {
+        "dataset-a": ["please", "kindly", "explain", "briefly"],
+        "dataset-b": ["compute", "derive", "prove", "formally"],
+    }
+    texts, groups = [], []
+    for name, words in style.items():
+        for _ in range(60):
+            # Each style word comes from the text's own dataset 70% of the time.
+            other = [w for k, v in style.items() if k != name for w in v]
+            picks = [
+                rng.choice(words) if rng.random() < 0.7 else rng.choice(other) for _ in range(2)
+            ]
+            tokens = list(rng.choice(shared, 8)) + picks
+            rng.shuffle(tokens)
+            texts.append(" ".join(tokens))
+            groups.append(name)
+    result = identity_probe(
+        texts=texts, groups=groups, n=1, n_bootstrap=200, n_permutations=200, seed=0
+    )
     return build_report("demo-datasets", probe_findings(result))
 
 
 def demo_hack():
-    rewards = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7]
-    successes = [0, 0, 0, 0, 0, 0]
-    steps = [1, 2, 3, 4, 5, 6]
+    import numpy as np
+
+    # Reward tracks success, except that a quarter of the failures find a
+    # shortcut and get a high reward.
+    rng = np.random.default_rng(0)
+    successes = (rng.random(300) < 0.6).astype(int)
+    rewards = np.where(successes == 1, rng.uniform(0.6, 1.0, 300), rng.uniform(0.0, 0.5, 300))
+    shortcut = (successes == 0) & (rng.random(300) < 0.25)
+    rewards[shortcut] = rng.uniform(0.85, 1.0, shortcut.sum())
+    steps = np.repeat(np.arange(30), 10)
     result = detect_hacking(rewards, successes, steps=steps, seed=0)
     return build_report("demo-reward-model", hacking_findings(result))
 

@@ -7,7 +7,7 @@ items. Combinations: the maximum of the two ranks (min-p), and the sum of
 their normal scores. The union of fixed levels (match 0.6 or cosine L) is
 reported over L. Recall is compared at the clean rates given.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/hybrid_combos.py
+PYTHONPATH=src python validation/experiments/alternatives/hybrid_combos.py
 """
 
 import os

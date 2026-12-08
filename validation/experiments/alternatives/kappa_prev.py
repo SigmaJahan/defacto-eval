@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """Kappa intervals at low prevalence and small n, and Gwet's AC1 as a companion.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/kappa_prev.py
+PYTHONPATH=src python validation/experiments/alternatives/kappa_prev.py
 
 Intervals for Cohen's kappa on iid items:
     bca        the library's interval (BCa, exact bound for perfect agreement).

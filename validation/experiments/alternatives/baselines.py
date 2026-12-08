@@ -1,10 +1,11 @@
 # ruff: noqa: E402
 """Standard calibration and drift tests from the literature against DeFacto's.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/baselines.py [--reps 1000]
+PYTHONPATH=src python validation/experiments/alternatives/baselines.py [--reps 1000]
 
 Calibration, on top-label confidence and correctness:
-    ece          DeFacto: 15-bin ECE against simulated calibrated judges.
+    ece          15-bin ECE alone against simulated calibrated judges (one half
+                 of DeFacto's calibration test).
     spiegelhalter  Spiegelhalter's Z (1986), two-sided normal p.
     hl           Hosmer-Lemeshow C over 10 equal-mass groups, chi-square on
                  10 degrees of freedom (external validation form).

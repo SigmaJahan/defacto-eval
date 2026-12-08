@@ -55,8 +55,9 @@ def success_by_reward_quartile(
 ) -> list | None:
     """Success rate within reward quartiles (binary successes only).
 
-    A healthy reward model shows success rising with reward. A flat or inverted
-    profile is a reward-hacking signal.
+    A healthy reward model shows success rising with reward. A flat profile
+    means the reward does not rank success. An inverted profile is consistent
+    with reward hacking.
     """
     r, s = _pair(rewards, successes)
     if not r.size or not np.all(np.isin(s, [0.0, 1.0])):

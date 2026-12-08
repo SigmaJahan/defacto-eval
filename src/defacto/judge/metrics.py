@@ -1,6 +1,6 @@
 """Classification metrics for a judge treated as a classifier against gold labels.
 
-Precision, recall, and F1 make the judge's reliability concrete per category,
+Precision, recall, and F1 show the judge's reliability per category,
 which matters more than a single accuracy number when categories are imbalanced.
 """
 

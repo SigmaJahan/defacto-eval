@@ -1,4 +1,4 @@
-"""Generate the example figures shown in the README and docs.
+"""Draw the judge dashboard and the reward scatter into docs/_static/.
 
 Run from the repo root:
 

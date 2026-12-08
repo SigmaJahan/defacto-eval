@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """The same three calibration tests on real raw verifier confidences (MNLI, HANS, ANLI R1).
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/cal_real.py
+PYTHONPATH=src python validation/experiments/alternatives/cal_real.py
 """
 
 import os

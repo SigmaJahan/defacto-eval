@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """KS against Anderson-Darling for drift, and max gap against chi-square for subgroups, on the real-data controls.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/real_ad_chi.py
+PYTHONPATH=src python validation/experiments/alternatives/real_ad_chi.py
 """
 
 import os

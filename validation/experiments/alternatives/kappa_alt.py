@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """Cluster jackknife-t against cluster BCa, and jackknife-t against BCa for unclustered small n.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/kappa_alt.py
+PYTHONPATH=src python validation/experiments/alternatives/kappa_alt.py
 """
 
 import os

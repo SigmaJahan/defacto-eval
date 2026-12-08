@@ -21,7 +21,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VALIDATION = os.path.dirname(HERE)
 ROOT = os.path.dirname(VALIDATION)
 RESULTS = os.path.join(VALIDATION, "results", "study")
-VERIFIER = os.path.join(os.path.dirname(ROOT), "defacto-verifier")
+# Saved predictions and data from the verifier study. Set DEFACTO_VERIFIER_DIR
+# when the verifier repository is not next to this one.
+VERIFIER = os.environ.get(
+    "DEFACTO_VERIFIER_DIR", os.path.join(os.path.dirname(ROOT), "defacto-verifier")
+)
 N_PROC = max(1, (os.cpu_count() or 2) - 1)
 
 

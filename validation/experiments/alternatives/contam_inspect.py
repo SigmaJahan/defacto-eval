@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """Every clean GSM8K test item with a match score of 0.5 or more, with the train item it matches.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/contam_inspect.py
+PYTHONPATH=src python validation/experiments/alternatives/contam_inspect.py
 """
 
 import os
