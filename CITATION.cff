@@ -3,14 +3,10 @@ message: "If you use DeFacto in your work, please cite it using this metadata."
 title: "DeFacto"
 abstract: "DeFacto tests whether an LLM evaluation result is valid. It detects benchmark leakage, measures LLM-judge and reward-model reliability, flags reward hacking and score drift, and writes audit reports mapped to NIST AI RMF, OSFI E-23 and the EU AI Act."
 authors:
-  - family-names: "Jahan"
-    given-names: "Sigma"
-    orcid: "https://orcid.org/0000-0002-6024-3018"
-    email: "sigma.jahan1@gmail.com"
+  - name: "The DeFacto authors"
 version: "0.2.0"
 date-released: "2026-11-29"
 license: Apache-2.0
-repository-code: "https://github.com/SigmaJahan/defacto-eval"
 keywords:
   - "llm evaluation"
   - "data leakage"
