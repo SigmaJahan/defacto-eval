@@ -1,0 +1,21 @@
+drift_halves 30 {'ks': np.float64(3.0), 'ad': np.float64(4.5), 'ad_and_D': np.float64(4.5), 'ks_and_D': np.float64(3.0)}
+drift_halves 100 {'ks': np.float64(5.0), 'ad': np.float64(6.5), 'ad_and_D': np.float64(6.5), 'ks_and_D': np.float64(5.0)}
+drift_halves 300 {'ks': np.float64(2.7), 'ad': np.float64(3.3), 'ad_and_D': np.float64(2.5), 'ks_and_D': np.float64(2.7)}
+drift_anli 30 {'ks': np.float64(77.3), 'ad': np.float64(79.5), 'ad_and_D': np.float64(79.5), 'ks_and_D': np.float64(77.3)}
+drift_anli 100 {'ks': np.float64(83.0), 'ad': np.float64(85.0), 'ad_and_D': np.float64(85.0), 'ks_and_D': np.float64(83.0)}
+drift_anli 300 {'ks': np.float64(94.3), 'ad': np.float64(97.2), 'ad_and_D': np.float64(95.7), 'ks_and_D': np.float64(94.3)}
+drift_mismatched 30 {'ks': np.float64(5.0), 'ad': np.float64(6.8), 'ad_and_D': np.float64(6.8), 'ks_and_D': np.float64(5.0)}
+drift_mismatched 100 {'ks': np.float64(5.3), 'ad': np.float64(5.0), 'ad_and_D': np.float64(5.0), 'ks_and_D': np.float64(5.3)}
+drift_mismatched 300 {'ks': np.float64(5.7), 'ad': np.float64(6.8), 'ad_and_D': np.float64(6.5), 'ks_and_D': np.float64(5.7)}
+sub_shuffled 30 {'max_gap': np.float64(2.8), 'chi2': np.float64(3.5)}
+sub_shuffled 100 {'max_gap': np.float64(5.0), 'chi2': np.float64(5.7)}
+sub_shuffled 300 {'max_gap': np.float64(5.1), 'chi2': np.float64(5.5)}
+sub_shuffled 1000 {'max_gap': np.float64(4.2), 'chi2': np.float64(4.2)}
+sub_genres 30 {'max_gap': np.float64(1.7), 'chi2': np.float64(3.7)}
+sub_genres 100 {'max_gap': np.float64(4.4), 'chi2': np.float64(5.5)}
+sub_genres 300 {'max_gap': np.float64(9.1), 'chi2': np.float64(10.1)}
+sub_genres 1000 {'max_gap': np.float64(18.1), 'chi2': np.float64(19.8)}
+sub_hans 30 {'max_gap': np.float64(15.7), 'chi2': np.float64(18.0)}
+sub_hans 100 {'max_gap': np.float64(46.1), 'chi2': np.float64(46.2)}
+sub_hans 300 {'max_gap': np.float64(79.9), 'chi2': np.float64(80.0)}
+sub_hans 1000 {'max_gap': np.float64(99.6), 'chi2': np.float64(99.6)}

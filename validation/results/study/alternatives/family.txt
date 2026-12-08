@@ -1,0 +1,9 @@
+clean 30 {'holm14': (np.float64(3.7), np.float64(0.0)), 'holm8_ks': (np.float64(3.6), np.float64(0.0)), 'holm8_min2': (np.float64(3.4), np.float64(0.0))}
+clean 100 {'holm14': (np.float64(3.8), np.float64(0.0)), 'holm8_ks': (np.float64(3.9), np.float64(0.0)), 'holm8_min2': (np.float64(4.4), np.float64(0.0))}
+clean 300 {'holm14': (np.float64(3.0), np.float64(0.0)), 'holm8_ks': (np.float64(3.9), np.float64(0.0)), 'holm8_min2': (np.float64(3.1), np.float64(0.0))}
+drift 30 {'holm14': (np.float64(3.3), np.float64(10.7)), 'holm8_ks': (np.float64(3.3), np.float64(12.3)), 'holm8_min2': (np.float64(3.1), np.float64(9.8))}
+drift 100 {'holm14': (np.float64(3.1), np.float64(52.5)), 'holm8_ks': (np.float64(3.6), np.float64(56.1)), 'holm8_min2': (np.float64(3.7), np.float64(49.6))}
+drift 300 {'holm14': (np.float64(2.8), np.float64(99.4)), 'holm8_ks': (np.float64(4.6), np.float64(99.5)), 'holm8_min2': (np.float64(3.6), np.float64(99.4))}
+cal 30 {'holm14': (np.float64(3.9), np.float64(5.8)), 'holm8_ks': (np.float64(2.9), np.float64(8.5)), 'holm8_min2': (np.float64(3.6), np.float64(8.6))}
+cal 100 {'holm14': (np.float64(4.5), np.float64(26.0)), 'holm8_ks': (np.float64(3.3), np.float64(33.0)), 'holm8_min2': (np.float64(4.3), np.float64(33.0))}
+cal 300 {'holm14': (np.float64(2.7), np.float64(81.6)), 'holm8_ks': (np.float64(3.7), np.float64(86.4)), 'holm8_min2': (np.float64(3.2), np.float64(86.4))}

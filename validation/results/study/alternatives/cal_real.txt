@@ -1,0 +1,9 @@
+mnli 30 {'ece': np.float64(56.8), 'mean': np.float64(47.6), 'joint': np.float64(54.6)}
+mnli 100 {'ece': np.float64(76.2), 'mean': np.float64(74.8), 'joint': np.float64(76.8)}
+mnli 300 {'ece': np.float64(91.0), 'mean': np.float64(90.0), 'joint': np.float64(91.5)}
+hans 30 {'ece': np.float64(98.4), 'mean': np.float64(96.8), 'joint': np.float64(98.4)}
+hans 100 {'ece': np.float64(100.0), 'mean': np.float64(100.0), 'joint': np.float64(100.0)}
+hans 300 {'ece': np.float64(100.0), 'mean': np.float64(100.0), 'joint': np.float64(100.0)}
+anli 30 {'ece': np.float64(100.0), 'mean': np.float64(100.0), 'joint': np.float64(100.0)}
+anli 100 {'ece': np.float64(100.0), 'mean': np.float64(100.0), 'joint': np.float64(100.0)}
+anli 300 {'ece': np.float64(100.0), 'mean': np.float64(100.0), 'joint': np.float64(100.0)}
