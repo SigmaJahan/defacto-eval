@@ -408,3 +408,23 @@ def test_without_family_alpha_the_report_is_unchanged():
 def test_family_alpha_must_be_a_level():
     with pytest.raises(InputError):
         build_report("t", [], family_alpha=1.5)
+
+
+def test_psi_and_ks_on_one_column_count_once_under_holm():
+    import numpy as np
+
+    from defacto.monitoring import ks_two_sample, psi
+
+    rng = np.random.default_rng(0)
+    fs = []
+    for _ in range(3):
+        a, b = rng.normal(size=200), rng.normal(size=200)
+        fs += drift_findings({"psi": psi(a, b, seed=1), "ks": ks_two_sample(a, b, seed=1)})
+    rep = build_report("t", fs, family_alpha=0.05)
+    assert rep["meta"]["n_tests_corrected"] == 3
+    by_key: dict = {}
+    for f in rep["findings"]:
+        m = f["metrics"]
+        by_key.setdefault(m["hypothesis"], set()).add(m["holm_p_value"])
+    # The PSI finding carries the adjusted p of the KS test on the same data.
+    assert all(len(v) == 1 for v in by_key.values())

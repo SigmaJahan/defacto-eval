@@ -15,6 +15,22 @@ Versioning.
   31% to 40% of audits at n = 30 to 300 and in 9.6% at n = 1,000. With
   `family_alpha=0.05` the rate was 0.5% to 5.1%. `holm_adjust` in `defacto.report` returns the adjusted
   p-values.
+- `drift_findings` gives the PSI and KS findings of one comparison a shared
+  `metrics["hypothesis"]`, with KS as the primary test. `build_report` with
+  `family_alpha` counts the pair once, and the PSI finding follows the
+  adjusted p of its KS test. In a simulated audit with 6 monitored columns,
+  detection of a 0.5 SD shift at n = 100 rose from 52.5% to 58.2%, and of a
+  0.1 overconfidence gap from 26.0% to 34.6%, and the report raised a false
+  alarm in 0.8% to 4.8% of clean audits.
+- `ngram_containment` reports `copy_level` (0.6) and
+  `n_match_ge_copy_level`, and `contamination_findings` counts copies at
+  that level. At the earlier 0.8 level, 2% of GSM8K copies with 20% of words
+  replaced were found. At 0.6, 95% are, and the unmodified test items that
+  reach it are train problems reused with new names and numbers.
+- With fewer than 30 clusters, `agreement` widens the cluster bootstrap
+  interval to the leave-one-cluster-out jackknife interval with a t
+  quantile, and reports the latter as `ci_jackknife_t`. Coverage of the 95%
+  interval with 5 clusters rose from 84% to 90% in simulation.
 - When every answered item agrees, `agreement` takes the lower end of the
   kappa interval from the exact binomial bound on agreement and sets
   `ci_exact_bound`. The bootstrap interval was [1, 1] in that case. For a

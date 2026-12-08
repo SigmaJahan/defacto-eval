@@ -72,6 +72,12 @@ def _strip_boilerplate(toks: list, rules: list[tuple[set, int]]) -> list:
 
 
 _TILE_MAX_TOKENS = 400
+# A test item whose match score reaches this level is counted as a copy of one
+# train item. On GSM8K, every unmodified test item at or above 0.6 is a train
+# problem reused with new names and numbers (3 of 1,319 raw questions, 4 with
+# a prompt template), and 0.6 finds 95% of copies with 20% of words replaced,
+# against 2% at 0.8.
+COPY_LEVEL = 0.6
 
 
 def _tiled_tokens(a: list, b: list, min_block: int) -> int:
@@ -190,10 +196,12 @@ def ngram_containment(
     item. Tokens inside a boilerplate n-gram, or inside an ``align_n``-gram
     found in more than ``max_train_freq`` train items, are removed from both
     sides first. ``match_score`` is the larger of coverage and
-    aligned coverage. On GSM8K, aligned coverage reaches 0.8 for nearly all
-    copies with 10% of words replaced, numbers changed or sentences
-    reordered, and for 1 of 1,319 unmodified test items, a train problem
-    reused with new names and numbers (validation/results/study/gsm8k_contamination.json).
+    aligned coverage. ``summary["n_match_ge_copy_level"]`` counts items at or
+    above ``COPY_LEVEL`` (0.6). On GSM8K that level finds 95% to 100% of
+    copies with 20% of words replaced, numbers changed or sentences
+    reordered. The 3 of 1,319 unmodified test items that reach it (4 with a
+    prompt template) are train problems reused with new names and numbers
+    (validation/results/study/gsm8k_contamination.json).
 
     Uses an inverted index, so it scales to tens of thousands of documents
     without a pairwise blow-up.
@@ -347,6 +355,8 @@ def ngram_containment(
         "align": align,
         "n_aligned_ge_0_8": int(sum(float(r["aligned_coverage"] or 0.0) >= 0.8 for r in per_test)),
         "n_match_ge_0_8": int(np.sum(score >= 0.8)),
+        "copy_level": COPY_LEVEL,
+        "n_match_ge_copy_level": int(np.sum(score >= COPY_LEVEL)),
     }
     return {"summary": summary, "per_test": per_test}
 

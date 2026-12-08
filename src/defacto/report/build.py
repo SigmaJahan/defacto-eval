@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 from datetime import datetime, timezone
 
@@ -392,7 +393,9 @@ def contamination_findings(result: dict) -> list:
     # replaced words. Partial matches stay on n-gram coverage, since templated
     # but unrelated problems align at 0.5 more often (0.7% of clean GSM8K).
     n_ngram = s.get("n_coverage_ge_0_8", s.get("n_containment_ge_0_8", 0))
-    n_high = max(n_ngram, s.get("n_match_ge_0_8", n_ngram))
+    # Older results count matches at 0.8 only.
+    level = s.get("copy_level", 0.8)
+    n_high = max(n_ngram, s.get("n_match_ge_copy_level", s.get("n_match_ge_0_8", n_ngram)))
     n_half = s.get("n_coverage_ge_0_5", s.get("n_containment_ge_0_5", 0))
     n_test = s.get("n_test") or 0
     # Unrelated items that share a problem template reach 50% coverage now and
@@ -402,8 +405,8 @@ def contamination_findings(result: dict) -> list:
     # One n-gram copy (verbatim or lightly edited) is rated high, as before.
     # Copies found only by alignment (several words replaced, names and
     # numbers changed) are rated by their share of the test set. Unmodified
-    # GSM8K holds one train problem reused with new names and numbers (0.08%
-    # of the test set). It is listed and rated low. High needs 1%.
+    # GSM8K holds 3 train problems reused with new names and numbers (0.23%
+    # of the test set), which rates medium. High needs 1%.
     min_copies = max(MIN_COPIES, math.ceil(PARTIAL_MATCH_SHARE * n_test))
     if n_ngram or (n_high and n_test and n_high / n_test >= HIGH_COPY_SHARE):
         sev = "high"
@@ -412,7 +415,7 @@ def contamination_findings(result: dict) -> list:
     else:
         sev = "low"
     copy_note = (
-        f" {n_high} item(s) match one train item at 80% or more, below the "
+        f" {n_high} item(s) match one train item at {level:.0%} or more, below the "
         f"{min_copies} copies or {HIGH_COPY_SHARE:.0%} of the test set needed to rate "
         "this higher. Inspect them by hand."
         if n_high and sev == "low"
@@ -432,7 +435,7 @@ def contamination_findings(result: dict) -> list:
             "severity": sev,
             "title": "Benchmark contamination (n-gram overlap)",
             "summary": (
-                f"{n_high} of {s.get('n_test')} test items have at least 80% of their tokens "
+                f"{n_high} of {s.get('n_test')} test items have at least {level:.0%} of their tokens "
                 f"inside {s.get('n')}-grams shared with one train item or aligned to one train "
                 f"item, and {n_half} have at least 50% n-gram coverage. Mean maximum n-gram containment {_f(mean, '.3f')}."
                 + partial_note
@@ -457,6 +460,8 @@ def contamination_findings(result: dict) -> list:
                     "n_coverage_ge_0_5": s.get("n_coverage_ge_0_5"),
                     "n_coverage_ge_0_8": s.get("n_coverage_ge_0_8"),
                     "n_match_ge_0_8": s.get("n_match_ge_0_8"),
+                    "copy_level": s.get("copy_level"),
+                    "n_match_ge_copy_level": s.get("n_match_ge_copy_level"),
                 }
             ),
         }
@@ -805,8 +810,24 @@ def _dropped_note(res: dict) -> str:
     return f" Dropped {e} reference and {a} monitoring value(s) that were missing or infinite."
 
 
+def _drift_key(result: dict) -> str:
+    """A key shared by the PSI and KS findings of one drift comparison."""
+    parts = []
+    for name in ("psi", "ks"):
+        r = result.get(name) or {}
+        parts += [name] + [
+            repr(r.get(k)) for k in ("n_expected", "n_actual", "p_value", "psi", "d")
+        ]
+    return "drift-" + hashlib.sha1("|".join(parts).encode()).hexdigest()[:12]
+
+
 def drift_findings(result: dict) -> list:
-    """Findings for a distribution drift result (PSI plus KS)."""
+    """Findings for a distribution drift result (PSI plus KS).
+
+    PSI and KS test one hypothesis, no shift, on the same two samples. When
+    both are present they share ``metrics["hypothesis"]`` and KS is the
+    primary test, so ``build_report(family_alpha=...)`` counts the pair once.
+    """
     fs: list[dict] = []
     psi_res = result.get("psi", {})
     if psi_res:
@@ -889,6 +910,11 @@ def drift_findings(result: dict) -> list:
                 ),
             }
         )
+    if psi_res and ks_res:
+        key = _drift_key(result)
+        for f in fs:
+            f["metrics"]["hypothesis"] = key
+            f["metrics"]["primary"] = f["title"].startswith("Two-sample Kolmogorov")
     return fs
 
 
@@ -913,27 +939,43 @@ def holm_adjust(p_values: list[float]) -> list[float]:
 
 
 def _apply_holm(findings: list, family_alpha: float) -> int:
-    family = [
+    tested = [
         f
         for f in findings
         if f.get("type") in TESTED_FINDINGS
         and _num((f.get("metrics") or {}).get("p_value")) is not None
     ]
+    # Findings that share a hypothesis (PSI and KS on one pair of samples)
+    # count once, through their primary test. The others follow its verdict.
+    family = [f for f in tested if (f.get("metrics") or {}).get("primary", True)]
     if not family:
         return 0
     adjusted = holm_adjust([float(f["metrics"]["p_value"]) for f in family])
+    by_key = {
+        f["metrics"]["hypothesis"]: adj
+        for f, adj in zip(family, adjusted, strict=True)
+        if "hypothesis" in f["metrics"]
+    }
     m = len(family)
     for f, adj in zip(family, adjusted, strict=True):
-        f["metrics"]["holm_p_value"] = adj
-        if adj > family_alpha and f.get("severity", "info") != "info":
-            f["severity"] = "info"
-            f["summary"] = (
-                f.get("summary", "")
-                + f" After Holm's correction across the {m} tests in this report, the "
-                f"adjusted p is {_f(adj, '.3g')}, above the family-wise level "
-                f"{_f(family_alpha, '.3g')}, so the finding is not reported as a problem."
-            )
+        _holm_verdict(f, adj, m, family_alpha)
+    for f in tested:
+        key = f["metrics"].get("hypothesis")
+        if not f["metrics"].get("primary", True) and key in by_key:
+            _holm_verdict(f, by_key[key], m, family_alpha)
     return m
+
+
+def _holm_verdict(f: dict, adj: float, m: int, family_alpha: float) -> None:
+    f["metrics"]["holm_p_value"] = adj
+    if adj > family_alpha and f.get("severity", "info") != "info":
+        f["severity"] = "info"
+        f["summary"] = (
+            f.get("summary", "")
+            + f" After Holm's correction across the {m} tests in this report, the "
+            f"adjusted p is {_f(adj, '.3g')}, above the family-wise level "
+            f"{_f(family_alpha, '.3g')}, so the finding is not reported as a problem."
+        )
 
 
 def build_report(

@@ -74,3 +74,31 @@ def test_imperfect_agreement_keeps_the_bootstrap_interval():
     gold, judge = _example()
     res = agreement(gold, judge, n_bootstrap=200)
     assert "ci_exact_bound" not in res
+
+
+def test_t_quantile_matches_tables():
+    from defacto._stats import t_ppf
+
+    # Two-sided 95% quantiles from standard t tables.
+    for df, q in ((1, 12.706), (4, 2.776), (9, 2.262), (29, 2.045)):
+        assert t_ppf(0.975, df) == pytest.approx(q, abs=1e-3)
+
+
+def test_few_clusters_use_the_wider_jackknife_interval():
+    import numpy as np
+
+    rng = np.random.default_rng(3)
+    gold, judge, clusters = [], [], []
+    for c in range(5):
+        acc = [0.95, 0.6, 0.85, 0.7, 0.9][c]
+        g = rng.integers(0, 2, 10)
+        j = np.where(rng.random(10) < acc, g, 1 - g)
+        gold += g.tolist()
+        judge += j.tolist()
+        clusters += [c] * 10
+    res = agreement(gold, judge, clusters=clusters, n_bootstrap=300)
+    lo, hi = res["ci_jackknife_t"]
+    assert res["ci_lower"] <= lo
+    assert res["ci_upper"] >= hi
+    many = agreement(gold * 7, judge * 7, clusters=list(range(350)), n_bootstrap=100)
+    assert "ci_jackknife_t" not in many

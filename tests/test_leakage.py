@@ -8,6 +8,7 @@ from defacto.leakage import (
     near_duplicates_minhash,
     ngram_containment,
 )
+from defacto.leakage.text import COPY_LEVEL
 from defacto.report import contamination_findings
 
 
@@ -131,6 +132,27 @@ def test_copies_with_several_replaced_words_are_found():
     assert contamination_findings(res)[0]["severity"] == "high"
     off = ngram_containment(train, copies, n=13, align=False)
     assert off["summary"]["n_match_ge_0_8"] < 20
+
+
+def test_copy_level_finds_copies_with_a_quarter_of_words_replaced():
+    # With 25% of words replaced no copy reaches a match score of 0.8. The
+    # copy level of 0.6 finds most of them and no clean item.
+    rng = np.random.default_rng(3)
+    vocab = [f"w{i}" for i in range(3000)]
+    train = [" ".join(rng.choice(vocab, size=45)) for _ in range(400)]
+    copies = [_swap(train[i], 0.25, rng) for i in range(40)]
+    clean = [" ".join(rng.choice(vocab, size=45)) for _ in range(40)]
+    res = ngram_containment(train, copies + clean, n=13)
+    s = res["summary"]
+    assert s["copy_level"] == COPY_LEVEL == 0.6
+    assert s["n_match_ge_0_8"] == 0
+    assert s["n_match_ge_copy_level"] >= 30
+    score = np.array([r["match_score"] for r in res["per_test"]])
+    assert np.all(score[40:] < COPY_LEVEL)
+    finding = contamination_findings(res)[0]
+    assert finding["severity"] == "high"
+    assert "at least 60%" in finding["summary"]
+    assert finding["metrics"]["copy_level"] == COPY_LEVEL
 
 
 def test_alignment_ignores_a_shared_template():
