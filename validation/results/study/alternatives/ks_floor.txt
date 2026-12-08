@@ -1,0 +1,37 @@
+cont D=0.050 n=100: point>=0.1 74.2 | pct lower 0.0 upper 100.0  basic lower 82.7 upper 94.6  dkw lower 100.0 upper 100.0 | above/near/below pct 45/55/0  basic 5/71/24  dkw 0/100/0
+cont D=0.050 n=300: point>=0.1 37.9 | pct lower 3.0 upper 100.0  basic lower 83.2 upper 91.6  dkw lower 100.0 upper 100.0 | above/near/below pct 6/94/0  basic 1/60/38  dkw 0/100/0
+cont D=0.050 n=1000: point>=0.1 5.8 | pct lower 54.1 upper 100.0  basic lower 86.9 upper 92.0  dkw lower 100.0 upper 100.0 | above/near/below pct 0/70/30  basic 0/31/69  dkw 0/100/0
+cont D=0.100 n=100: point>=0.1 90.8 | pct lower 35.1 upper 100.0  basic lower 86.5 upper 90.8  dkw lower 100.0 upper 100.0 | above/near/below pct 70/30/0  basic 15/77/8  dkw 0/100/0
+cont D=0.100 n=300: point>=0.1 84.5 | pct lower 60.1 upper 100.0  basic lower 87.4 upper 94.7  dkw lower 100.0 upper 100.0 | above/near/below pct 41/59/0  basic 13/82/5  dkw 0/100/0
+cont D=0.100 n=1000: point>=0.1 81.4 | pct lower 65.2 upper 100.0  basic lower 87.7 upper 96.5  dkw lower 100.0 upper 100.0 | above/near/below pct 35/65/0  basic 12/84/4  dkw 0/100/0
+cont D=0.150 n=100: point>=0.1 97.4 | pct lower 51.3 upper 100.0  basic lower 83.2 upper 92.8  dkw lower 100.0 upper 100.0 | above/near/below pct 89/11/0  basic 41/57/2  dkw 0/100/0
+cont D=0.150 n=300: point>=0.1 99.4 | pct lower 62.3 upper 99.9  basic lower 88.1 upper 95.6  dkw lower 100.0 upper 100.0 | above/near/below pct 88/12/0  basic 57/43/0  dkw 2/98/0
+cont D=0.150 n=1000: point>=0.1 100.0 | pct lower 70.2 upper 99.9  basic lower 88.9 upper 96.0  dkw lower 100.0 upper 100.0 | above/near/below pct 98/2/0  basic 88/12/0  dkw 16/84/0
+cont D=0.200 n=100: point>=0.1 99.5 | pct lower 62.6 upper 100.0  basic lower 87.2 upper 93.7  dkw lower 100.0 upper 100.0 | above/near/below pct 97/3/0  basic 68/32/0  dkw 3/97/0
+cont D=0.200 n=300: point>=0.1 100.0 | pct lower 68.6 upper 99.7  basic lower 89.5 upper 95.6  dkw lower 100.0 upper 100.0 | above/near/below pct 100/0/0  basic 93/7/0  dkw 21/79/0
+cont D=0.200 n=1000: point>=0.1 100.0 | pct lower 77.1 upper 99.7  basic lower 90.9 upper 96.9  dkw lower 100.0 upper 100.0 | above/near/below pct 100/0/0  basic 100/0/0  dkw 92/8/0
+likert D=0.050 n=100: point>=0.1 35.9 | pct lower 68.5 upper 100.0  basic lower 92.5 upper 89.5  dkw lower 100.0 upper 100.0 | above/near/below pct 2/98/0  basic 2/59/39  dkw 0/100/0
+likert D=0.050 n=300: point>=0.1 13.0 | pct lower 85.4 upper 100.0  basic lower 92.8 upper 83.0  dkw lower 100.0 upper 100.0 | above/near/below pct 1/84/16  basic 1/45/54  dkw 0/100/0
+likert D=0.050 n=1000: point>=0.1 1.6 | pct lower 87.6 upper 99.3  basic lower 92.2 upper 91.4  dkw lower 100.0 upper 100.0 | above/near/below pct 0/37/63  basic 0/23/77  dkw 0/99/1
+likert D=0.100 n=100: point>=0.1 65.7 | pct lower 82.0 upper 100.0  basic lower 92.3 upper 86.1  dkw lower 100.0 upper 100.0 | above/near/below pct 13/87/0  basic 6/78/16  dkw 0/100/0
+likert D=0.100 n=300: point>=0.1 59.1 | pct lower 88.8 upper 99.5  basic lower 94.5 upper 89.8  dkw lower 100.0 upper 100.0 | above/near/below pct 9/90/1  basic 5/84/11  dkw 0/100/0
+likert D=0.100 n=1000: point>=0.1 57.6 | pct lower 90.0 upper 98.7  basic lower 93.5 upper 93.9  dkw lower 100.0 upper 100.0 | above/near/below pct 10/89/1  basic 6/87/6  dkw 0/100/0
+likert D=0.150 n=100: point>=0.1 88.2 | pct lower 87.4 upper 99.9  basic lower 93.1 upper 88.6  dkw lower 100.0 upper 100.0 | above/near/below pct 35/65/0  basic 20/76/4  dkw 0/100/0
+likert D=0.150 n=300: point>=0.1 95.4 | pct lower 91.2 upper 98.7  basic lower 93.9 upper 92.7  dkw lower 100.0 upper 100.0 | above/near/below pct 55/45/0  basic 40/60/0  dkw 0/100/0
+likert D=0.150 n=1000: point>=0.1 99.7 | pct lower 94.3 upper 97.4  basic lower 95.4 upper 92.7  dkw lower 100.0 upper 100.0 | above/near/below pct 87/13/0  basic 77/23/0  dkw 4/96/0
+likert D=0.200 n=100: point>=0.1 97.4 | pct lower 91.5 upper 98.7  basic lower 93.9 upper 89.8  dkw lower 100.0 upper 100.0 | above/near/below pct 69/31/0  basic 49/50/1  dkw 0/100/0
+likert D=0.200 n=300: point>=0.1 99.9 | pct lower 95.2 upper 97.3  basic lower 95.9 upper 91.7  dkw lower 100.0 upper 100.0 | above/near/below pct 93/7/0  basic 84/16/0  dkw 6/94/0
+likert D=0.200 n=1000: point>=0.1 100.0 | pct lower 95.1 upper 96.6  basic lower 95.0 upper 92.4  dkw lower 100.0 upper 100.0 | above/near/below pct 100/0/0  basic 100/0/0  dkw 76/24/0
+real ANLI R1 against MNLI, full sets
+roberta seed 0: D 0.509 pct [0.491, 0.533] basic [0.485, 0.527] dkw [0.452, 0.566]
+roberta seed 1: D 0.509 pct [0.489, 0.532] basic [0.486, 0.529] dkw [0.452, 0.566]
+roberta seed 2: D 0.509 pct [0.489, 0.531] basic [0.486, 0.529] dkw [0.452, 0.566]
+sft seed 0: D 0.415 pct [0.394, 0.439] basic [0.390, 0.435] dkw [0.358, 0.472]
+sft seed 1: D 0.446 pct [0.430, 0.470] basic [0.422, 0.463] dkw [0.389, 0.503]
+sft seed 2: D 0.426 pct [0.411, 0.452] basic [0.400, 0.442] dkw [0.370, 0.483]
+sft_dpo seed 0: D 0.088 pct [0.071, 0.109] basic [0.067, 0.104] dkw [0.031, 0.145]
+sft_dpo seed 1: D 0.147 pct [0.127, 0.172] basic [0.122, 0.167] dkw [0.090, 0.203]
+sft_dpo seed 2: D 0.172 pct [0.152, 0.202] basic [0.142, 0.192] dkw [0.115, 0.229]
+sft_dpo_lr5e-6 seed 0: D 0.426 pct [0.408, 0.448] basic [0.404, 0.444] dkw [0.369, 0.483]
+sft_dpo_lr5e-6 seed 1: D 0.429 pct [0.408, 0.452] basic [0.405, 0.449] dkw [0.372, 0.485]
+sft_dpo_lr5e-6 seed 2: D 0.421 pct [0.403, 0.445] basic [0.397, 0.439] dkw [0.364, 0.478]

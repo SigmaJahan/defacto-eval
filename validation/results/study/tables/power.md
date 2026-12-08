@@ -20,12 +20,14 @@
 | Drift, 5-point (0.2) | KS, permutation p | 6.4 | 17.1 | 50.7 | 97.1 |
 | Calibration (0.05) | ECE ≥ 0.05 | 99.7 | 97.6 | 83.2 | 65.9 |
 | Calibration (0.05) | ECE ≥ 0.10 | 89.1 | 41.4 | 4.7 | 0.0 |
-| Calibration (0.05) | ECE, resampling test | 13.6 | 21.4 | 45.2 | 92.5 |
-| Calibration (0.05) | ECE test, equal-mass bins | 16.7 | 21.9 | 38.2 | 85.1 |
+| Calibration (0.05) | calibration test (ECE and Spiegelhalter) | 16.5 | 32.2 | 65.5 | 98.7 |
+| Calibration (0.05) | ECE test alone | 13.6 | 21.4 | 45.2 | 92.5 |
+| Calibration (0.05) | ECE test, equal-mass bins | 18.0 | 33.9 | 65.6 | 98.6 |
 | Calibration, verbalized (0.05) | ECE ≥ 0.05 | 98.8 | 90.6 | 73.2 | 58.2 |
 | Calibration, verbalized (0.05) | ECE ≥ 0.10 | 81.5 | 31.6 | 3.8 | 0.0 |
-| Calibration, verbalized (0.05) | ECE, resampling test | 11.7 | 20.1 | 44.6 | 94.2 |
-| Calibration, verbalized (0.05) | ECE test, equal-mass bins | 11.4 | 20.1 | 44.6 | 94.2 |
+| Calibration, verbalized (0.05) | calibration test (ECE and Spiegelhalter) | 15.8 | 28.9 | 61.9 | 97.7 |
+| Calibration, verbalized (0.05) | ECE test alone | 11.7 | 20.1 | 44.6 | 94.2 |
+| Calibration, verbalized (0.05) | ECE test, equal-mass bins | 15.7 | 28.9 | 61.9 | 97.7 |
 | Subgroup gap (0.1) | raw gap ≥ 0.05 | 98.8 | 96.6 | 97.2 | 98.1 |
 | Subgroup gap (0.1) | raw gap ≥ 0.10 | 98.4 | 88.4 | 79.0 | 72.1 |
 | Subgroup gap (0.1) | pairwise z, uncorrected | 18.1 | 31.4 | 55.4 | 90.9 |

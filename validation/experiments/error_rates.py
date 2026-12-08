@@ -25,7 +25,10 @@ calibration
     A 3-class judge with confidence in [1/3, 1]. Planted problem: accuracy is
     `effect` below confidence (overconfidence).
     ece_0.05 / ece_0.10  15-bin ECE at or above the threshold.
-    defacto_ece          ECE above the ECE of simulated calibrated judges with the same confidences (p <= 0.05).
+    defacto_ece          the library's calibration test, p <= 0.05: the exact min-p
+                         combination of ECE and Spiegelhalter's Z, both against
+                         simulated calibrated judges with the same confidences.
+    defacto_ece_only     ECE alone against the same simulated judges.
     defacto_ece_equal_mass  the same test with 15 equal-mass bins (a measured variant, not the default).
 calibration_discrete
     As calibration, with verbalized-style confidences from {0.5, 0.6, 0.7, 0.8, 0.9, 0.95}.
@@ -110,6 +113,7 @@ def _calibration(rng, n: int, effect: float, discrete: bool = False) -> dict:
         "ece_0.05": e["ece"] >= 0.05,
         "ece_0.10": e["ece"] >= 0.10,
         "defacto_ece": e["p_value"] <= 0.05,
+        "defacto_ece_only": e["p_value_ece"] <= 0.05,
         "defacto_ece_equal_mass": m["p_value"] <= 0.05,
     }
 

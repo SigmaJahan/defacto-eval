@@ -75,7 +75,8 @@ def run_block(args: tuple) -> tuple:
             e, f = perm[:n], perm[n:]
             conf = isotonic(mnli["conf"][f], mnli["correct"][f], mnli["conf"][e])
             y = mnli["correct"][e]
-        ps.append(ece(conf, y, seed=seed)["p_value"])
+        res = ece(conf, y, seed=seed)
+        ps.append((res["p_value"], res["p_value_ece"]))
     return design, n, ps
 
 
@@ -92,17 +93,22 @@ def main() -> None:
     for d, n, ps in rows:
         agg.setdefault(d, {}).setdefault(str(n), []).extend(ps)
     cells: dict = {}
+
+    def summary(p: np.ndarray) -> dict:
+        return {
+            "draws": int(p.size),
+            **{f"reject_{a}": float(np.mean(p <= a)) for a in (0.01, 0.05, 0.10)},
+            "se_reject_0.05": float(
+                np.sqrt(np.mean(p <= 0.05) * (1 - np.mean(p <= 0.05)) / p.size)
+            ),
+            "ks_uniform_p": float(stats.kstest(p, "uniform").pvalue),
+        }
+
     for d, by_n in agg.items():
         for n, ps in by_n.items():
             p = np.array(ps)
-            cells.setdefault(d, {})[n] = {
-                "draws": int(p.size),
-                **{f"reject_{a}": float(np.mean(p <= a)) for a in (0.01, 0.05, 0.10)},
-                "se_reject_0.05": float(
-                    np.sqrt(np.mean(p <= 0.05) * (1 - np.mean(p <= 0.05)) / p.size)
-                ),
-                "ks_uniform_p": float(stats.kstest(p, "uniform").pvalue),
-            }
+            # The library's calibration test (ECE with Spiegelhalter's Z), and ECE alone.
+            cells.setdefault(d, {})[n] = {**summary(p[:, 0]), "ece_only": summary(p[:, 1])}
     out = {
         "meta": meta({"reps": args.reps, "base_seed": BASE_SEED, "seconds": time.time() - t0}),
         "design": {"designs": DESIGNS, "ns": NS, "units": len(UNITS)},

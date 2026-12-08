@@ -1,5 +1,6 @@
 # ruff: noqa: E402
-"""Holm over 14 tests (PSI and KS counted separately) against one drift hypothesis per column.
+"""Holm over 14 tests (PSI and KS counted separately) against one drift hypothesis per column,
+and Holm against Hochberg (step-up, FWER under independence) and Benjamini-Hochberg (FDR).
 
 PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/family.py
 """
@@ -56,7 +57,30 @@ def rules(pc, pg, cols):
     p8b = [pc, pg] + [min(1, 2 * min(c[0], c[2])) for c in cols]
     h = af.holm(np.array(p8b))
     out["holm8_min2"] = (h[0], h[2], h[1] or h[3:].any())
+    out["hochberg8"] = (lambda h: (h[0], h[2], h[1] or h[3:].any()))(hochberg(np.array(p8)))
+    out["bh8"] = (lambda h: (h[0], h[2], h[1] or h[3:].any()))(bh(np.array(p8)))
     return out
+
+
+def hochberg(p, alpha=0.05):
+    m = p.size
+    order = np.argsort(p)[::-1]
+    rej = np.zeros(m, bool)
+    for i, j in enumerate(order):
+        if p[j] <= alpha / (i + 1):
+            rej[order[i:]] = True
+            break
+    return rej
+
+
+def bh(p, alpha=0.05):
+    m = p.size
+    order = np.argsort(p)
+    ok = p[order] <= alpha * np.arange(1, m + 1) / m
+    rej = np.zeros(m, bool)
+    if ok.any():
+        rej[order[: np.max(np.nonzero(ok)) + 1]] = True
+    return rej
 
 
 def cell(a):

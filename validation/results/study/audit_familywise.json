@@ -2,14 +2,14 @@
  "meta": {
   "defacto_version": "0.2.0",
   "defacto_source": "repo",
-  "defacto_git": "9e99480-dirty",
+  "defacto_git": "de998c8-dirty",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-07T19:01:26",
+  "started": "2026-12-08T00:34:22",
   "n_seeds": 1000,
   "base_seed": 20261207,
-  "seconds": 224.45184469223022
+  "seconds": 347.64613008499146
  },
  "design": {
   "ns": [
@@ -52,13 +52,13 @@
     },
     "thresholds/mean_false": 7.274,
     "defacto/false_alarm": {
-     "rate": 0.398,
-     "lo": 0.36810785263126683,
-     "hi": 0.42867280611205466,
-     "k": 398,
+     "rate": 0.392,
+     "lo": 0.3622102249574891,
+     "hi": 0.4226163548883808,
+     "k": 392,
      "n_seeds": 1000
     },
-    "defacto/mean_false": 0.565,
+    "defacto/mean_false": 0.56,
     "defacto_holm/false_alarm": {
      "rate": 0.03,
      "lo": 0.02109373877061023,
@@ -66,15 +66,15 @@
      "k": 30,
      "n_seeds": 1000
     },
-    "defacto_holm/mean_false": 0.05,
+    "defacto_holm/mean_false": 0.051,
     "report/false_alarm": {
-     "rate": 0.398,
-     "lo": 0.36810785263126683,
-     "hi": 0.42867280611205466,
-     "k": 398,
+     "rate": 0.392,
+     "lo": 0.3622102249574891,
+     "hi": 0.4226163548883808,
+     "k": 392,
      "n_seeds": 1000
     },
-    "report/mean_false": 0.565,
+    "report/mean_false": 0.56,
     "report_holm/false_alarm": {
      "rate": 0.03,
      "lo": 0.02109373877061023,
@@ -82,7 +82,7 @@
      "k": 30,
      "n_seeds": 1000
     },
-    "report_holm/mean_false": 0.039
+    "report_holm/mean_false": 0.04
    },
    "100": {
     "thresholds/false_alarm": {
@@ -94,37 +94,37 @@
     },
     "thresholds/mean_false": 5.123,
     "defacto/false_alarm": {
-     "rate": 0.373,
-     "lo": 0.34356603773670047,
-     "hi": 0.40340595893390574,
-     "k": 373,
+     "rate": 0.369,
+     "lo": 0.33964716093199887,
+     "hi": 0.3993554498069729,
+     "k": 369,
      "n_seeds": 1000
     },
-    "defacto/mean_false": 0.532,
+    "defacto/mean_false": 0.53,
     "defacto_holm/false_alarm": {
-     "rate": 0.034,
-     "lo": 0.024431348599850012,
-     "hi": 0.04713519036473686,
-     "k": 34,
+     "rate": 0.032,
+     "lo": 0.022757107797871573,
+     "hi": 0.04482473820089808,
+     "k": 32,
      "n_seeds": 1000
     },
-    "defacto_holm/mean_false": 0.062,
+    "defacto_holm/mean_false": 0.059,
     "report/false_alarm": {
-     "rate": 0.373,
-     "lo": 0.34356603773670047,
-     "hi": 0.40340595893390574,
-     "k": 373,
+     "rate": 0.369,
+     "lo": 0.33964716093199887,
+     "hi": 0.3993554498069729,
+     "k": 369,
      "n_seeds": 1000
     },
-    "report/mean_false": 0.532,
+    "report/mean_false": 0.53,
     "report_holm/false_alarm": {
-     "rate": 0.034,
-     "lo": 0.024431348599850012,
-     "hi": 0.04713519036473686,
-     "k": 34,
+     "rate": 0.032,
+     "lo": 0.022757107797871573,
+     "hi": 0.04482473820089808,
+     "k": 32,
      "n_seeds": 1000
     },
-    "report_holm/mean_false": 0.054
+    "report_holm/mean_false": 0.051
    },
    "300": {
     "thresholds/false_alarm": {
@@ -136,13 +136,13 @@
     },
     "thresholds/mean_false": 1.702,
     "defacto/false_alarm": {
-     "rate": 0.357,
-     "lo": 0.3279037498248136,
-     "hi": 0.3871907031192548,
-     "k": 357,
+     "rate": 0.361,
+     "lo": 0.33181600160160535,
+     "hi": 0.39124783727409745,
+     "k": 361,
      "n_seeds": 1000
     },
-    "defacto/mean_false": 0.483,
+    "defacto/mean_false": 0.487,
     "defacto_holm/false_alarm": {
      "rate": 0.048,
      "lo": 0.036393300941434725,
@@ -152,13 +152,13 @@
     },
     "defacto_holm/mean_false": 0.065,
     "report/false_alarm": {
-     "rate": 0.307,
-     "lo": 0.2791957512105861,
-     "hi": 0.3362813775880517,
-     "k": 307,
+     "rate": 0.311,
+     "lo": 0.28307858778022027,
+     "hi": 0.34036792695005197,
+     "k": 311,
      "n_seeds": 1000
     },
-    "report/mean_false": 0.408,
+    "report/mean_false": 0.412,
     "report_holm/false_alarm": {
      "rate": 0.048,
      "lo": 0.036393300941434725,
@@ -178,37 +178,37 @@
     },
     "thresholds/mean_false": 0.692,
     "defacto/false_alarm": {
-     "rate": 0.328,
-     "lo": 0.2996080382345399,
-     "hi": 0.35770836670517875,
-     "k": 328,
+     "rate": 0.326,
+     "lo": 0.29766113121857135,
+     "hi": 0.35567058075533015,
+     "k": 326,
      "n_seeds": 1000
     },
-    "defacto/mean_false": 0.393,
+    "defacto/mean_false": 0.389,
     "defacto_holm/false_alarm": {
-     "rate": 0.054,
-     "lo": 0.04162131363758084,
-     "hi": 0.06979215498517825,
-     "k": 54,
+     "rate": 0.053,
+     "lo": 0.04074650516410494,
+     "hi": 0.06867461697574555,
+     "k": 53,
      "n_seeds": 1000
     },
-    "defacto_holm/mean_false": 0.054,
+    "defacto_holm/mean_false": 0.053,
     "report/false_alarm": {
-     "rate": 0.096,
-     "lo": 0.07925689997795589,
-     "hi": 0.11583512092696492,
-     "k": 96,
+     "rate": 0.092,
+     "lo": 0.07561389945041308,
+     "hi": 0.11150873552287327,
+     "k": 92,
      "n_seeds": 1000
     },
-    "report/mean_false": 0.096,
+    "report/mean_false": 0.092,
     "report_holm/false_alarm": {
-     "rate": 0.008,
-     "lo": 0.004059195797851703,
-     "hi": 0.01570633461111126,
-     "k": 8,
+     "rate": 0.007,
+     "lo": 0.0033948683823943875,
+     "hi": 0.014378315543659962,
+     "k": 7,
      "n_seeds": 1000
     },
-    "report_holm/mean_false": 0.008
+    "report_holm/mean_false": 0.007
    }
   },
   "drift": {
@@ -235,7 +235,7 @@
      "k": 359,
      "n_seeds": 1000
     },
-    "defacto/mean_false": 0.471,
+    "defacto/mean_false": 0.468,
     "defacto/detected": {
      "rate": 0.371,
      "lo": 0.34160632611695946,
@@ -244,13 +244,13 @@
      "n_seeds": 1000
     },
     "defacto_holm/false_alarm": {
-     "rate": 0.024,
-     "lo": 0.016180168416800114,
-     "hi": 0.035462905718700644,
-     "k": 24,
+     "rate": 0.019,
+     "lo": 0.012196885708717629,
+     "hi": 0.029484456012240062,
+     "k": 19,
      "n_seeds": 1000
     },
-    "defacto_holm/mean_false": 0.037,
+    "defacto_holm/mean_false": 0.032,
     "defacto_holm/detected": {
      "rate": 0.099,
      "lo": 0.08199544124610866,
@@ -265,7 +265,7 @@
      "k": 359,
      "n_seeds": 1000
     },
-    "report/mean_false": 0.471,
+    "report/mean_false": 0.468,
     "report/detected": {
      "rate": 0.371,
      "lo": 0.34160632611695946,
@@ -274,13 +274,13 @@
      "n_seeds": 1000
     },
     "report_holm/false_alarm": {
-     "rate": 0.024,
-     "lo": 0.016180168416800114,
-     "hi": 0.035462905718700644,
-     "k": 24,
+     "rate": 0.019,
+     "lo": 0.012196885708717629,
+     "hi": 0.029484456012240062,
+     "k": 19,
      "n_seeds": 1000
     },
-    "report_holm/mean_false": 0.029,
+    "report_holm/mean_false": 0.024,
     "report_holm/detected": {
      "rate": 0.099,
      "lo": 0.08199544124610866,
@@ -306,13 +306,13 @@
      "n_seeds": 1000
     },
     "defacto/false_alarm": {
-     "rate": 0.372,
-     "lo": 0.3425861137349986,
-     "hi": 0.40239353645269904,
-     "k": 372,
+     "rate": 0.377,
+     "lo": 0.3474870931733662,
+     "hi": 0.40745428942887446,
+     "k": 377,
      "n_seeds": 1000
     },
-    "defacto/mean_false": 0.524,
+    "defacto/mean_false": 0.53,
     "defacto/detected": {
      "rate": 0.869,
      "lo": 0.8466683582523495,
@@ -321,13 +321,13 @@
      "n_seeds": 1000
     },
     "defacto_holm/false_alarm": {
-     "rate": 0.04,
-     "lo": 0.029510973614877485,
-     "hi": 0.05400964424716106,
-     "k": 40,
+     "rate": 0.042,
+     "lo": 0.031220885473312265,
+     "hi": 0.056284425354543505,
+     "k": 42,
      "n_seeds": 1000
     },
-    "defacto_holm/mean_false": 0.07,
+    "defacto_holm/mean_false": 0.072,
     "defacto_holm/detected": {
      "rate": 0.582,
      "lo": 0.5511729795069926,
@@ -336,13 +336,13 @@
      "n_seeds": 1000
     },
     "report/false_alarm": {
-     "rate": 0.372,
-     "lo": 0.3425861137349986,
-     "hi": 0.40239353645269904,
-     "k": 372,
+     "rate": 0.377,
+     "lo": 0.3474870931733662,
+     "hi": 0.40745428942887446,
+     "k": 377,
      "n_seeds": 1000
     },
-    "report/mean_false": 0.524,
+    "report/mean_false": 0.53,
     "report/detected": {
      "rate": 0.869,
      "lo": 0.8466683582523495,
@@ -351,13 +351,13 @@
      "n_seeds": 1000
     },
     "report_holm/false_alarm": {
-     "rate": 0.04,
-     "lo": 0.029510973614877485,
-     "hi": 0.05400964424716106,
-     "k": 40,
+     "rate": 0.042,
+     "lo": 0.031220885473312265,
+     "hi": 0.056284425354543505,
+     "k": 42,
      "n_seeds": 1000
     },
-    "report_holm/mean_false": 0.065,
+    "report_holm/mean_false": 0.067,
     "report_holm/detected": {
      "rate": 0.582,
      "lo": 0.5511729795069926,
@@ -383,13 +383,13 @@
      "n_seeds": 1000
     },
     "defacto/false_alarm": {
-     "rate": 0.34,
-     "lo": 0.31130188208435167,
-     "hi": 0.3699226806502704,
-     "k": 340,
+     "rate": 0.339,
+     "lo": 0.310326590933125,
+     "hi": 0.3689056253185885,
+     "k": 339,
      "n_seeds": 1000
     },
-    "defacto/mean_false": 0.44,
+    "defacto/mean_false": 0.435,
     "defacto/detected": {
      "rate": 0.997,
      "lo": 0.9912169858787878,
@@ -398,13 +398,13 @@
      "n_seeds": 1000
     },
     "defacto_holm/false_alarm": {
-     "rate": 0.042,
-     "lo": 0.031220885473312265,
-     "hi": 0.056284425354543505,
-     "k": 42,
+     "rate": 0.043,
+     "lo": 0.03207865333774185,
+     "hi": 0.05741900397302252,
+     "k": 43,
      "n_seeds": 1000
     },
-    "defacto_holm/mean_false": 0.055,
+    "defacto_holm/mean_false": 0.057,
     "defacto_holm/detected": {
      "rate": 0.993,
      "lo": 0.98562168445634,
@@ -413,13 +413,13 @@
      "n_seeds": 1000
     },
     "report/false_alarm": {
-     "rate": 0.282,
-     "lo": 0.254986025007632,
-     "hi": 0.3106824417182905,
-     "k": 282,
+     "rate": 0.278,
+     "lo": 0.2511220560694249,
+     "hi": 0.3065770247248632,
+     "k": 278,
      "n_seeds": 1000
     },
-    "report/mean_false": 0.355,
+    "report/mean_false": 0.35,
     "report/detected": {
      "rate": 0.997,
      "lo": 0.9912169858787878,
@@ -428,13 +428,13 @@
      "n_seeds": 1000
     },
     "report_holm/false_alarm": {
-     "rate": 0.042,
-     "lo": 0.031220885473312265,
-     "hi": 0.056284425354543505,
-     "k": 42,
+     "rate": 0.043,
+     "lo": 0.03207865333774185,
+     "hi": 0.05741900397302252,
+     "k": 43,
      "n_seeds": 1000
     },
-    "report_holm/mean_false": 0.053,
+    "report_holm/mean_false": 0.055,
     "report_holm/detected": {
      "rate": 0.993,
      "lo": 0.98562168445634,
@@ -460,13 +460,13 @@
      "n_seeds": 1000
     },
     "defacto/false_alarm": {
-     "rate": 0.291,
-     "lo": 0.26368978249532293,
-     "hi": 0.31990980257677704,
-     "k": 291,
+     "rate": 0.294,
+     "lo": 0.2665940088109861,
+     "hi": 0.3229826157098397,
+     "k": 294,
      "n_seeds": 1000
     },
-    "defacto/mean_false": 0.334,
+    "defacto/mean_false": 0.336,
     "defacto/detected": {
      "rate": 1.0,
      "lo": 0.9961732414543059,
@@ -475,13 +475,13 @@
      "n_seeds": 1000
     },
     "defacto_holm/false_alarm": {
-     "rate": 0.043,
-     "lo": 0.03207865333774185,
-     "hi": 0.05741900397302252,
-     "k": 43,
+     "rate": 0.04,
+     "lo": 0.029510973614877485,
+     "hi": 0.05400964424716106,
+     "k": 40,
      "n_seeds": 1000
     },
-    "defacto_holm/mean_false": 0.043,
+    "defacto_holm/mean_false": 0.04,
     "defacto_holm/detected": {
      "rate": 1.0,
      "lo": 0.9961732414543059,
@@ -490,13 +490,13 @@
      "n_seeds": 1000
     },
     "report/false_alarm": {
-     "rate": 0.089,
-     "lo": 0.07288824379766573,
-     "hi": 0.10825735172689477,
-     "k": 89,
+     "rate": 0.091,
+     "lo": 0.07470470425482145,
+     "hi": 0.11042558423555629,
+     "k": 91,
      "n_seeds": 1000
     },
-    "report/mean_false": 0.09,
+    "report/mean_false": 0.092,
     "report/detected": {
      "rate": 1.0,
      "lo": 0.9961732414543059,
@@ -505,13 +505,13 @@
      "n_seeds": 1000
     },
     "report_holm/false_alarm": {
-     "rate": 0.013,
-     "lo": 0.00761282035790027,
-     "hi": 0.02211444246560575,
-     "k": 13,
+     "rate": 0.01,
+     "lo": 0.005440754420144344,
+     "hi": 0.018309468954635845,
+     "k": 10,
      "n_seeds": 1000
     },
-    "report_holm/mean_false": 0.013,
+    "report_holm/mean_false": 0.01,
     "report_holm/detected": {
      "rate": 1.0,
      "lo": 0.9961732414543059,
@@ -547,10 +547,10 @@
     },
     "defacto/mean_false": 0.513,
     "defacto/detected": {
-     "rate": 0.271,
-     "lo": 0.24436671953493122,
-     "hi": 0.2993859358789966,
-     "k": 271,
+     "rate": 0.359,
+     "lo": 0.32985959672937487,
+     "hi": 0.38921954918051077,
+     "k": 359,
      "n_seeds": 1000
     },
     "defacto_holm/false_alarm": {
@@ -562,10 +562,10 @@
     },
     "defacto_holm/mean_false": 0.03,
     "defacto_holm/detected": {
-     "rate": 0.101,
-     "lo": 0.08382401052845383,
-     "hi": 0.12122974279101005,
-     "k": 101,
+     "rate": 0.162,
+     "lo": 0.14046411168870843,
+     "hi": 0.18612277708818076,
+     "k": 162,
      "n_seeds": 1000
     },
     "report/false_alarm": {
@@ -577,10 +577,10 @@
     },
     "report/mean_false": 0.513,
     "report/detected": {
-     "rate": 0.271,
-     "lo": 0.24436671953493122,
-     "hi": 0.2993859358789966,
-     "k": 271,
+     "rate": 0.359,
+     "lo": 0.32985959672937487,
+     "hi": 0.38921954918051077,
+     "k": 359,
      "n_seeds": 1000
     },
     "report_holm/false_alarm": {
@@ -592,10 +592,10 @@
     },
     "report_holm/mean_false": 0.023,
     "report_holm/detected": {
-     "rate": 0.101,
-     "lo": 0.08382401052845383,
-     "hi": 0.12122974279101005,
-     "k": 101,
+     "rate": 0.162,
+     "lo": 0.14046411168870843,
+     "hi": 0.18612277708818076,
+     "k": 162,
      "n_seeds": 1000
     }
    },
@@ -624,10 +624,10 @@
     },
     "defacto/mean_false": 0.554,
     "defacto/detected": {
-     "rate": 0.591,
-     "lo": 0.5602359546668262,
-     "hi": 0.6210675752778575,
-     "k": 591,
+     "rate": 0.763,
+     "lo": 0.7356684890740414,
+     "hi": 0.7883186359309234,
+     "k": 763,
      "n_seeds": 1000
     },
     "defacto_holm/false_alarm": {
@@ -639,10 +639,10 @@
     },
     "defacto_holm/mean_false": 0.061,
     "defacto_holm/detected": {
-     "rate": 0.346,
-     "lo": 0.3171566598799602,
-     "hi": 0.37602198175211343,
-     "k": 346,
+     "rate": 0.549,
+     "lo": 0.5180304039507058,
+     "hi": 0.5795945737118162,
+     "k": 549,
      "n_seeds": 1000
     },
     "report/false_alarm": {
@@ -654,10 +654,10 @@
     },
     "report/mean_false": 0.554,
     "report/detected": {
-     "rate": 0.591,
-     "lo": 0.5602359546668262,
-     "hi": 0.6210675752778575,
-     "k": 591,
+     "rate": 0.763,
+     "lo": 0.7356684890740414,
+     "hi": 0.7883186359309234,
+     "k": 763,
      "n_seeds": 1000
     },
     "report_holm/false_alarm": {
@@ -669,10 +669,10 @@
     },
     "report_holm/mean_false": 0.048,
     "report_holm/detected": {
-     "rate": 0.346,
-     "lo": 0.3171566598799602,
-     "hi": 0.37602198175211343,
-     "k": 346,
+     "rate": 0.549,
+     "lo": 0.5180304039507058,
+     "hi": 0.5795945737118162,
+     "k": 549,
      "n_seeds": 1000
     }
    },
@@ -701,10 +701,10 @@
     },
     "defacto/mean_false": 0.465,
     "defacto/detected": {
-     "rate": 0.958,
-     "lo": 0.9437155746454564,
-     "hi": 0.9687791145266877,
-     "k": 958,
+     "rate": 0.995,
+     "lo": 0.988349044553552,
+     "hi": 0.9978624644862107,
+     "k": 995,
      "n_seeds": 1000
     },
     "defacto_holm/false_alarm": {
@@ -716,10 +716,10 @@
     },
     "defacto_holm/mean_false": 0.059,
     "defacto_holm/detected": {
-     "rate": 0.862,
-     "lo": 0.8392339999359538,
-     "hi": 0.8819954268769635,
-     "k": 862,
+     "rate": 0.962,
+     "lo": 0.9482730795448419,
+     "hi": 0.9721909955589366,
+     "k": 962,
      "n_seeds": 1000
     },
     "report/false_alarm": {
@@ -731,10 +731,10 @@
     },
     "report/mean_false": 0.39,
     "report/detected": {
-     "rate": 0.958,
-     "lo": 0.9437155746454564,
-     "hi": 0.9687791145266877,
-     "k": 958,
+     "rate": 0.995,
+     "lo": 0.988349044553552,
+     "hi": 0.9978624644862107,
+     "k": 995,
      "n_seeds": 1000
     },
     "report_holm/false_alarm": {
@@ -746,10 +746,10 @@
     },
     "report_holm/mean_false": 0.055,
     "report_holm/detected": {
-     "rate": 0.862,
-     "lo": 0.8392339999359538,
-     "hi": 0.8819954268769635,
-     "k": 862,
+     "rate": 0.962,
+     "lo": 0.9482730795448419,
+     "hi": 0.9721909955589366,
+     "k": 962,
      "n_seeds": 1000
     }
    },

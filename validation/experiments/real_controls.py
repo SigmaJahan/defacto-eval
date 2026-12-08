@@ -141,6 +141,7 @@ def _calibration_rules(conf: np.ndarray, correct: np.ndarray, seed: int) -> dict
         "ece_0.05": e["ece"] >= 0.05,
         "ece_0.10": e["ece"] >= 0.10,
         "defacto_ece": e["p_value"] <= 0.05,
+        "defacto_ece_only": e["p_value_ece"] <= 0.05,
         "report_ece": any(
             f["type"] == "judge_calibration" and f["severity"] in ("medium", "high")
             for f in judge_findings({"calibration": e})

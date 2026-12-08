@@ -91,7 +91,8 @@ RULE_LABEL = {
     "defacto_ks_flagged": "KS, permutation p and D ≥ 0.1",
     "ece_0.05": "ECE ≥ 0.05",
     "ece_0.10": "ECE ≥ 0.10",
-    "defacto_ece": "ECE, resampling test",
+    "defacto_ece": "calibration test (ECE and Spiegelhalter)",
+    "defacto_ece_only": "ECE test alone",
     "defacto_ece_equal_mass": "ECE test, equal-mass bins",
     "report_ece": "report, medium or high",
     "gap_0.05": "raw gap ≥ 0.05",
@@ -157,8 +158,8 @@ def mde_table(de: dict) -> str:
         "drift_likert/defacto_ks": ("KS drift, 5-point", "latent SD"),
         "drift_continuous/psi_test": ("PSI test, continuous", "SD"),
         "drift_continuous/defacto_psi": ("PSI ≥ 0.1 and test, continuous", "SD"),
-        "calibration/defacto_ece": ("ECE test", "overconfidence gap"),
-        "calibration_discrete/defacto_ece": ("ECE test, verbalized", "overconfidence gap"),
+        "calibration/defacto_ece": ("Calibration test", "overconfidence gap"),
+        "calibration_discrete/defacto_ece": ("Calibration test, verbalized", "overconfidence gap"),
         "subgroup/defacto_gap": ("Max-gap test, 4 groups", "accuracy drop"),
     }
     rows = []
@@ -315,29 +316,36 @@ def scifact_table(fixed: dict) -> str:
 
 
 def kappa_table(k: dict) -> str:
+    def cov(c: dict, m: str) -> str:
+        return f"{100 * c[m]['coverage']:.1f}" if m in c else ""
+
     rows = []
     for K in ("K=5", "K=10", "K=30", "K=100"):
         c = k["clustered"][K]
         rows.append(
-            [K.replace("K=", "")]
+            [f"{K.replace('K=', '')} clusters"]
             + [
-                f"{100 * c[m]['coverage']:.1f}"
-                for m in ("iid_bootstrap_bca", "cluster_bootstrap_bca")
+                cov(c, m)
+                for m in ("iid_bootstrap_auto", "iid_bootstrap_bca", "cluster_bootstrap_bca")
             ]
         )
     for name, label in (
         ("balanced_3class", "3 classes, balanced"),
         ("imbalanced_binary_prev0.1", "binary, prevalence 0.1"),
+        ("imbalanced_binary_prev0.05", "binary, prevalence 0.05"),
         ("high_kappa_binary", "binary, kappa 0.9"),
     ):
+        if name not in k:
+            continue
         for n in ("n=30", "n=100", "n=1000"):
-            rows.append([f"{label}, {n}", f"{100 * k[name][n]['bca']['coverage']:.1f}", ""])
+            c = k[name][n]
+            rows.append([f"{label}, {n}", cov(c, "auto"), cov(c, "bca"), ""])
     return write_table(
         "kappa_coverage",
-        "Coverage (%) of 95% kappa intervals. Top: clustered data, clusters of 10 items, "
-        "iid against cluster BCa bootstrap, 1,000 data sets per cell. Bottom: unclustered data, "
-        "BCa, 2,000 data sets per cell (1,000 at n=1000)",
-        ["Clusters or setting", "iid BCa", "cluster BCa"],
+        "Coverage (%) of 95% kappa intervals. Clustered data: clusters of 10 items, 1,000 data "
+        "sets per cell. Unclustered data: 2,000 data sets per cell (1,000 at n=1000). The default "
+        "interval is the Dirichlet posterior without clusters and the cluster BCa bootstrap with them",
+        ["Setting", "default, no clusters", "BCa, no clusters", "cluster BCa"],
         rows,
     )
 
@@ -448,7 +456,7 @@ REAL_RULES = {
         "defacto_ks",
         "defacto_ks_flagged",
     ),
-    "calibration": ("ece_0.05", "ece_0.10", "defacto_ece", "report_ece"),
+    "calibration": ("ece_0.05", "ece_0.10", "defacto_ece_only", "defacto_ece", "report_ece"),
     "subgroup": ("gap_0.05", "gap_0.10", "pairwise_z", "defacto_gap"),
 }
 
@@ -482,12 +490,153 @@ def ece_validity_table(v: dict) -> str:
                 [label[d], n, f"{c['draws']:,}"]
                 + [f"{100 * c[f'reject_{a}']:.2f}" for a in ("0.01", "0.05", "0.1")]
                 + [f"{c['ks_uniform_p']:.2g}"]
+                + [f"{100 * c['ece_only']['reject_0.05']:.2f}" if "ece_only" in c else ""]
             )
     return write_table(
         "ece_null_validity",
-        "ECE test on real MNLI confidences: rejection rate (%) at three levels and a "
-        "Kolmogorov-Smirnov test of p-value uniformity",
-        ["Design", "n", "draws", "at 0.01", "at 0.05", "at 0.10", "uniform p"],
+        "Calibration test (ECE and Spiegelhalter) on real MNLI confidences: rejection rate (%) at "
+        "three levels, a Kolmogorov-Smirnov test of p-value uniformity, and ECE alone at 0.05",
+        ["Design", "n", "draws", "at 0.01", "at 0.05", "at 0.10", "uniform p", "ECE alone at 0.05"],
+        rows,
+    )
+
+
+def power_ceiling_table(pc: dict, de: dict) -> str:
+    pairs = (
+        ("drift_continuous", "drift_continuous/defacto_ks", "z2", "KS drift, continuous"),
+        ("drift_likert", "drift_likert/defacto_ks", "score2", "KS drift, 5-point"),
+        ("calibration", "calibration/defacto_ece", "score2", "Calibration test"),
+        (
+            "calibration_discrete",
+            "calibration_discrete/defacto_ece",
+            "score2",
+            "Calibration test, verbalized",
+        ),
+        ("subgroup", "subgroup/defacto_gap", "worst1", "Max-gap test, 4 groups"),
+    )
+    rows = []
+    for test, ours, ref, label in pairs:
+        for n in NS:
+            o = de["cells"][ours][n]["mde"]
+            r = pc["mde"][test][ref][n]["mde"]
+            rows.append([label, n, f"{o:.3f}", f"{r:.3f}", f"{100 * (r / o) ** 2:.0f}"])
+    return write_table(
+        "power_ceiling",
+        "Smallest effect detected with 80% power by the DeFacto test and by a reference test told "
+        "the form of the problem, and sample-size efficiency, (reference / DeFacto) squared (%)",
+        ["Test", "n", "DeFacto", "reference", "efficiency"],
+        rows,
+    )
+
+
+def _parse_alt(path: str) -> list[tuple[str, int, dict]]:
+    import re
+
+    out = []
+    with open(path) as fh:
+        for line in fh:
+            m = re.match(r"(.+?)\s+n=\s*(\d+)\s+(?:effect \S+\s+)?(.*)$", line.strip())
+            if not m:
+                continue
+            vals = dict(re.findall(r"([a-z_0-9]+) ([0-9.]+)", m.group(3)))
+            out.append(
+                (m.group(1).strip(), int(m.group(2)), {k: float(v) for k, v in vals.items()})
+            )
+    return out
+
+
+def baselines_table() -> str:
+    path = os.path.join(RESULTS, "alternatives", "baselines.txt")
+    rows = []
+    for name, n, v in _parse_alt(path):
+        rows.append([name, str(n)] + [f"{x:.1f}" for x in v.values()] + [""] * (5 - len(v)))
+    return write_table(
+        "baselines",
+        "Standard tests from the literature against DeFacto's, rejection rate (%) at 0.05, 1,000 "
+        "draws per cell. Calibration columns: ECE test, Spiegelhalter, Hosmer-Lemeshow, SKCE, "
+        "smooth ECE. Drift columns: KS, MMD, classifier two-sample test",
+        ["Scenario", "n", "1", "2", "3", "4", "5"],
+        rows,
+    )
+
+
+def mtbench_table(mt: dict) -> str:
+    rows = []
+    for K, c in mt["kappa"]["questions"].items():
+        rows.append(
+            [
+                "kappa, interval covers",
+                f"{K} questions",
+                f"{100 * c['iid']['rate']:.1f}",
+                f"{100 * c['cluster']['rate']:.1f}",
+            ]
+        )
+    for n, c in mt["kappa"]["items"].items():
+        rows.append(
+            ["kappa, interval covers", f"{n} judgments", f"{100 * c['iid']['rate']:.1f}", ""]
+        )
+    for scen, label in (
+        ("shuffled", "subgroup, null (categories shuffled)"),
+        ("categories", "subgroup, real categories"),
+    ):
+        for K, c in mt["subgroup"][scen].items():
+            rows.append(
+                [
+                    label,
+                    f"{K} questions",
+                    f"{100 * c['item_perm']['rate']:.1f}",
+                    f"{100 * c['cluster_perm']['rate']:.1f}",
+                ]
+            )
+    return write_table(
+        "mtbench_controls",
+        f"MT-Bench, GPT-4 against {mt['full']['n_items']:,} human pairwise judgments on "
+        f"{mt['full']['n_questions']} questions (kappa {mt['full']['kappa']:.3f}). Kappa: coverage (%) "
+        "of the 95% interval without and with clusters. Subgroup: rejection rate (%) of the gap "
+        "test permuting items and permuting questions. 1,000 draws per cell",
+        ["Quantity", "sample", "items (no clusters)", "questions (clusters)"],
+        rows,
+    )
+
+
+def contamination_benchmarks_table(cb: dict) -> str:
+    edits = (
+        "verbatim",
+        "synonym_10pct",
+        "synonym_20pct",
+        "synonym_30pct",
+        "number_change",
+        "sentence_reorder",
+    )
+    rows = []
+    for b in ("gsm8k", "math"):
+        for m, label in (
+            ("ngram13_any", "13-gram, any match"),
+            ("defacto_noalign", "DeFacto, n-gram coverage"),
+            ("defacto", "DeFacto, level 0.6"),
+            ("embed_0.9", "embedding cosine 0.9"),
+            ("embed_matched", f"embedding cosine {cb[b]['embed_matched_level']:.3f}"),
+        ):
+            c = cb[b]["items"][m]
+            rows.append(
+                [b.upper(), label, f"{100 * c['clean_called_dirty']:.1f}"]
+                + [f"{100 * c[f'recall_{e}']:.1f}" for e in edits]
+            )
+    return write_table(
+        "contamination_benchmarks",
+        "Item level on GSM8K and MATH: clean test items called copies (%) and planted copies "
+        "found (%). The matched embedding level calls as many clean items copies as DeFacto",
+        [
+            "Benchmark",
+            "Method",
+            "clean",
+            "verbatim",
+            "10% replaced",
+            "20% replaced",
+            "30% replaced",
+            "numbers changed",
+            "reordered",
+        ],
         rows,
     )
 
@@ -506,6 +655,10 @@ def main() -> None:
         parts.append(real_controls_table(load("real_controls")))
     if os.path.exists(os.path.join(RESULTS, "ece_null_validity.json")):
         parts.append(ece_validity_table(load("ece_null_validity")))
+    parts.append(power_ceiling_table(load("power_ceiling"), load("detectable_effect")))
+    parts.append(baselines_table())
+    parts.append(mtbench_table(load("mtbench_controls")))
+    parts.append(contamination_benchmarks_table(load("contamination_benchmarks")))
     figure_false_alarms(er)
     with open(os.path.join(TABLES, "all_tables.md"), "w") as fh:
         fh.write("\n\n".join(parts) + "\n")

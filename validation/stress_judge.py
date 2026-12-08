@@ -345,7 +345,8 @@ def _cov_worker(args):
     for m in methods:
         a = agreement(g, j, n_bootstrap=n_boot, seed=seed, method=m)
         res["kappa"] = a["kappa"]
-        res[m] = (a["ci_lower"], a["ci_upper"])
+        # Kappa is undefined when both raters use one label. That draw has no interval.
+        res[m] = (a.get("ci_lower", np.nan), a.get("ci_upper", np.nan))
     return res
 
 
@@ -373,18 +374,30 @@ def sec_coverage(pool):
     prev, sens, spec = 0.1, 0.7, 0.95
     P_imb = np.array([[(1 - prev) * spec, (1 - prev) * (1 - spec)], [prev * (1 - sens), prev * sens]])
     P_hi = np.array([[0.475, 0.025], [0.025, 0.475]])
-    scen = {"balanced_3class": P_bal, "imbalanced_binary_prev0.1": P_imb, "high_kappa_binary": P_hi}
+    P_imb5 = np.array([[0.95 * spec, 0.95 * (1 - spec)], [0.05 * (1 - sens), 0.05 * sens]])
+    scen = {
+        "balanced_3class": P_bal,
+        "imbalanced_binary_prev0.1": P_imb,
+        "imbalanced_binary_prev0.05": P_imb5,
+        "high_kappa_binary": P_hi,
+    }
     for name, P in scen.items():
         true_k = ref_kappa_table(P)
         out[name] = {"true_kappa": true_k}
         for n, reps in ((30, 2000), (100, 2000), (1000, 1000)):
-            jobs = [(P, n, 10_000 * n + s, ("bca", "percentile"), 2000) for s in range(reps)]
+            # "auto" is the library default: the Dirichlet interval without clusters.
+            jobs = [(P, n, 10_000 * n + s, ("auto", "bca", "percentile"), 2000) for s in range(reps)]
             rs = pool.map(_cov_worker, jobs, chunksize=4)
-            ks = np.array([r["kappa"] for r in rs])
-            row = {"reps": reps, "mean_kappa_hat": float(ks.mean()), "bias": float(ks.mean() - true_k)}
-            for m in ("bca", "percentile"):
-                lo = np.array([r[m][0] for r in rs])
-                hi = np.array([r[m][1] for r in rs])
+            ks = np.array([r["kappa"] for r in rs], dtype=float)
+            row = {
+                "reps": reps,
+                "mean_kappa_hat": float(np.nanmean(ks)),
+                "bias": float(np.nanmean(ks) - true_k),
+                "undefined": float(np.mean(~np.isfinite(ks))),
+            }
+            for m in ("auto", "bca", "percentile"):
+                lo = np.array([r[m][0] for r in rs], dtype=float)
+                hi = np.array([r[m][1] for r in rs], dtype=float)
                 cov = float(np.mean((lo <= true_k) & (true_k <= hi)))
                 row[m] = {
                     "coverage": cov,
@@ -395,7 +408,7 @@ def sec_coverage(pool):
                     "n_degenerate_zero_width": int(np.sum(hi - lo == 0)),
                 }
             out[name][f"n={n}"] = row
-            print(f"  coverage {name} n={n}: bca {row['bca']['coverage']:.3f} pct {row['percentile']['coverage']:.3f}", flush=True)
+            print(f"  coverage {name} n={n}: auto {row['auto']['coverage']:.3f} bca {row['bca']['coverage']:.3f} pct {row['percentile']['coverage']:.3f}", flush=True)
 
     # Cluster bootstrap with correlated clusters.
     sd = 1.5
@@ -406,7 +419,7 @@ def sec_coverage(pool):
     for K in (5, 10, 30, 100):
         reps = 1000
         for use, label in ((False, "iid_bootstrap"), (True, "cluster_bootstrap")):
-            for method in ("bca", "percentile"):
+            for method in ("auto", "bca", "percentile"):
                 jobs = [(K, 10, sd, 7_000 * K + s, use, method, 2000) for s in range(reps)]
                 rs = np.array(pool.map(_cluster_worker, jobs, chunksize=4))
                 cov = float(np.mean((rs[:, 1] <= true_k) & (true_k <= rs[:, 2])))
