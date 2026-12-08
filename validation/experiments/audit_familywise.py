@@ -18,8 +18,13 @@ Rules, compared on the same draws:
 
     thresholds   ECE >= 0.05, raw gap >= 0.05, PSI >= 0.1, scipy KS p < 0.05.
     defacto      every test at alpha 0.05, uncorrected (the rules of error_rates.py).
-    defacto_holm Holm's step-down procedure over the 14 p-values at a
-                 family-wise alpha of 0.05. PSI still needs its 0.1 band.
+    defacto_holm Holm's step-down procedure at a family-wise alpha of 0.05
+                 over 8 hypotheses: calibration, subgroup, and one drift
+                 hypothesis per column tested by KS. PSI tests the same
+                 hypothesis on the same data, so it fires only when the KS
+                 test of its column is rejected and its 0.1 band is reached.
+                 Counting PSI and KS as 14 separate tests detected the planted
+                 drift in 52.5% of audits at n = 100, against 56.1% with 8.
     report       the findings of judge_findings and drift_findings in one
                  build_report, where a finding fires when it is rated low or
                  above. KS also needs D >= 0.1 there.
@@ -69,6 +74,18 @@ def holm(p: np.ndarray, alpha: float = ALPHA) -> np.ndarray:
             break
         reject[i] = True
     return reject
+
+
+def _paired_holm(pv: np.ndarray, names: list) -> np.ndarray:
+    """Holm over one hypothesis per column, tested by KS. PSI takes its column's KS result."""
+    primary = np.array([not nm.startswith("psi_") for nm in names])
+    rej_primary = holm(pv[primary])
+    rej = np.zeros(len(names), dtype=bool)
+    rej[np.flatnonzero(primary)] = rej_primary
+    for i, nm in enumerate(names):
+        if nm.startswith("psi_"):
+            rej[i] = rej[names.index("ks_" + nm[4:])]
+    return rej
 
 
 def _report_fires(findings: list, family_alpha: float | None) -> np.ndarray:
@@ -129,7 +146,7 @@ def one_audit(rng, n: int, planted: tuple | None) -> dict:
     fire = {
         "thresholds": np.asarray(thr),
         "defacto": (pv <= ALPHA) & ok,
-        "defacto_holm": holm(pv) & ok,
+        "defacto_holm": _paired_holm(pv, names) & ok,
         "report": _report_fires(fs, None),
         "report_holm": _report_fires(fs, ALPHA),
     }

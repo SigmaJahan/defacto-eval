@@ -185,7 +185,8 @@ def contamination_tables(g: dict) -> list[str]:
     methods = {
         "ngram13_any": "13-gram, any match",
         "defacto_noalign": "n-gram coverage, filtered",
-        "defacto": "+ aligned coverage",
+        "defacto_level08": "+ aligned coverage, level 0.8",
+        "defacto": "+ aligned coverage, level 0.6",
     }
     rows = []
     for fmt in ("raw", "template"):
@@ -201,7 +202,8 @@ def contamination_tables(g: dict) -> list[str]:
             "contamination_sets",
             "GSM8K test sets of 100 items flagged as contaminated (%), clean and with 1% planted "
             "copies of train items, 500 draws per cell",
-            ["Format: method", "clean", "clean, item 632 removed"] + [edit_label[e] for e in edits],
+            ["Format: method", "clean", "clean, 5 reused items removed"]
+            + [edit_label[e] for e in edits],
             rows,
         )
     ]
@@ -217,7 +219,7 @@ def contamination_tables(g: dict) -> list[str]:
         write_table(
             "contamination_items",
             "Item level: clean GSM8K test items called copies (%) and planted copies found at "
-            "the 0.8 level (%)",
+            "the method's level (%)",
             ["Format: method", "clean called copy"] + [edit_label[e] for e in edits],
             rows,
         )

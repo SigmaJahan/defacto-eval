@@ -215,15 +215,15 @@
     "reps": 1000
    },
    "cluster_bootstrap_bca": {
-    "coverage": 0.84,
-    "mc_se": 0.011593101396951551,
-    "mean_width": 0.7736698812587375,
+    "coverage": 0.904,
+    "mc_se": 0.009315793041926167,
+    "mean_width": 1.0955309750493687,
     "reps": 1000
    },
    "cluster_bootstrap_percentile": {
-    "coverage": 0.832,
-    "mc_se": 0.011822690049223148,
-    "mean_width": 0.7351261470047968,
+    "coverage": 0.902,
+    "mc_se": 0.009401914698613255,
+    "mean_width": 1.0911492903224573,
     "reps": 1000
    }
   },
@@ -241,15 +241,15 @@
     "reps": 1000
    },
    "cluster_bootstrap_bca": {
-    "coverage": 0.905,
-    "mc_se": 0.009272270487857868,
-    "mean_width": 0.6002030596834572,
+    "coverage": 0.933,
+    "mc_se": 0.007906389820898028,
+    "mean_width": 0.7301638217702,
     "reps": 1000
    },
    "cluster_bootstrap_percentile": {
-    "coverage": 0.876,
-    "mc_se": 0.010422283818818216,
-    "mean_width": 0.5818647618368091,
+    "coverage": 0.925,
+    "mc_se": 0.00832916562447884,
+    "mean_width": 0.7171822106026707,
     "reps": 1000
    }
   },
@@ -309,12 +309,12 @@
  "meta": {
   "defacto_version": "0.2.0",
   "defacto_source": "repo",
-  "defacto_git": "fd29e65-dirty",
+  "defacto_git": "9e99480-dirty",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-07T17:58:15",
-  "seconds": 47.349323987960815,
+  "started": "2026-12-07T18:55:25",
+  "seconds": 23.243424892425537,
   "source": "validation/stress_judge.py:sec_coverage"
  }
 }

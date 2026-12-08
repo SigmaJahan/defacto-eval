@@ -78,25 +78,29 @@
 
 **GSM8K test sets of 100 items flagged as contaminated (%), clean and with 1% planted copies of train items, 500 draws per cell**
 
-| Format: method | clean | clean, item 632 removed | verbatim | 10% words replaced | 20% words replaced | numbers changed | sentences reordered |
+| Format: method | clean | clean, 5 reused items removed | verbatim | 10% words replaced | 20% words replaced | numbers changed | sentences reordered |
 |---|---|---|---|---|---|---|---|
-| raw: 13-gram, any match | 20.8 | 14.2 | 100.0 | 85.0 | 39.2 | 80.8 | 94.6 |
-| raw: n-gram coverage, filtered | 0.0 | 0.0 | 100.0 | 3.6 | 0.0 | 18.2 | 39.0 |
-| raw: + aligned coverage | 8.8 | 0.0 | 100.0 | 96.4 | 7.0 | 92.4 | 100.0 |
+| raw: 13-gram, any match | 20.8 | 8.8 | 100.0 | 85.0 | 39.2 | 80.8 | 94.6 |
+| raw: n-gram coverage, filtered | 6.4 | 0.0 | 100.0 | 31.0 | 6.4 | 44.4 | 77.6 |
+| raw: + aligned coverage, level 0.8 | 8.8 | 0.0 | 100.0 | 96.4 | 7.0 | 92.4 | 100.0 |
+| raw: + aligned coverage, level 0.6 | 19.8 | 0.0 | 100.0 | 100.0 | 96.0 | 100.0 | 100.0 |
 | template: 13-gram, any match | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
-| template: n-gram coverage, filtered | 0.0 | 0.0 | 100.0 | 13.6 | 0.0 | 41.6 | 12.4 |
-| template: + aligned coverage | 0.0 | 0.0 | 100.0 | 96.4 | 1.2 | 92.0 | 100.0 |
+| template: n-gram coverage, filtered | 0.0 | 0.0 | 100.0 | 61.4 | 5.0 | 81.0 | 51.0 |
+| template: + aligned coverage, level 0.8 | 0.0 | 0.0 | 100.0 | 96.4 | 1.2 | 92.0 | 100.0 |
+| template: + aligned coverage, level 0.6 | 25.2 | 0.0 | 100.0 | 100.0 | 96.6 | 100.0 | 100.0 |
 
-**Item level: clean GSM8K test items called copies (%) and planted copies found at the 0.8 level (%)**
+**Item level: clean GSM8K test items called copies (%) and planted copies found at the method's level (%)**
 
 | Format: method | clean called copy | verbatim | 10% words replaced | 20% words replaced | numbers changed | sentences reordered |
 |---|---|---|---|---|---|---|
 | raw: 13-gram, any match | 0.23 | 100.0 | 79.0 | 29.7 | 74.8 | 92.0 |
-| raw: n-gram coverage, filtered | 0.00 | 100.0 | 3.7 | 0.0 | 19.0 | 38.2 |
-| raw: + aligned coverage | 0.08 | 100.0 | 95.0 | 2.2 | 91.2 | 100.0 |
+| raw: n-gram coverage, filtered | 0.08 | 100.0 | 22.3 | 0.3 | 39.8 | 72.0 |
+| raw: + aligned coverage, level 0.8 | 0.08 | 100.0 | 95.0 | 2.2 | 91.2 | 100.0 |
+| raw: + aligned coverage, level 0.6 | 0.23 | 100.0 | 100.0 | 95.2 | 99.8 | 100.0 |
 | template: 13-gram, any match | 100.00 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
-| template: n-gram coverage, filtered | 0.00 | 100.0 | 11.3 | 0.2 | 39.8 | 12.0 |
-| template: + aligned coverage | 0.00 | 100.0 | 96.0 | 2.2 | 91.0 | 100.0 |
+| template: n-gram coverage, filtered | 0.00 | 100.0 | 57.0 | 4.8 | 79.2 | 49.3 |
+| template: + aligned coverage, level 0.8 | 0.00 | 100.0 | 96.0 | 2.2 | 91.0 | 100.0 |
+| template: + aligned coverage, level 0.6 | 0.30 | 100.0 | 100.0 | 94.7 | 99.8 | 100.0 |
 
 **Claim verifier, random subsets of n items (200 per cell, pooled over models and sets): findings rated medium or high (%) and agreement with the full-data verdict (%)**
 
@@ -134,8 +138,8 @@
 
 | Clusters or setting | iid BCa | cluster BCa |
 |---|---|---|
-| 5 | 71.8 | 84.0 |
-| 10 | 69.4 | 90.5 |
+| 5 | 71.8 | 90.4 |
+| 10 | 69.4 | 93.3 |
 | 30 | 72.8 | 95.6 |
 | 100 | 70.2 | 94.1 |
 | 3 classes, balanced, n=30 | 95.3 |  |
@@ -160,18 +164,18 @@
 | clean | tests, uncorrected | 100 | 37.3 [34.4, 40.3] | 0.53 |  |
 | clean | tests, uncorrected | 300 | 35.7 [32.8, 38.7] | 0.48 |  |
 | clean | tests, uncorrected | 1000 | 32.8 [30.0, 35.8] | 0.39 |  |
-| clean | tests, Holm | 30 | 2.8 [1.9, 4.0] | 0.03 |  |
-| clean | tests, Holm | 100 | 2.3 [1.5, 3.4] | 0.02 |  |
-| clean | tests, Holm | 300 | 5.1 [3.9, 6.6] | 0.06 |  |
-| clean | tests, Holm | 1000 | 2.9 [2.0, 4.1] | 0.03 |  |
+| clean | tests, Holm | 30 | 3.0 [2.1, 4.3] | 0.05 |  |
+| clean | tests, Holm | 100 | 3.4 [2.4, 4.7] | 0.06 |  |
+| clean | tests, Holm | 300 | 4.8 [3.6, 6.3] | 0.07 |  |
+| clean | tests, Holm | 1000 | 5.4 [4.2, 7.0] | 0.05 |  |
 | clean | report | 30 | 39.8 [36.8, 42.9] | 0.56 |  |
 | clean | report | 100 | 37.3 [34.4, 40.3] | 0.53 |  |
 | clean | report | 300 | 30.7 [27.9, 33.6] | 0.41 |  |
 | clean | report | 1000 | 9.6 [7.9, 11.6] | 0.10 |  |
-| clean | report, family_alpha 0.05 | 30 | 2.8 [1.9, 4.0] | 0.03 |  |
-| clean | report, family_alpha 0.05 | 100 | 2.3 [1.5, 3.4] | 0.02 |  |
-| clean | report, family_alpha 0.05 | 300 | 5.1 [3.9, 6.6] | 0.06 |  |
-| clean | report, family_alpha 0.05 | 1000 | 0.5 [0.2, 1.2] | 0.01 |  |
+| clean | report, family_alpha 0.05 | 30 | 3.0 [2.1, 4.3] | 0.04 |  |
+| clean | report, family_alpha 0.05 | 100 | 3.4 [2.4, 4.7] | 0.05 |  |
+| clean | report, family_alpha 0.05 | 300 | 4.8 [3.6, 6.3] | 0.06 |  |
+| clean | report, family_alpha 0.05 | 1000 | 0.8 [0.4, 1.6] | 0.01 |  |
 | drift | thresholds | 30 | 100.0 [99.6, 100.0] | 6.25 | 100.0 |
 | drift | thresholds | 100 | 100.0 [99.6, 100.0] | 4.33 | 99.9 |
 | drift | thresholds | 300 | 95.3 [93.8, 96.4] | 1.61 | 99.7 |
@@ -180,18 +184,18 @@
 | drift | tests, uncorrected | 100 | 37.2 [34.3, 40.2] | 0.52 | 86.9 |
 | drift | tests, uncorrected | 300 | 34.0 [31.1, 37.0] | 0.44 | 99.7 |
 | drift | tests, uncorrected | 1000 | 29.1 [26.4, 32.0] | 0.33 | 100.0 |
-| drift | tests, Holm | 30 | 1.9 [1.2, 2.9] | 0.02 | 9.3 |
-| drift | tests, Holm | 100 | 3.5 [2.5, 4.8] | 0.04 | 53.8 |
-| drift | tests, Holm | 300 | 3.2 [2.3, 4.5] | 0.04 | 99.0 |
-| drift | tests, Holm | 1000 | 2.2 [1.5, 3.3] | 0.02 | 100.0 |
+| drift | tests, Holm | 30 | 2.4 [1.6, 3.5] | 0.04 | 9.9 |
+| drift | tests, Holm | 100 | 4.0 [3.0, 5.4] | 0.07 | 58.2 |
+| drift | tests, Holm | 300 | 4.2 [3.1, 5.6] | 0.06 | 99.3 |
+| drift | tests, Holm | 1000 | 4.3 [3.2, 5.7] | 0.04 | 100.0 |
 | drift | report | 30 | 35.9 [33.0, 38.9] | 0.47 | 37.1 |
 | drift | report | 100 | 37.2 [34.3, 40.2] | 0.52 | 86.9 |
 | drift | report | 300 | 28.2 [25.5, 31.1] | 0.35 | 99.7 |
 | drift | report | 1000 | 8.9 [7.3, 10.8] | 0.09 | 100.0 |
-| drift | report, family_alpha 0.05 | 30 | 1.9 [1.2, 2.9] | 0.02 | 9.3 |
-| drift | report, family_alpha 0.05 | 100 | 3.5 [2.5, 4.8] | 0.04 | 53.8 |
-| drift | report, family_alpha 0.05 | 300 | 3.2 [2.3, 4.5] | 0.04 | 99.0 |
-| drift | report, family_alpha 0.05 | 1000 | 0.6 [0.3, 1.3] | 0.01 | 100.0 |
+| drift | report, family_alpha 0.05 | 30 | 2.4 [1.6, 3.5] | 0.03 | 9.9 |
+| drift | report, family_alpha 0.05 | 100 | 4.0 [3.0, 5.4] | 0.07 | 58.2 |
+| drift | report, family_alpha 0.05 | 300 | 4.2 [3.1, 5.6] | 0.05 | 99.3 |
+| drift | report, family_alpha 0.05 | 1000 | 1.3 [0.8, 2.2] | 0.01 | 100.0 |
 | calibration | thresholds | 30 | 100.0 [99.6, 100.0] | 6.29 | 99.9 |
 | calibration | thresholds | 100 | 100.0 [99.6, 100.0] | 4.33 | 99.3 |
 | calibration | thresholds | 300 | 93.7 [92.0, 95.0] | 1.37 | 99.6 |
@@ -200,18 +204,18 @@
 | calibration | tests, uncorrected | 100 | 40.3 [37.3, 43.4] | 0.55 | 59.1 |
 | calibration | tests, uncorrected | 300 | 35.5 [32.6, 38.5] | 0.47 | 95.8 |
 | calibration | tests, uncorrected | 1000 | 29.3 [26.6, 32.2] | 0.34 | 100.0 |
-| calibration | tests, Holm | 30 | 2.0 [1.3, 3.1] | 0.02 | 7.4 |
-| calibration | tests, Holm | 100 | 2.6 [1.8, 3.8] | 0.03 | 28.4 |
-| calibration | tests, Holm | 300 | 3.5 [2.5, 4.8] | 0.04 | 80.5 |
-| calibration | tests, Holm | 1000 | 1.8 [1.1, 2.8] | 0.02 | 100.0 |
+| calibration | tests, Holm | 30 | 1.6 [1.0, 2.6] | 0.03 | 10.1 |
+| calibration | tests, Holm | 100 | 3.1 [2.2, 4.4] | 0.06 | 34.6 |
+| calibration | tests, Holm | 300 | 4.1 [3.0, 5.5] | 0.06 | 86.2 |
+| calibration | tests, Holm | 1000 | 4.1 [3.0, 5.5] | 0.04 | 100.0 |
 | calibration | report | 30 | 37.3 [34.4, 40.3] | 0.51 | 27.1 |
 | calibration | report | 100 | 40.3 [37.3, 43.4] | 0.55 | 59.1 |
 | calibration | report | 300 | 30.0 [27.2, 32.9] | 0.39 | 95.8 |
 | calibration | report | 1000 | 4.8 [3.6, 6.3] | 0.05 | 100.0 |
-| calibration | report, family_alpha 0.05 | 30 | 2.0 [1.3, 3.1] | 0.02 | 7.4 |
-| calibration | report, family_alpha 0.05 | 100 | 2.6 [1.8, 3.8] | 0.03 | 28.4 |
-| calibration | report, family_alpha 0.05 | 300 | 3.5 [2.5, 4.8] | 0.04 | 80.5 |
-| calibration | report, family_alpha 0.05 | 1000 | 0.1 [0.0, 0.6] | 0.00 | 100.0 |
+| calibration | report, family_alpha 0.05 | 30 | 1.6 [1.0, 2.6] | 0.02 | 10.1 |
+| calibration | report, family_alpha 0.05 | 100 | 3.1 [2.2, 4.4] | 0.05 | 34.6 |
+| calibration | report, family_alpha 0.05 | 300 | 4.1 [3.0, 5.5] | 0.06 | 86.2 |
+| calibration | report, family_alpha 0.05 | 1000 | 0.3 [0.1, 0.9] | 0.00 | 100.0 |
 
 **Real verifier predictions (4 models, 3 seeds): flag rate (%) by control. Where the problem is none, every flag is a false alarm. 2,000 draws per cell**
 

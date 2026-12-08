@@ -21,7 +21,8 @@ Methods:
     defacto          DeFacto defaults (filter and aligned coverage on).
 
 An item counts as contaminated for DeFacto when its match score (the larger
-of n-gram coverage and aligned coverage) is at least 0.8.
+of n-gram coverage and aligned coverage) is at least COPY_LEVEL (0.6).
+defacto_level08 is the same rule at the earlier 0.8 level, kept for comparison.
 
 Per draw we record the estimated contamination rate (share of items called
 contaminated) and the dataset verdict. For ngram13_any the verdict is
@@ -45,6 +46,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import meta, rate_cell, write_json  # noqa: E402
 
 from defacto.leakage import ngram_containment  # noqa: E402
+from defacto.leakage.text import COPY_LEVEL  # noqa: E402
 from defacto.report import contamination_findings  # noqa: E402
 
 GSM_DIR = Path.home() / ".cache" / "defacto" / "gsm8k"
@@ -66,9 +68,10 @@ EDITS = (
     "sentence_reorder",
 )
 POOL = 600
-# GSM8K test item (0-based) that reuses a train problem with new names and
-# numbers. The none_excl_reused cells draw clean sets without it.
-REUSED = 632
+# GSM8K test items (0-based) that reuse a train problem with new names and
+# numbers, found by reading every clean item with a match score of 0.5 or
+# more in either format. The none_excl_reused cells draw clean sets without them.
+REUSED = (448, 579, 602, 632, 824)
 BASE_SEED = 20261206
 
 
@@ -119,7 +122,14 @@ def score(train: list[str], items: list[str], method: str) -> dict:
     cov = np.nan_to_num(np.array([x["coverage"] for x in r["per_test"]], dtype=float))
     ms = np.array([x["match_score"] for x in r["per_test"]])
     mc = np.array([x["max_containment"] for x in r["per_test"]])
-    return {"dirty": ms >= 0.8, "coverage": cov, "match": ms, "max_containment": mc}
+    level = 0.8 if method == "defacto_level08" else COPY_LEVEL
+    return {
+        "dirty": ms >= level,
+        "coverage": cov,
+        "match": ms,
+        "max_containment": mc,
+        "level": level,
+    }
 
 
 def verdict(method: str, s: dict, idx: np.ndarray) -> tuple[bool, float]:
@@ -136,6 +146,8 @@ def verdict(method: str, s: dict, idx: np.ndarray) -> tuple[bool, float]:
         "n_coverage_ge_0_5": int(np.sum(cov >= 0.5)),
         "n_coverage_ge_0_8": int(np.sum(cov >= 0.8)),
         "n_match_ge_0_8": int(np.sum(ms >= 0.8)),
+        "copy_level": s["level"],
+        "n_match_ge_copy_level": int(np.sum(ms >= s["level"])),
     }
     sev = contamination_findings({"summary": summ})[0]["severity"]
     return sev in ("medium", "high"), est
@@ -160,7 +172,13 @@ def main() -> None:
     for fmt in ("raw", "template"):
         tr = train if fmt == "raw" else [f"{PREFIX} {q} {SUFFIX}" for q in train]
         it = items if fmt == "raw" else [f"{PREFIX} {q} {SUFFIX}" for q in items]
-        for method in ("ngram13_any", "defacto_nofilter", "defacto_noalign", "defacto"):
+        for method in (
+            "ngram13_any",
+            "defacto_nofilter",
+            "defacto_noalign",
+            "defacto_level08",
+            "defacto",
+        ):
             s = score(tr, it, method)
             clean_idx = np.flatnonzero(tags == "clean")
             out["per_item_summary"][f"{fmt}/{method}"] = {
@@ -174,7 +192,9 @@ def main() -> None:
                         k = int(round(rho * n))
                         pidx = np.flatnonzero(tags == e) if k else np.array([], dtype=int)
                         pool_idx = (
-                            clean_idx[clean_idx != REUSED] if e == "none_excl_reused" else clean_idx
+                            np.setdiff1d(clean_idx, REUSED)
+                            if e == "none_excl_reused"
+                            else clean_idx
                         )
                         if pool_idx.size < n - k:
                             continue  # the full test set has no draw without the reused item
