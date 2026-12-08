@@ -616,7 +616,15 @@ def contamination_benchmarks_table(cb: dict) -> str:
             ("defacto", "DeFacto, level 0.6"),
             ("embed_0.9", "embedding cosine 0.9"),
             ("embed_matched", f"embedding cosine {cb[b]['embed_matched_level']:.3f}"),
+            ("ref_ngram@0.01", "train-set level 0.01, n-gram"),
+            ("ref_embed@0.01", "train-set level 0.01, embedding"),
+            ("ref_hybrid@0.01", "train-set level 0.01, hybrid"),
+            ("ref_ngram@0.05", "train-set level 0.05, n-gram"),
+            ("ref_embed@0.05", "train-set level 0.05, embedding"),
+            ("ref_hybrid@0.05", "train-set level 0.05, hybrid"),
         ):
+            if m not in cb[b]["items"]:
+                continue
             c = cb[b]["items"][m]
             rows.append(
                 [b.upper(), label, f"{100 * c['clean_called_dirty']:.1f}"]
@@ -625,7 +633,9 @@ def contamination_benchmarks_table(cb: dict) -> str:
     return write_table(
         "contamination_benchmarks",
         "Item level on GSM8K and MATH: clean test items called copies (%) and planted copies "
-        "found (%). The matched embedding level calls as many clean items copies as DeFacto",
+        "found (%). The matched embedding level calls as many clean items copies as DeFacto. "
+        "Train-set levels flag an item whose similarity to train exceeds that of all but the "
+        "given share of 1,000 held-out train items",
         [
             "Benchmark",
             "Method",
@@ -636,6 +646,44 @@ def contamination_benchmarks_table(cb: dict) -> str:
             "30% replaced",
             "numbers changed",
             "reordered",
+        ],
+        rows,
+    )
+
+
+def contamination_sets_table(cb: dict) -> str:
+    rows = []
+    for b in ("gsm8k", "math"):
+        for m, label in (
+            ("defacto", "DeFacto, level 0.6"),
+            ("embed_matched", "embedding, matched level"),
+            ("ref_ngram@0.01", "train-set level 0.01, n-gram"),
+            ("ref_embed@0.01", "train-set level 0.01, embedding"),
+            ("ref_hybrid@0.01", "train-set level 0.01, hybrid"),
+        ):
+            sets = cb[b]["sets"]
+            if f"{m}/none" not in sets:
+                continue
+            row = [b.upper(), label, f"{100 * sets[f'{m}/none']['rate']:.1f}"]
+            for sfx in ("", "/5pct"):
+                for e in ("synonym_20pct", "synonym_30pct", "number_change"):
+                    key = f"{m}/{e}{sfx}"
+                    row.append(f"{100 * sets[key]['rate']:.1f}" if key in sets else "")
+            rows.append(row)
+    return write_table(
+        "contamination_benchmark_sets",
+        "Set level on GSM8K and MATH: share of 100-item test sets flagged (%), 500 draws per "
+        "cell, clean or with 1% or 5% planted copies",
+        [
+            "Benchmark",
+            "Method",
+            "clean",
+            "1%, 20% replaced",
+            "1%, 30% replaced",
+            "1%, numbers changed",
+            "5%, 20% replaced",
+            "5%, 30% replaced",
+            "5%, numbers changed",
         ],
         rows,
     )
@@ -658,6 +706,7 @@ def main() -> None:
     parts.append(power_ceiling_table(load("power_ceiling"), load("detectable_effect")))
     parts.append(baselines_table())
     parts.append(mtbench_table(load("mtbench_controls")))
+    parts.append(contamination_sets_table(load("contamination_benchmarks")))
     parts.append(contamination_benchmarks_table(load("contamination_benchmarks")))
     figure_false_alarms(er)
     with open(os.path.join(TABLES, "all_tables.md"), "w") as fh:

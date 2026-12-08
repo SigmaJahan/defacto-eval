@@ -174,3 +174,80 @@ def test_reordered_copies_are_found():
     copies = [" ".join(s[::-1]) for s in sents[:30]]
     res = ngram_containment(train, copies, n=13)
     assert np.mean([r["match_score"] >= 0.8 for r in res["per_test"]]) >= 0.9
+
+
+def _templated_pool(n_items, rng, vocab=5000):
+    """Problems that reuse earlier problems with a few new words, as many benchmarks do."""
+    words = [f"w{i}" for i in range(vocab)]
+    bases = [list(rng.choice(words, 30)) for _ in range(n_items // 2)]
+    out = []
+    for _ in range(n_items):
+        t = list(bases[rng.integers(len(bases))])
+        for pos in rng.choice(30, 4, replace=False):
+            t[pos] = str(rng.choice(words))
+        out.append(" ".join(t))
+    return out
+
+
+def _bag_embed(texts, dim=256):
+    out = np.zeros((len(texts), dim))
+    for i, t in enumerate(texts):
+        for w in t.split():
+            out[i, hash(w) % dim] += 1.0
+    return out
+
+
+def test_contamination_test_holds_its_level_when_the_benchmark_reuses_templates():
+    from defacto.leakage import contamination_test
+
+    shares, flagged_level = [], []
+    for seed in range(4):
+        rng = np.random.default_rng(seed)
+        pool = _templated_pool(1500, rng)
+        train, test = pool[:1200], pool[1200:]
+        res = contamination_test(train, test, level=0.05, reference_size=300, seed=seed)
+        shares.append(res["summary"]["share_flagged"])
+        flagged_level.append(np.mean([d["match_score"] >= COPY_LEVEL for d in res["per_test"]]))
+    assert np.mean(shares) <= 0.08
+    # A fixed copy level calls far more of these fresh items copies.
+    assert np.mean(flagged_level) > 2 * np.mean(shares)
+
+
+def test_contamination_test_flags_edited_copies_and_the_set():
+    from defacto.leakage import contamination_test
+
+    rng = np.random.default_rng(5)
+    pool = _templated_pool(1400, rng)
+    train, fresh = pool[:1200], pool[1200:1380]
+    copies = []
+    for j in rng.choice(1200, 20, replace=False):
+        toks = train[j].split()
+        for pos in rng.choice(len(toks), 1, replace=False):
+            toks[pos] = "edited"
+        copies.append(" ".join(toks))
+    test = fresh + copies
+    emb = _bag_embed(train + test)
+    res = contamination_test(
+        train, test, emb[: len(train)], emb[len(train) :], level=0.01, reference_size=300
+    )
+    flags = [d["flagged"] for d in res["per_test"]]
+    assert np.mean(flags[len(fresh) :]) >= 0.9
+    assert np.mean(flags[: len(fresh)]) <= 0.05
+    assert res["summary"]["p_value"] < 1e-6
+    assert res["summary"]["score"] == "match score and cosine"
+    assert "cosine" in res["per_test"][0]
+
+
+def test_contamination_test_rejects_bad_inputs():
+    from defacto._validate import InputError
+    from defacto.leakage import contamination_test
+
+    rng = np.random.default_rng(0)
+    pool = _templated_pool(400, rng)
+    emb = _bag_embed(pool)
+    with pytest.raises(InputError, match="both"):
+        contamination_test(pool[:300], pool[300:], train_embeddings=emb[:300])
+    with pytest.raises(InputError, match="shape"):
+        contamination_test(pool[:300], pool[300:], emb[:299], emb[300:])
+    with pytest.raises(InputError, match="reference_size"):
+        contamination_test(pool[:300], pool[300:], level=0.01, reference_size=50)

@@ -7,6 +7,16 @@ Versioning.
 
 ### Added
 
+- `contamination_test` in `defacto.leakage`, which sets the contamination
+  level on the train split itself. Held-out train items are scored against
+  the other train items, and a test item is flagged when its conformal
+  p-value against them is at most `level`. With sentence embeddings of both
+  splits, the score combines the n-gram match score and the nearest-train
+  cosine. On GSM8K at `level=0.01` it found 26.0% of copies with 30% of
+  words replaced, against 13.2% for the match score alone, and flagged 0.1%
+  of unmodified test items. On MATH, held-out train items reach the 0.6 copy
+  level as often as test items (14.2% and 15.3%), so the fixed level there
+  counts the benchmark's own reuse of problems.
 - `family_alpha` on `build_report`, which adjusts the p-values of the
   calibration, subgroup gap, drift and reward drift findings with Holm's
   step-down procedure and rates a finding info when its adjusted p is above

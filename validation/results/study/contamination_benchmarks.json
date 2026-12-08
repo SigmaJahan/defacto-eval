@@ -3,6 +3,7 @@
   "n_train": 7473,
   "n_test": 1319,
   "embed_matched_level": 0.8746538238601304,
+  "reference_copy_share": 0.01,
   "items": {
    "ngram13_any": {
     "clean_called_dirty": 0.002274450341167551,
@@ -69,6 +70,72 @@
     "recall_synonym_30pct": 0.37,
     "recall_number_change": 0.9833333333333333,
     "recall_sentence_reorder": 0.9933333333333333
+   },
+   "ref_ngram@0.01": {
+    "clean_called_dirty": 0.002274450341167551,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 1.0,
+    "recall_synonym_5pct": 0.9983333333333333,
+    "recall_synonym_10pct": 0.9983333333333333,
+    "recall_synonym_20pct": 0.96,
+    "recall_synonym_30pct": 0.13166666666666665,
+    "recall_number_change": 0.995,
+    "recall_sentence_reorder": 1.0
+   },
+   "ref_ngram@0.05": {
+    "clean_called_dirty": 0.04245640636846096,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 1.0,
+    "recall_synonym_5pct": 0.9983333333333333,
+    "recall_synonym_10pct": 0.9983333333333333,
+    "recall_synonym_20pct": 0.9966666666666667,
+    "recall_synonym_30pct": 0.95,
+    "recall_number_change": 0.9983333333333333,
+    "recall_sentence_reorder": 1.0
+   },
+   "ref_hybrid@0.01": {
+    "clean_called_dirty": 0.000758150113722517,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 0.9983333333333333,
+    "recall_synonym_5pct": 0.9983333333333333,
+    "recall_synonym_10pct": 0.9983333333333333,
+    "recall_synonym_20pct": 0.9283333333333333,
+    "recall_synonym_30pct": 0.26,
+    "recall_number_change": 0.9966666666666667,
+    "recall_sentence_reorder": 1.0
+   },
+   "ref_hybrid@0.05": {
+    "clean_called_dirty": 0.052312357846853674,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 1.0,
+    "recall_synonym_5pct": 0.9983333333333333,
+    "recall_synonym_10pct": 0.9983333333333333,
+    "recall_synonym_20pct": 0.9966666666666667,
+    "recall_synonym_30pct": 0.9583333333333334,
+    "recall_number_change": 0.9983333333333333,
+    "recall_sentence_reorder": 1.0
+   },
+   "ref_embed@0.01": {
+    "clean_called_dirty": 0.0,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 0.9233333333333333,
+    "recall_synonym_5pct": 0.9916666666666667,
+    "recall_synonym_10pct": 0.9133333333333333,
+    "recall_synonym_20pct": 0.44666666666666666,
+    "recall_synonym_30pct": 0.12833333333333333,
+    "recall_number_change": 0.9483333333333334,
+    "recall_sentence_reorder": 0.9666666666666667
+   },
+   "ref_embed@0.05": {
+    "clean_called_dirty": 0.03411675511751327,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 0.9983333333333333,
+    "recall_synonym_5pct": 1.0,
+    "recall_synonym_10pct": 1.0,
+    "recall_synonym_20pct": 0.9766666666666667,
+    "recall_synonym_30pct": 0.8716666666666667,
+    "recall_number_change": 0.9966666666666667,
+    "recall_sentence_reorder": 1.0
    }
   },
   "sets": {
@@ -135,6 +202,62 @@
     "k": 454,
     "n_seeds": 500
    },
+   "ngram13_any/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/strip_punct/5pct": {
+    "rate": 0.958,
+    "lo": 0.936648414045857,
+    "hi": 0.9723676899820252,
+    "k": 479,
+    "n_seeds": 500
+   },
+   "ngram13_any/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/synonym_20pct/5pct": {
+    "rate": 0.878,
+    "lo": 0.8463952766539438,
+    "hi": 0.9038407218668847,
+    "k": 439,
+    "n_seeds": 500
+   },
+   "ngram13_any/synonym_30pct/5pct": {
+    "rate": 0.364,
+    "lo": 0.3230114356059953,
+    "hi": 0.40706238503201353,
+    "k": 182,
+    "n_seeds": 500
+   },
+   "ngram13_any/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
    "defacto_noalign/none": {
     "rate": 0.052,
     "lo": 0.03573026501044807,
@@ -198,6 +321,62 @@
     "k": 348,
     "n_seeds": 500
    },
+   "defacto_noalign/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto_noalign/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto_noalign/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto_noalign/synonym_10pct/5pct": {
+    "rate": 0.81,
+    "lo": 0.7733002874365166,
+    "hi": 0.8419726214033164,
+    "k": 405,
+    "n_seeds": 500
+   },
+   "defacto_noalign/synonym_20pct/5pct": {
+    "rate": 0.1,
+    "lo": 0.07667756257585176,
+    "hi": 0.12942190988888014,
+    "k": 50,
+    "n_seeds": 500
+   },
+   "defacto_noalign/synonym_30pct/5pct": {
+    "rate": 0.06,
+    "lo": 0.04234835636483994,
+    "hi": 0.08436106334636512,
+    "k": 30,
+    "n_seeds": 500
+   },
+   "defacto_noalign/number_change/5pct": {
+    "rate": 0.938,
+    "lo": 0.9133402866750973,
+    "hi": 0.9559807909760214,
+    "k": 469,
+    "n_seeds": 500
+   },
+   "defacto_noalign/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
    "defacto/none": {
     "rate": 0.208,
     "lo": 0.17471631146542782,
@@ -255,6 +434,62 @@
     "n_seeds": 500
    },
    "defacto/sentence_reorder": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/synonym_20pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/synonym_30pct/5pct": {
+    "rate": 0.638,
+    "lo": 0.5949717258655411,
+    "hi": 0.6789239561341265,
+    "k": 319,
+    "n_seeds": 500
+   },
+   "defacto/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/sentence_reorder/5pct": {
     "rate": 1.0,
     "lo": 0.9923756594190853,
     "hi": 1.0,
@@ -324,6 +559,62 @@
     "k": 483,
     "n_seeds": 500
    },
+   "embed_0.9/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/synonym_20pct/5pct": {
+    "rate": 0.954,
+    "lo": 0.9319222070267744,
+    "hi": 0.969154891725755,
+    "k": 477,
+    "n_seeds": 500
+   },
+   "embed_0.9/synonym_30pct/5pct": {
+    "rate": 0.544,
+    "lo": 0.5001738752754328,
+    "hi": 0.5871551827534469,
+    "k": 272,
+    "n_seeds": 500
+   },
+   "embed_0.9/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
    "embed_0.95/none": {
     "rate": 0.0,
     "lo": 4.336808689942018e-19,
@@ -385,6 +676,62 @@
     "lo": 0.7353316419726512,
     "hi": 0.8084902193890076,
     "k": 387,
+    "n_seeds": 500
+   },
+   "embed_0.95/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.95/strip_punct/5pct": {
+    "rate": 0.972,
+    "lo": 0.9535535971456605,
+    "hi": 0.9832490253459559,
+    "k": 486,
+    "n_seeds": 500
+   },
+   "embed_0.95/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.95/synonym_10pct/5pct": {
+    "rate": 0.676,
+    "lo": 0.6337715140479474,
+    "hi": 0.7155447180675707,
+    "k": 338,
+    "n_seeds": 500
+   },
+   "embed_0.95/synonym_20pct/5pct": {
+    "rate": 0.046,
+    "lo": 0.030845108274245074,
+    "hi": 0.06807779297322561,
+    "k": 23,
+    "n_seeds": 500
+   },
+   "embed_0.95/synonym_30pct/5pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "embed_0.95/number_change/5pct": {
+    "rate": 0.994,
+    "lo": 0.9825097477621447,
+    "hi": 0.9979574037439116,
+    "k": 497,
+    "n_seeds": 500
+   },
+   "embed_0.95/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
     "n_seeds": 500
    },
    "embed_matched/none": {
@@ -449,6 +796,776 @@
     "hi": 0.9979574037439116,
     "k": 497,
     "n_seeds": 500
+   },
+   "embed_matched/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/synonym_20pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/synonym_30pct/5pct": {
+    "rate": 0.906,
+    "lo": 0.877235443885127,
+    "hi": 0.9285735915631702,
+    "k": 453,
+    "n_seeds": 500
+   },
+   "embed_matched/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/none": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/verbatim": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/strip_punct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_5pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_10pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_20pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_30pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/number_change": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/sentence_reorder": {
+    "rate": 0.002,
+    "lo": 0.0003531363906594037,
+    "hi": 0.011240706827931778,
+    "k": 1,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_20pct/5pct": {
+    "rate": 0.994,
+    "lo": 0.9825097477621447,
+    "hi": 0.9979574037439116,
+    "k": 497,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_30pct/5pct": {
+    "rate": 0.012,
+    "lo": 0.005510995141744251,
+    "hi": 0.025930361265228637,
+    "k": 6,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/none": {
+    "rate": 0.002,
+    "lo": 0.0003531363906594037,
+    "hi": 0.011240706827931778,
+    "k": 1,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/verbatim": {
+    "rate": 0.016,
+    "lo": 0.008129252991443795,
+    "hi": 0.03125110869088177,
+    "k": 8,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/strip_punct": {
+    "rate": 0.014,
+    "lo": 0.00679778975361831,
+    "hi": 0.028613069291030913,
+    "k": 7,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_5pct": {
+    "rate": 0.026,
+    "lo": 0.015256383860397425,
+    "hi": 0.043971491010309845,
+    "k": 13,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_10pct": {
+    "rate": 0.024,
+    "lo": 0.013781314596471032,
+    "hi": 0.0414770576365599,
+    "k": 12,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_20pct": {
+    "rate": 0.014,
+    "lo": 0.00679778975361831,
+    "hi": 0.028613069291030913,
+    "k": 7,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_30pct": {
+    "rate": 0.016,
+    "lo": 0.008129252991443795,
+    "hi": 0.03125110869088177,
+    "k": 8,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/number_change": {
+    "rate": 0.014,
+    "lo": 0.00679778975361831,
+    "hi": 0.028613069291030913,
+    "k": 7,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/sentence_reorder": {
+    "rate": 0.022,
+    "lo": 0.012328008214938036,
+    "hi": 0.03896086138041656,
+    "k": 11,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/verbatim/5pct": {
+    "rate": 0.414,
+    "lo": 0.37164260858329345,
+    "hi": 0.457668777996624,
+    "k": 207,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/strip_punct/5pct": {
+    "rate": 0.404,
+    "lo": 0.36187922436898967,
+    "hi": 0.44758464902254613,
+    "k": 202,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_5pct/5pct": {
+    "rate": 0.382,
+    "lo": 0.3404646249159586,
+    "hi": 0.4253347194611374,
+    "k": 191,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_10pct/5pct": {
+    "rate": 0.336,
+    "lo": 0.2959880075233371,
+    "hi": 0.37851277618720314,
+    "k": 168,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_20pct/5pct": {
+    "rate": 0.37,
+    "lo": 0.32882226345948734,
+    "hi": 0.4131600650915506,
+    "k": 185,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_30pct/5pct": {
+    "rate": 0.328,
+    "lo": 0.2882961895397359,
+    "hi": 0.37032658362009885,
+    "k": 164,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/number_change/5pct": {
+    "rate": 0.35,
+    "lo": 0.309480172836189,
+    "hi": 0.3928071293380855,
+    "k": 175,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/sentence_reorder/5pct": {
+    "rate": 0.386,
+    "lo": 0.34435147639465724,
+    "hi": 0.42938687325779146,
+    "k": 193,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/none": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/verbatim": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/strip_punct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_5pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_10pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_20pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_30pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/number_change": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/sentence_reorder": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_20pct/5pct": {
+    "rate": 0.958,
+    "lo": 0.936648414045857,
+    "hi": 0.9723676899820252,
+    "k": 479,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_30pct/5pct": {
+    "rate": 0.024,
+    "lo": 0.013781314596471032,
+    "hi": 0.0414770576365599,
+    "k": 12,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/number_change/5pct": {
+    "rate": 0.998,
+    "lo": 0.9887592931720683,
+    "hi": 0.9996468636093407,
+    "k": 499,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/none": {
+    "rate": 0.028,
+    "lo": 0.016750974654044105,
+    "hi": 0.04644640285433951,
+    "k": 14,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/verbatim": {
+    "rate": 0.074,
+    "lo": 0.054161184617566444,
+    "hi": 0.10033475355737301,
+    "k": 37,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/strip_punct": {
+    "rate": 0.07,
+    "lo": 0.05075974281633724,
+    "hi": 0.09579719008324955,
+    "k": 35,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_5pct": {
+    "rate": 0.086,
+    "lo": 0.06447314225664966,
+    "hi": 0.11383981174434785,
+    "k": 43,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_10pct": {
+    "rate": 0.056,
+    "lo": 0.03902562057237316,
+    "hi": 0.07974479386347923,
+    "k": 28,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_20pct": {
+    "rate": 0.07,
+    "lo": 0.05075974281633724,
+    "hi": 0.09579719008324955,
+    "k": 35,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_30pct": {
+    "rate": 0.052,
+    "lo": 0.03573026501044807,
+    "hi": 0.07510114415005163,
+    "k": 26,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/number_change": {
+    "rate": 0.066,
+    "lo": 0.04737852623600348,
+    "hi": 0.09123940138823064,
+    "k": 33,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/sentence_reorder": {
+    "rate": 0.09,
+    "lo": 0.06794254773791157,
+    "hi": 0.11830941153843862,
+    "k": 45,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/verbatim/5pct": {
+    "rate": 0.568,
+    "lo": 0.52422534308705,
+    "hi": 0.6107377465939454,
+    "k": 284,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/strip_punct/5pct": {
+    "rate": 0.556,
+    "lo": 0.5121868927033935,
+    "hi": 0.5989591811515442,
+    "k": 278,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_5pct/5pct": {
+    "rate": 0.574,
+    "lo": 0.5302541756315374,
+    "hi": 0.616617421962487,
+    "k": 287,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_10pct/5pct": {
+    "rate": 0.582,
+    "lo": 0.5383026558892227,
+    "hi": 0.6244469522555073,
+    "k": 291,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_20pct/5pct": {
+    "rate": 0.548,
+    "lo": 0.504175400779044,
+    "hi": 0.5910926625251882,
+    "k": 274,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_30pct/5pct": {
+    "rate": 0.506,
+    "lo": 0.4622986384910524,
+    "hi": 0.5496098694219765,
+    "k": 253,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/number_change/5pct": {
+    "rate": 0.518,
+    "lo": 0.4742321110242381,
+    "hi": 0.5614934127148489,
+    "k": 259,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/sentence_reorder/5pct": {
+    "rate": 0.594,
+    "lo": 0.5503970657802756,
+    "hi": 0.6361695581905124,
+    "k": 297,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/none": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/verbatim": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/strip_punct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_5pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_10pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_20pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_30pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/number_change": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/sentence_reorder": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/strip_punct/5pct": {
+    "rate": 0.946,
+    "lo": 0.9225734382748384,
+    "hi": 0.9626256499269855,
+    "k": 473,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_10pct/5pct": {
+    "rate": 0.946,
+    "lo": 0.9225734382748384,
+    "hi": 0.9626256499269855,
+    "k": 473,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_20pct/5pct": {
+    "rate": 0.118,
+    "lo": 0.09259300807308093,
+    "hi": 0.149231988130738,
+    "k": 59,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_30pct/5pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/number_change/5pct": {
+    "rate": 0.96,
+    "lo": 0.9390264039680075,
+    "hi": 0.9739592026975509,
+    "k": 480,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/sentence_reorder/5pct": {
+    "rate": 0.994,
+    "lo": 0.9825097477621447,
+    "hi": 0.9979574037439116,
+    "k": 497,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/none": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/verbatim": {
+    "rate": 0.002,
+    "lo": 0.0003531363906594037,
+    "hi": 0.011240706827931778,
+    "k": 1,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/strip_punct": {
+    "rate": 0.01,
+    "lo": 0.004278753869497569,
+    "hi": 0.02319309989979898,
+    "k": 5,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_5pct": {
+    "rate": 0.008,
+    "lo": 0.0031153151584348837,
+    "hi": 0.020387035973185322,
+    "k": 4,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_10pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_20pct": {
+    "rate": 0.006,
+    "lo": 0.002042596256088514,
+    "hi": 0.01749025223785535,
+    "k": 3,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_30pct": {
+    "rate": 0.0,
+    "lo": 4.336808689942018e-19,
+    "hi": 0.007624340580914839,
+    "k": 0,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/number_change": {
+    "rate": 0.002,
+    "lo": 0.0003531363906594037,
+    "hi": 0.011240706827931778,
+    "k": 1,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/sentence_reorder": {
+    "rate": 0.002,
+    "lo": 0.0003531363906594037,
+    "hi": 0.011240706827931778,
+    "k": 1,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/verbatim/5pct": {
+    "rate": 0.198,
+    "lo": 0.1654311223310867,
+    "hi": 0.2351739793797859,
+    "k": 99,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/strip_punct/5pct": {
+    "rate": 0.256,
+    "lo": 0.2197077079214847,
+    "hi": 0.29601297028200185,
+    "k": 128,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_5pct/5pct": {
+    "rate": 0.208,
+    "lo": 0.17471631146542782,
+    "hi": 0.24573630343382646,
+    "k": 104,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_10pct/5pct": {
+    "rate": 0.202,
+    "lo": 0.16914122043500382,
+    "hi": 0.23940288655122152,
+    "k": 101,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_20pct/5pct": {
+    "rate": 0.182,
+    "lo": 0.15064644497634477,
+    "hi": 0.2182026356331171,
+    "k": 91,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_30pct/5pct": {
+    "rate": 0.138,
+    "lo": 0.11051800870339493,
+    "hi": 0.17100201387718747,
+    "k": 69,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/number_change/5pct": {
+    "rate": 0.198,
+    "lo": 0.1654311223310867,
+    "hi": 0.2351739793797859,
+    "k": 99,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/sentence_reorder/5pct": {
+    "rate": 0.22,
+    "lo": 0.18590093232043148,
+    "hi": 0.25836869840488086,
+    "k": 110,
+    "n_seeds": 500
    }
   },
   "clean_at_level": [
@@ -476,7 +1593,8 @@
  "math": {
   "n_train": 7500,
   "n_test": 5000,
-  "embed_matched_level": 0.8241103260517121,
+  "embed_matched_level": 0.8243744476437569,
+  "reference_copy_share": 0.142,
   "items": {
    "ngram13_any": {
     "clean_called_dirty": 0.0854,
@@ -501,7 +1619,7 @@
     "recall_sentence_reorder": 0.85
    },
    "defacto": {
-    "clean_called_dirty": 0.1534,
+    "clean_called_dirty": 0.153,
     "recall_verbatim": 1.0,
     "recall_strip_punct": 1.0,
     "recall_synonym_5pct": 0.815,
@@ -534,15 +1652,81 @@
     "recall_sentence_reorder": 0.915
    },
    "embed_matched": {
-    "clean_called_dirty": 0.1534,
+    "clean_called_dirty": 0.153,
     "recall_verbatim": 1.0,
     "recall_strip_punct": 0.55,
     "recall_synonym_5pct": 0.9816666666666667,
     "recall_synonym_10pct": 0.97,
-    "recall_synonym_20pct": 0.8766666666666667,
+    "recall_synonym_20pct": 0.875,
     "recall_synonym_30pct": 0.6933333333333334,
-    "recall_number_change": 0.6483333333333333,
+    "recall_number_change": 0.6466666666666666,
     "recall_sentence_reorder": 0.985
+   },
+   "ref_ngram@0.01": {
+    "clean_called_dirty": 0.0114,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 1.0,
+    "recall_synonym_5pct": 0.25,
+    "recall_synonym_10pct": 0.0,
+    "recall_synonym_20pct": 0.0,
+    "recall_synonym_30pct": 0.0,
+    "recall_number_change": 0.13833333333333334,
+    "recall_sentence_reorder": 0.9833333333333333
+   },
+   "ref_ngram@0.05": {
+    "clean_called_dirty": 0.0642,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 1.0,
+    "recall_synonym_5pct": 0.785,
+    "recall_synonym_10pct": 0.565,
+    "recall_synonym_20pct": 0.005,
+    "recall_synonym_30pct": 0.0,
+    "recall_number_change": 0.44666666666666666,
+    "recall_sentence_reorder": 0.995
+   },
+   "ref_hybrid@0.01": {
+    "clean_called_dirty": 0.0146,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 0.635,
+    "recall_synonym_5pct": 0.515,
+    "recall_synonym_10pct": 0.011666666666666667,
+    "recall_synonym_20pct": 0.0,
+    "recall_synonym_30pct": 0.0,
+    "recall_number_change": 0.16333333333333333,
+    "recall_sentence_reorder": 0.9816666666666667
+   },
+   "ref_hybrid@0.05": {
+    "clean_called_dirty": 0.053,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 0.8283333333333334,
+    "recall_synonym_5pct": 0.81,
+    "recall_synonym_10pct": 0.6716666666666666,
+    "recall_synonym_20pct": 0.09,
+    "recall_synonym_30pct": 0.0,
+    "recall_number_change": 0.44333333333333336,
+    "recall_sentence_reorder": 0.9933333333333333
+   },
+   "ref_embed@0.01": {
+    "clean_called_dirty": 0.0114,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 0.10166666666666667,
+    "recall_synonym_5pct": 0.15333333333333332,
+    "recall_synonym_10pct": 0.03,
+    "recall_synonym_20pct": 0.008333333333333333,
+    "recall_synonym_30pct": 0.0,
+    "recall_number_change": 0.12333333333333334,
+    "recall_sentence_reorder": 0.755
+   },
+   "ref_embed@0.05": {
+    "clean_called_dirty": 0.0494,
+    "recall_verbatim": 1.0,
+    "recall_strip_punct": 0.34833333333333333,
+    "recall_synonym_5pct": 0.865,
+    "recall_synonym_10pct": 0.6816666666666666,
+    "recall_synonym_20pct": 0.305,
+    "recall_synonym_30pct": 0.105,
+    "recall_number_change": 0.415,
+    "recall_sentence_reorder": 0.9666666666666667
    }
   },
   "sets": {
@@ -603,6 +1787,62 @@
     "n_seeds": 500
    },
    "ngram13_any/sentence_reorder": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/strip_punct/5pct": {
+    "rate": 0.998,
+    "lo": 0.9887592931720683,
+    "hi": 0.9996468636093407,
+    "k": 499,
+    "n_seeds": 500
+   },
+   "ngram13_any/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/synonym_20pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/synonym_30pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ngram13_any/sentence_reorder/5pct": {
     "rate": 1.0,
     "lo": 0.9923756594190853,
     "hi": 1.0,
@@ -672,6 +1912,62 @@
     "k": 500,
     "n_seeds": 500
    },
+   "defacto_noalign/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto_noalign/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto_noalign/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto_noalign/synonym_10pct/5pct": {
+    "rate": 0.998,
+    "lo": 0.9887592931720683,
+    "hi": 0.9996468636093407,
+    "k": 499,
+    "n_seeds": 500
+   },
+   "defacto_noalign/synonym_20pct/5pct": {
+    "rate": 0.992,
+    "lo": 0.9796129640268147,
+    "hi": 0.9968846848415651,
+    "k": 496,
+    "n_seeds": 500
+   },
+   "defacto_noalign/synonym_30pct/5pct": {
+    "rate": 0.988,
+    "lo": 0.9740696387347714,
+    "hi": 0.9944890048582558,
+    "k": 494,
+    "n_seeds": 500
+   },
+   "defacto_noalign/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto_noalign/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
    "defacto/none": {
     "rate": 1.0,
     "lo": 0.9923756594190853,
@@ -729,6 +2025,62 @@
     "n_seeds": 500
    },
    "defacto/sentence_reorder": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/synonym_20pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/synonym_30pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "defacto/sentence_reorder/5pct": {
     "rate": 1.0,
     "lo": 0.9923756594190853,
     "hi": 1.0,
@@ -798,6 +2150,62 @@
     "k": 499,
     "n_seeds": 500
    },
+   "embed_0.9/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/strip_punct/5pct": {
+    "rate": 0.998,
+    "lo": 0.9887592931720683,
+    "hi": 0.9996468636093407,
+    "k": 499,
+    "n_seeds": 500
+   },
+   "embed_0.9/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/synonym_10pct/5pct": {
+    "rate": 0.998,
+    "lo": 0.9887592931720683,
+    "hi": 0.9996468636093407,
+    "k": 499,
+    "n_seeds": 500
+   },
+   "embed_0.9/synonym_20pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/synonym_30pct/5pct": {
+    "rate": 0.998,
+    "lo": 0.9887592931720683,
+    "hi": 0.9996468636093407,
+    "k": 499,
+    "n_seeds": 500
+   },
+   "embed_0.9/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.9/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
    "embed_0.95/none": {
     "rate": 0.892,
     "lo": 0.8617453264524084,
@@ -861,6 +2269,62 @@
     "k": 497,
     "n_seeds": 500
    },
+   "embed_0.95/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_0.95/strip_punct/5pct": {
+    "rate": 0.968,
+    "lo": 0.9486551307688837,
+    "hi": 0.9802084864473799,
+    "k": 484,
+    "n_seeds": 500
+   },
+   "embed_0.95/synonym_5pct/5pct": {
+    "rate": 0.996,
+    "lo": 0.9855342846565502,
+    "hi": 0.9989023694871824,
+    "k": 498,
+    "n_seeds": 500
+   },
+   "embed_0.95/synonym_10pct/5pct": {
+    "rate": 0.942,
+    "lo": 0.917943811924763,
+    "hi": 0.9593162710017081,
+    "k": 471,
+    "n_seeds": 500
+   },
+   "embed_0.95/synonym_20pct/5pct": {
+    "rate": 0.896,
+    "lo": 0.8661557288644349,
+    "hi": 0.9198057933954807,
+    "k": 448,
+    "n_seeds": 500
+   },
+   "embed_0.95/synonym_30pct/5pct": {
+    "rate": 0.878,
+    "lo": 0.8463952766539438,
+    "hi": 0.9038407218668847,
+    "k": 439,
+    "n_seeds": 500
+   },
+   "embed_0.95/number_change/5pct": {
+    "rate": 0.964,
+    "lo": 0.9438156728403976,
+    "hi": 0.9771089391005136,
+    "k": 482,
+    "n_seeds": 500
+   },
+   "embed_0.95/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
    "embed_matched/none": {
     "rate": 1.0,
     "lo": 0.9923756594190853,
@@ -922,6 +2386,776 @@
     "lo": 0.9923756594190853,
     "hi": 1.0,
     "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/synonym_5pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/synonym_10pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/synonym_20pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/synonym_30pct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/number_change/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "embed_matched/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/none": {
+    "rate": 0.03,
+    "lo": 0.01826321312753015,
+    "hi": 0.0489036670185298,
+    "k": 15,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/verbatim": {
+    "rate": 0.108,
+    "lo": 0.08372280946784565,
+    "hi": 0.13825467354759163,
+    "k": 54,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/strip_punct": {
+    "rate": 0.11,
+    "lo": 0.08549141498551378,
+    "hi": 0.1404555706675998,
+    "k": 55,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_5pct": {
+    "rate": 0.036,
+    "lo": 0.022891060899486528,
+    "hi": 0.05618432715960245,
+    "k": 18,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_10pct": {
+    "rate": 0.024,
+    "lo": 0.013781314596471032,
+    "hi": 0.0414770576365599,
+    "k": 12,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_20pct": {
+    "rate": 0.02,
+    "lo": 0.010899183545403176,
+    "hi": 0.03642018341227508,
+    "k": 10,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_30pct": {
+    "rate": 0.016,
+    "lo": 0.008129252991443795,
+    "hi": 0.03125110869088177,
+    "k": 8,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/number_change": {
+    "rate": 0.042,
+    "lo": 0.02763231001797491,
+    "hi": 0.0633515859541431,
+    "k": 21,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/sentence_reorder": {
+    "rate": 0.104,
+    "lo": 0.08019420660451941,
+    "hi": 0.13384427113556513,
+    "k": 52,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/strip_punct/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_5pct/5pct": {
+    "rate": 0.208,
+    "lo": 0.17471631146542782,
+    "hi": 0.24573630343382646,
+    "k": 104,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_10pct/5pct": {
+    "rate": 0.016,
+    "lo": 0.008129252991443795,
+    "hi": 0.03125110869088177,
+    "k": 8,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_20pct/5pct": {
+    "rate": 0.022,
+    "lo": 0.012328008214938036,
+    "hi": 0.03896086138041656,
+    "k": 11,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/synonym_30pct/5pct": {
+    "rate": 0.016,
+    "lo": 0.008129252991443795,
+    "hi": 0.03125110869088177,
+    "k": 8,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/number_change/5pct": {
+    "rate": 0.082,
+    "lo": 0.061019089325893075,
+    "hi": 0.10935485939975174,
+    "k": 41,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.01/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/none": {
+    "rate": 0.082,
+    "lo": 0.061019089325893075,
+    "hi": 0.10935485939975174,
+    "k": 41,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/verbatim": {
+    "rate": 0.182,
+    "lo": 0.15064644497634477,
+    "hi": 0.2182026356331171,
+    "k": 91,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/strip_punct": {
+    "rate": 0.188,
+    "lo": 0.15617996390321318,
+    "hi": 0.22457762461927774,
+    "k": 94,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_5pct": {
+    "rate": 0.152,
+    "lo": 0.12319239246732092,
+    "hi": 0.18611414857699585,
+    "k": 76,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_10pct": {
+    "rate": 0.15,
+    "lo": 0.12137595748643401,
+    "hi": 0.18396108092020638,
+    "k": 75,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_20pct": {
+    "rate": 0.108,
+    "lo": 0.08372280946784565,
+    "hi": 0.13825467354759163,
+    "k": 54,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_30pct": {
+    "rate": 0.108,
+    "lo": 0.08372280946784565,
+    "hi": 0.13825467354759163,
+    "k": 54,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/number_change": {
+    "rate": 0.14,
+    "lo": 0.1123226599907596,
+    "hi": 0.17316686522749916,
+    "k": 70,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/sentence_reorder": {
+    "rate": 0.18,
+    "lo": 0.14880490768628485,
+    "hi": 0.2160746702855007,
+    "k": 90,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/verbatim/5pct": {
+    "rate": 0.674,
+    "lo": 0.6317220452129658,
+    "hi": 0.713624684264876,
+    "k": 337,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/strip_punct/5pct": {
+    "rate": 0.714,
+    "lo": 0.6728768351633478,
+    "hi": 0.7518599470680205,
+    "k": 357,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_5pct/5pct": {
+    "rate": 0.6,
+    "lo": 0.5564541223554871,
+    "hi": 0.6420210095283299,
+    "k": 300,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_10pct/5pct": {
+    "rate": 0.442,
+    "lo": 0.39907595281025166,
+    "hi": 0.4858084706971346,
+    "k": 221,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_20pct/5pct": {
+    "rate": 0.076,
+    "lo": 0.055869026901651506,
+    "hi": 0.10259641391096429,
+    "k": 38,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_30pct/5pct": {
+    "rate": 0.078,
+    "lo": 0.05758139333808731,
+    "hi": 0.10485355011220482,
+    "k": 39,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/number_change/5pct": {
+    "rate": 0.324,
+    "lo": 0.2844552819324294,
+    "hi": 0.3662284859520527,
+    "k": 162,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/sentence_reorder/5pct": {
+    "rate": 0.726,
+    "lo": 0.6852944234444824,
+    "hi": 0.7632593746129441,
+    "k": 363,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/none": {
+    "rate": 0.062,
+    "lo": 0.044019209023978684,
+    "hi": 0.08665971332490272,
+    "k": 31,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/verbatim": {
+    "rate": 0.188,
+    "lo": 0.15617996390321318,
+    "hi": 0.22457762461927774,
+    "k": 94,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/strip_punct": {
+    "rate": 0.144,
+    "lo": 0.11593807391006125,
+    "hi": 0.17749045658355014,
+    "k": 72,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_5pct": {
+    "rate": 0.098,
+    "lo": 0.0749239187051517,
+    "hi": 0.12720605112190383,
+    "k": 49,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_10pct": {
+    "rate": 0.042,
+    "lo": 0.02763231001797491,
+    "hi": 0.0633515859541431,
+    "k": 21,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_20pct": {
+    "rate": 0.05,
+    "lo": 0.034093745141431014,
+    "hi": 0.07276816138139236,
+    "k": 25,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_30pct": {
+    "rate": 0.064,
+    "lo": 0.045696015923532396,
+    "hi": 0.08895240906302537,
+    "k": 32,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/number_change": {
+    "rate": 0.062,
+    "lo": 0.044019209023978684,
+    "hi": 0.08665971332490272,
+    "k": 31,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/sentence_reorder": {
+    "rate": 0.17,
+    "lo": 0.139620365884346,
+    "hi": 0.20541169889905786,
+    "k": 85,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/strip_punct/5pct": {
+    "rate": 0.752,
+    "lo": 0.712321540426928,
+    "hi": 0.7878357919202911,
+    "k": 376,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_5pct/5pct": {
+    "rate": 0.624,
+    "lo": 0.5807491790386458,
+    "hi": 0.6653599844972874,
+    "k": 312,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_10pct/5pct": {
+    "rate": 0.066,
+    "lo": 0.04737852623600348,
+    "hi": 0.09123940138823064,
+    "k": 33,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_20pct/5pct": {
+    "rate": 0.06,
+    "lo": 0.04234835636483994,
+    "hi": 0.08436106334636512,
+    "k": 30,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/synonym_30pct/5pct": {
+    "rate": 0.056,
+    "lo": 0.03902562057237316,
+    "hi": 0.07974479386347923,
+    "k": 28,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/number_change/5pct": {
+    "rate": 0.158,
+    "lo": 0.1286526976534581,
+    "hi": 0.19256235130388766,
+    "k": 79,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.01/sentence_reorder/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/none": {
+    "rate": 0.03,
+    "lo": 0.01826321312753015,
+    "hi": 0.0489036670185298,
+    "k": 15,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/verbatim": {
+    "rate": 0.06,
+    "lo": 0.04234835636483994,
+    "hi": 0.08436106334636512,
+    "k": 30,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/strip_punct": {
+    "rate": 0.078,
+    "lo": 0.05758139333808731,
+    "hi": 0.10485355011220482,
+    "k": 39,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_5pct": {
+    "rate": 0.066,
+    "lo": 0.04737852623600348,
+    "hi": 0.09123940138823064,
+    "k": 33,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_10pct": {
+    "rate": 0.062,
+    "lo": 0.044019209023978684,
+    "hi": 0.08665971332490272,
+    "k": 31,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_20pct": {
+    "rate": 0.044,
+    "lo": 0.02923395553505064,
+    "hi": 0.0657194430747437,
+    "k": 22,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_30pct": {
+    "rate": 0.044,
+    "lo": 0.02923395553505064,
+    "hi": 0.0657194430747437,
+    "k": 22,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/number_change": {
+    "rate": 0.042,
+    "lo": 0.02763231001797491,
+    "hi": 0.0633515859541431,
+    "k": 21,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/sentence_reorder": {
+    "rate": 0.066,
+    "lo": 0.04737852623600348,
+    "hi": 0.09123940138823064,
+    "k": 33,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/verbatim/5pct": {
+    "rate": 0.54,
+    "lo": 0.4961751549476092,
+    "hi": 0.5832148978059177,
+    "k": 270,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/strip_punct/5pct": {
+    "rate": 0.446,
+    "lo": 0.4030063912519799,
+    "hi": 0.489817037530759,
+    "k": 223,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_5pct/5pct": {
+    "rate": 0.416,
+    "lo": 0.37359746646616937,
+    "hi": 0.45968342275142443,
+    "k": 208,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_10pct/5pct": {
+    "rate": 0.294,
+    "lo": 0.2557584871482218,
+    "hi": 0.3353827411711151,
+    "k": 147,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_20pct/5pct": {
+    "rate": 0.04,
+    "lo": 0.026040797302449202,
+    "hi": 0.06097359603199246,
+    "k": 20,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_30pct/5pct": {
+    "rate": 0.03,
+    "lo": 0.01826321312753015,
+    "hi": 0.0489036670185298,
+    "k": 15,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/number_change/5pct": {
+    "rate": 0.166,
+    "lo": 0.1359577430142233,
+    "hi": 0.20113531649382788,
+    "k": 83,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/sentence_reorder/5pct": {
+    "rate": 0.55,
+    "lo": 0.5061772173891333,
+    "hi": 0.5930603485527753,
+    "k": 275,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/none": {
+    "rate": 0.034,
+    "lo": 0.021334519731109065,
+    "hi": 0.05377136569030357,
+    "k": 17,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/verbatim": {
+    "rate": 0.096,
+    "lo": 0.07317350450798382,
+    "hi": 0.12498696268139539,
+    "k": 48,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/strip_punct": {
+    "rate": 0.034,
+    "lo": 0.021334519731109065,
+    "hi": 0.05377136569030357,
+    "k": 17,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_5pct": {
+    "rate": 0.048,
+    "lo": 0.032465206841829145,
+    "hi": 0.07042719704331789,
+    "k": 24,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_10pct": {
+    "rate": 0.026,
+    "lo": 0.015256383860397425,
+    "hi": 0.043971491010309845,
+    "k": 13,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_20pct": {
+    "rate": 0.028,
+    "lo": 0.016750974654044105,
+    "hi": 0.04644640285433951,
+    "k": 14,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_30pct": {
+    "rate": 0.036,
+    "lo": 0.022891060899486528,
+    "hi": 0.05618432715960245,
+    "k": 18,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/number_change": {
+    "rate": 0.018,
+    "lo": 0.009498193249731918,
+    "hi": 0.03385167107026999,
+    "k": 9,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/sentence_reorder": {
+    "rate": 0.086,
+    "lo": 0.06447314225664966,
+    "hi": 0.11383981174434785,
+    "k": 43,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/verbatim/5pct": {
+    "rate": 1.0,
+    "lo": 0.9923756594190853,
+    "hi": 1.0,
+    "k": 500,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/strip_punct/5pct": {
+    "rate": 0.062,
+    "lo": 0.044019209023978684,
+    "hi": 0.08665971332490272,
+    "k": 31,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_5pct/5pct": {
+    "rate": 0.096,
+    "lo": 0.07317350450798382,
+    "hi": 0.12498696268139539,
+    "k": 48,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_10pct/5pct": {
+    "rate": 0.04,
+    "lo": 0.026040797302449202,
+    "hi": 0.06097359603199246,
+    "k": 20,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_20pct/5pct": {
+    "rate": 0.038,
+    "lo": 0.024460117971724295,
+    "hi": 0.05858477272504103,
+    "k": 19,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/synonym_30pct/5pct": {
+    "rate": 0.022,
+    "lo": 0.012328008214938036,
+    "hi": 0.03896086138041656,
+    "k": 11,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/number_change/5pct": {
+    "rate": 0.072,
+    "lo": 0.05245803128704543,
+    "hi": 0.09806840425021768,
+    "k": 36,
+    "n_seeds": 500
+   },
+   "ref_embed@0.01/sentence_reorder/5pct": {
+    "rate": 0.832,
+    "lo": 0.7967256706129094,
+    "hi": 0.8622117672413631,
+    "k": 416,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/none": {
+    "rate": 0.026,
+    "lo": 0.015256383860397425,
+    "hi": 0.043971491010309845,
+    "k": 13,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/verbatim": {
+    "rate": 0.056,
+    "lo": 0.03902562057237316,
+    "hi": 0.07974479386347923,
+    "k": 28,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/strip_punct": {
+    "rate": 0.052,
+    "lo": 0.03573026501044807,
+    "hi": 0.07510114415005163,
+    "k": 26,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_5pct": {
+    "rate": 0.046,
+    "lo": 0.030845108274245074,
+    "hi": 0.06807779297322561,
+    "k": 23,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_10pct": {
+    "rate": 0.034,
+    "lo": 0.021334519731109065,
+    "hi": 0.05377136569030357,
+    "k": 17,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_20pct": {
+    "rate": 0.038,
+    "lo": 0.024460117971724295,
+    "hi": 0.05858477272504103,
+    "k": 19,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_30pct": {
+    "rate": 0.032,
+    "lo": 0.01979151355262011,
+    "hi": 0.05134486923111618,
+    "k": 16,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/number_change": {
+    "rate": 0.016,
+    "lo": 0.008129252991443795,
+    "hi": 0.03125110869088177,
+    "k": 8,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/sentence_reorder": {
+    "rate": 0.056,
+    "lo": 0.03902562057237316,
+    "hi": 0.07974479386347923,
+    "k": 28,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/verbatim/5pct": {
+    "rate": 0.482,
+    "lo": 0.43850658728515113,
+    "hi": 0.5257678889757619,
+    "k": 241,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/strip_punct/5pct": {
+    "rate": 0.102,
+    "lo": 0.07843435193974738,
+    "hi": 0.13163462316266084,
+    "k": 51,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_5pct/5pct": {
+    "rate": 0.39,
+    "lo": 0.3482413300806645,
+    "hi": 0.43343602484713684,
+    "k": 195,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_10pct/5pct": {
+    "rate": 0.228,
+    "lo": 0.19338176885933428,
+    "hi": 0.2667658724166835,
+    "k": 114,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_20pct/5pct": {
+    "rate": 0.088,
+    "lo": 0.06620598432582234,
+    "hi": 0.11607647231285151,
+    "k": 44,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/synonym_30pct/5pct": {
+    "rate": 0.036,
+    "lo": 0.022891060899486528,
+    "hi": 0.05618432715960245,
+    "k": 18,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/number_change/5pct": {
+    "rate": 0.118,
+    "lo": 0.09259300807308093,
+    "hi": 0.149231988130738,
+    "k": 59,
+    "n_seeds": 500
+   },
+   "ref_embed@0.05/sentence_reorder/5pct": {
+    "rate": 0.482,
+    "lo": 0.43850658728515113,
+    "hi": 0.5257678889757619,
+    "k": 241,
     "n_seeds": 500
    }
   },
@@ -1461,6 +3695,12 @@
     "text": "What is the distance, in units, between the points $(2, -6)$ and $(-4, 3)$? Express your answer in simplest radical form."
    },
    {
+    "test_index": 536,
+    "match": 0.6875,
+    "cos": 0.72798091173172,
+    "text": "Solve for the smallest value of $x$ such that $24x^2 + 17x - 20 = 0.$ Express your answer as a simplified common fraction."
+   },
+   {
     "test_index": 537,
     "match": 0.7142857142857143,
     "cos": 0.7988046407699585,
@@ -1552,7 +3792,7 @@
    },
    {
     "test_index": 606,
-    "match": 0.6333333333333333,
+    "match": 0.7333333333333333,
     "cos": 0.7014136910438538,
     "text": "Express $\\dfrac{6}{\\sqrt{245}+3\\sqrt{125}+4\\sqrt{45}}$ in the form $\\frac{A\\sqrt{B}}{C}$ where $A$ and $C$ are relatively prime integers, $C$ is positive, and $B$ is not divisible by the square of any prime. Find $A+B+C$."
    },
@@ -3070,7 +5310,7 @@
    },
    {
     "test_index": 2155,
-    "match": 0.7272727272727273,
+    "match": 0.7727272727272727,
     "cos": 0.7338093519210815,
     "text": "Let $x,$ $y,$ $z$ be positive real numbers such that $x^2 + y^2 + z^2 = 1.$  Find the maximum value of\n\\[xy \\sqrt{10} + yz.\\]"
    },
@@ -3237,12 +5477,6 @@
     "text": "In the magic square shown, the sums of the numbers in each row, column, and diagonal are the same. Five of these numbers are represented by $v$, $w$, $x$, $y$, and $z$. Find $y + z$.\n\n[asy] unitsize(10mm); defaultpen(linewidth(1pt)); for(int i=0; i<=3; ++i) { draw((0,i)--(3,i)); draw((i,0)--(i,3)); "
    },
    {
-    "test_index": 2296,
-    "match": 0.6052631578947368,
-    "cos": 0.6753165125846863,
-    "text": "Let $P(x)$ be a cubic polynomial such that $P(0) = -3$ and $P(1) = 4.$  When $P(x)$ is divided by $x^2 + x + 1,$ the remainder is $2x - 1.$  What is the quotient when $P(x)$ is divided by $x^2 + x + 1$?"
-   },
-   {
     "test_index": 2300,
     "match": 0.9743589743589743,
     "cos": 0.9632647633552551,
@@ -3355,12 +5589,6 @@
     "match": 0.625,
     "cos": 0.7118058800697327,
     "text": "A rectangle is inscribed in a unit circle.  Find the largest possible area of the rectangle."
-   },
-   {
-    "test_index": 2416,
-    "match": 0.64,
-    "cos": 0.7375795245170593,
-    "text": "Let $a,$ $b,$ $c,$ and $d$ be positive real numbers such that $a + b + c + d = 10.$  Find the maximum value of $ab^2 c^3 d^4.$"
    },
    {
     "test_index": 2421,
@@ -4264,7 +6492,7 @@
    },
    {
     "test_index": 3437,
-    "match": 0.6666666666666666,
+    "match": 0.6111111111111112,
     "cos": 0.7925438284873962,
     "text": "The sum of four consecutive positive even integers is a perfect square. What is the least possible sum?"
    },
@@ -4321,12 +6549,6 @@
     "match": 0.6842105263157895,
     "cos": 0.6682807207107544,
     "text": "Solve the congruence $5n \\equiv 8 \\pmod{17}$, as a residue modulo 17.  (Give an answer between 0 and 16.)"
-   },
-   {
-    "test_index": 3545,
-    "match": 0.6153846153846154,
-    "cos": 0.623975396156311,
-    "text": "What is the smallest number after $3456$ whose digits add up to $12$?"
    },
    {
     "test_index": 3551,
@@ -5534,15 +7756,15 @@
  "meta": {
   "defacto_version": "0.2.0",
   "defacto_source": "repo",
-  "defacto_git": "de998c8-dirty",
+  "defacto_git": "ed2892e-dirty",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-08T00:16:39",
+  "started": "2026-12-08T01:29:06",
   "draws": 500,
   "pool": 600,
   "n": 100,
   "model": "sentence-transformers/all-MiniLM-L6-v2",
-  "seconds": 368.640585899353
+  "seconds": 367.90312790870667
  }
 }
