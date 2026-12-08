@@ -428,3 +428,77 @@ def test_psi_and_ks_on_one_column_count_once_under_holm():
         by_key.setdefault(m["hypothesis"], set()).add(m["holm_p_value"])
     # The PSI finding carries the adjusted p of the KS test on the same data.
     assert all(len(v) == 1 for v in by_key.values())
+
+
+def test_tiny_drift_windows_carry_a_size_note():
+    res = distribution_drift([1.0, 2.0, 3.0], [2.0, 3.0, 4.0])
+    text = " ".join(f["summary"] for f in drift_findings(res))
+    assert "smaller window holds 3 items" in text
+    assert all(f["severity"] in ("info", "low") for f in drift_findings(res))
+
+
+def _clustered_null(rng, n_clusters=40, size=20, n_groups=4):
+    # Accuracy varies by cluster (one prompt), group is fixed per cluster, and
+    # the group has no effect.
+    p = 1 / (1 + np.exp(-(1.0 + 1.5 * rng.standard_normal(n_clusters))))
+    cl = np.repeat(np.arange(n_clusters), size)
+    hit = rng.random(cl.size) < p[cl]
+    grp = rng.integers(0, n_groups, n_clusters)[cl]
+    return hit.astype(int).tolist(), grp.tolist(), cl.tolist()
+
+
+def test_subgroup_test_keeps_its_level_on_clustered_items():
+    # MT-Bench study: shuffling single items fired in most null draws when the
+    # category is fixed per question. Shuffling whole clusters holds the level.
+    item, cluster = [], []
+    for r in range(60):
+        rng = np.random.default_rng(r)
+        judge, grp, cl = _clustered_null(rng)
+        gold = [1] * len(judge)
+        a = analyze_judge(gold, judge, groups=grp, ci=False, n_permutations=300, seed=r)
+        b = analyze_judge(
+            gold, judge, groups=grp, clusters=cl, ci=False, n_permutations=300, seed=r
+        )
+        assert b["subgroup_bias"]["permutation"] == "cluster"
+        item.append(a["subgroup_bias"]["p_value"] <= 0.05)
+        cluster.append(b["subgroup_bias"]["p_value"] <= 0.05)
+    assert np.mean(item) > 0.3
+    assert np.mean(cluster) <= 0.12
+
+
+def test_subgroup_test_shuffles_inside_clusters_when_groups_cross_them():
+    rng = np.random.default_rng(5)
+    p = 1 / (1 + np.exp(-(1.0 + 1.5 * rng.standard_normal(30))))
+    cl = np.repeat(np.arange(30), 10)
+    grp = np.tile(np.arange(2), 150)
+    judge = (rng.random(cl.size) < p[cl] - 0.25 * grp).astype(int).tolist()
+    res = analyze_judge([1] * cl.size, judge, groups=grp.tolist(), clusters=cl.tolist(), ci=False)
+    assert res["subgroup_bias"]["permutation"] == "within_cluster"
+    assert res["subgroup_bias"]["p_value"] <= 0.01
+
+
+def test_calibration_test_finds_underconfidence():
+    # ECE alone detected 5% underconfidence in 5.1% of 100-item samples, the
+    # combination with Spiegelhalter's Z in 17.3%. At n = 300 the gap is wide.
+    hits_joint, hits_ece = [], []
+    for r in range(80):
+        rng = np.random.default_rng(r)
+        conf = 1 / 3 + (2 / 3) * rng.beta(4.0, 1.5, size=300)
+        y = rng.random(300) < np.clip(conf + 0.05, 0, 1)
+        res = ece(conf, y, seed=r, n_sim=500)
+        hits_joint.append(res["p_value"] <= 0.05)
+        hits_ece.append(res["p_value_ece"] <= 0.05)
+    assert np.mean(hits_joint) > np.mean(hits_ece) + 0.15
+    res = ece(conf, y, seed=0)
+    assert res["spiegelhalter_z"] < 0
+    assert res["test"] == "joint"
+    assert ece(conf, y, seed=0, test="ece")["p_value"] == res["p_value_ece"]
+
+
+def test_joint_calibration_test_holds_its_level():
+    flags = []
+    for r in range(200):
+        rng = np.random.default_rng(1000 + r)
+        conf = rng.uniform(0.4, 1.0, 100)
+        flags.append(ece(conf, rng.random(100) < conf, seed=r, n_sim=400)["p_value"] <= 0.05)
+    assert np.mean(flags) <= 0.09

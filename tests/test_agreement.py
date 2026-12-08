@@ -1,6 +1,11 @@
+import json
+
+import numpy as np
 import pytest
 
-from defacto.judge import agreement, cohen_kappa, fleiss_kappa
+from defacto._validate import InputError
+from defacto.judge import agreement, analyze_judge, cohen_kappa, fleiss_kappa
+from defacto.report import build_report, judge_findings, to_json
 
 
 def _example():
@@ -61,7 +66,7 @@ def test_fleiss_kappa_known():
 def test_perfect_agreement_interval_is_not_a_point():
     # 30 items, all agree: the bootstrap gives [1, 1], the exact bound does not.
     gold = ["a", "b"] * 15
-    res = agreement(gold, gold, n_bootstrap=200)
+    res = agreement(gold, gold, n_bootstrap=200, method="bca")
     assert res["kappa"] == pytest.approx(1.0)
     assert res["ci_exact_bound"] is True
     assert res["ci_upper"] == 1.0
@@ -72,7 +77,7 @@ def test_perfect_agreement_interval_is_not_a_point():
 
 def test_imperfect_agreement_keeps_the_bootstrap_interval():
     gold, judge = _example()
-    res = agreement(gold, judge, n_bootstrap=200)
+    res = agreement(gold, judge, n_bootstrap=200, method="bca")
     assert "ci_exact_bound" not in res
 
 
@@ -102,3 +107,33 @@ def test_few_clusters_use_the_wider_jackknife_interval():
     assert res["ci_upper"] >= hi
     many = agreement(gold * 7, judge * 7, clusters=list(range(350)), n_bootstrap=100)
     assert "ci_jackknife_t" not in many
+
+
+def test_kappa_is_undefined_when_both_raters_use_one_label():
+    # Chance agreement is 1, so kappa is 0/0. Version 0.2.0 reported 1.0
+    # with the interval [1, 1].
+    assert np.isnan(cohen_kappa([1] * 20, [1] * 20))
+    res = analyze_judge([1] * 20, [1] * 20)
+    ag = res["agreement"]
+    assert ag["kappa_undefined"] is True
+    assert "ci_lower" not in ag
+    report = build_report("judge", judge_findings(res))
+    text = " ".join(f["summary"] for f in report["findings"])
+    assert "kappa undefined" in text
+    json.loads(to_json(report))
+
+
+def test_unclustered_interval_is_the_dirichlet_posterior():
+    # Prevalence 0.1, 30 items: BCa covered 88.6% in our study, the Dirichlet
+    # interval 95.3%. With perfect agreement it is not a point either.
+    gold, judge = _example()
+    res = agreement(gold, judge, n_bootstrap=2000)
+    assert res["ci_method"] == "dirichlet"
+    assert res["ci_lower"] < 0.4 < res["ci_upper"]
+    perfect = agreement(["a", "b"] * 15, ["a", "b"] * 15)
+    assert perfect["ci_upper"] <= 1.0
+    assert perfect["ci_lower"] < 0.95
+    clustered = agreement(gold, judge, clusters=list(range(25)) * 2, n_bootstrap=200)
+    assert clustered["ci_method"] == "bca"
+    with pytest.raises(InputError):
+        agreement(gold, judge, clusters=list(range(25)) * 2, method="dirichlet")

@@ -127,6 +127,32 @@ Versioning.
 
 ### Changed
 
+- `ece` tests calibration with the exact minimum-p combination of the ECE
+  test and Spiegelhalter's Z by default, and reports `p_value_ece`,
+  `spiegelhalter_z` and `p_value_spiegelhalter`. On resampled MNLI
+  predictions, detection at n = 100 rose from 75.5% to 81.4%, detection of
+  underconfidence rose from 5.1% to 17.3%, and the false alarm rate on real
+  null data stayed at 4.0% to 5.5%. The smallest overconfidence gap
+  detected with 80% power at n = 100 fell from 0.133 to 0.105. Pass `test="ece"` for the 0.2.0 test.
+- `agreement` without clusters uses a Dirichlet posterior interval for
+  kappa (prior mass 2/k^2 per cell). At prevalence 0.05 and n = 30 the 95%
+  BCa interval covered 64.8% of the time and the Dirichlet interval 93.7%.
+  Its worst coverage across the stress settings was 93.3%.
+  With clusters the default stays the cluster BCa interval. Pass
+  `method="bca"` for the 0.2.0 interval.
+- Cohen's kappa is undefined (NaN) when chance agreement is 1, as when both
+  raters give one label to every item. `agreement` sets `kappa_undefined`
+  and reports no interval. Kappa was 1.0 with interval [1, 1] before.
+- The subgroup gap test permutes whole clusters when `clusters` is given and
+  each cluster sits in one group, and permutes within clusters when groups
+  cross them. On MT-Bench human and GPT-4 judgments with no planted gap, the
+  item permutation raised a false alarm in 48% to 62% of draws and the
+  cluster permutation in 1.7% to 6.9%.
+- Drift findings from fewer than 30 items in either window carry a note
+  that the test has little power at that size.
+- `to_json` writes NaN and infinite values as null, so the output is valid
+  JSON.
+
 - Text is normalized before n-gram matching (NFKC, case folding, punctuation
   removed, zero-width characters removed). A lowercased GSM8K copy was found
   1% of the time and is now found 100% of the time. Pass `normalize=False`

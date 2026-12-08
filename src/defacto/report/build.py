@@ -119,7 +119,13 @@ def judge_findings(result: dict) -> list:
     ag = result.get("agreement", {})
     k = _num(ag.get("kappa"))
     k_ae = _num(ag.get("kappa_abstain_as_error"))
-    if k is None:
+    if k is None and ag.get("kappa_undefined"):
+        agreement_summary = (
+            f"Cohen's kappa undefined: gold and judge give one label to all "
+            f"{ag.get('n_pairs')} answered items, so chance agreement is 1. Observed "
+            f"agreement is {_f(_num(ag.get('po')), '.3f')}."
+        )
+    elif k is None:
         agreement_summary = (
             f"Cohen's kappa not assessed: no item has both a gold label and a judge answer "
             f"({ag.get('n_abstained')} abstained)."
@@ -234,8 +240,8 @@ def judge_findings(result: dict) -> list:
             sev = "info"
             note = (
                 f" A judge calibrated by construction shows an ECE of {_f(chance, '.3f')} on "
-                f"average with these confidences, and this ECE is within that noise "
-                f"(p = {_f(cp, '.3g')})."
+                f"average with these confidences. The calibration test, which combines ECE "
+                f"with Spiegelhalter's Z, finds nothing beyond that noise (p = {_f(cp, '.3g')})."
             )
         elif cp is not None:
             # Small samples inflate ECE even when the miscalibration is real, so
@@ -250,6 +256,11 @@ def judge_findings(result: dict) -> list:
                 f"miscalibration is beyond sampling variability (p = {_f(cp, '.3g')}). "
                 f"The severity uses the excess over that level, {_f(excess, '.3f')}."
             )
+            z = _num(cal.get("spiegelhalter_z"))
+            p_z = _num(cal.get("p_value_spiegelhalter"))
+            if z is not None and p_z is not None and p_z <= 0.05:
+                side = "overconfident" if z > 0 else "underconfident"
+                note += f" Spiegelhalter's Z is {z:.2f}, so the judge is {side} overall."
         fs.append(
             {
                 "type": "judge_calibration",
@@ -269,6 +280,9 @@ def judge_findings(result: dict) -> list:
                             max(0.0, e - chance) if e is not None and chance is not None else None
                         ),
                         "p_value": cp,
+                        "p_value_ece": _num(cal.get("p_value_ece")),
+                        "spiegelhalter_z": _num(cal.get("spiegelhalter_z")),
+                        "p_value_spiegelhalter": _num(cal.get("p_value_spiegelhalter")),
                     }
                 ),
             }
@@ -821,6 +835,19 @@ def _drift_key(result: dict) -> str:
     return "drift-" + hashlib.sha1("|".join(parts).encode()).hexdigest()[:12]
 
 
+MIN_DRIFT_ITEMS = 30
+
+
+def _small_window_note(n_expected, n_actual) -> str:
+    sizes = [n for n in (n_expected, n_actual) if isinstance(n, int)]
+    if not sizes or min(sizes) >= MIN_DRIFT_ITEMS:
+        return ""
+    return (
+        f" The smaller window holds {min(sizes)} items. Below {MIN_DRIFT_ITEMS}, only a "
+        "shift of about one standard deviation or more is likely to be detected."
+    )
+
+
 def drift_findings(result: dict) -> list:
     """Findings for a distribution drift result (PSI plus KS).
 
@@ -859,6 +886,7 @@ def drift_findings(result: dict) -> list:
                     f"monitoring ({psi_res.get('n_actual')}) windows. Verdict: {verdict}."
                     + test_note
                     + _dropped_note(psi_res)
+                    + _small_window_note(psi_res.get("n_expected"), psi_res.get("n_actual"))
                 ),
                 "metrics": _clean(
                     {
@@ -898,6 +926,11 @@ def drift_findings(result: dict) -> list:
                         "negligible amount."
                         if small
                         else ""
+                    )
+                    + (
+                        ""
+                        if psi_res
+                        else _small_window_note(ks_res.get("n_expected"), ks_res.get("n_actual"))
                     )
                 ),
                 "metrics": _clean(
