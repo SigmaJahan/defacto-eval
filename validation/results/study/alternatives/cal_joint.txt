@@ -1,0 +1,16 @@
+uniform 30 0 {'ece': np.float64(5.6), 'mean': np.float64(3.4), 'joint': np.float64(4.6)}
+uniform 30 0.05 {'ece': np.float64(14.0), 'mean': np.float64(12.6), 'joint': np.float64(13.2)}
+uniform 100 0 {'ece': np.float64(4.2), 'mean': np.float64(3.7), 'joint': np.float64(3.9)}
+uniform 100 0.05 {'ece': np.float64(20.5), 'mean': np.float64(28.0), 'joint': np.float64(24.3)}
+uniform 300 0 {'ece': np.float64(4.9), 'mean': np.float64(4.2), 'joint': np.float64(4.2)}
+uniform 300 0.05 {'ece': np.float64(45.0), 'mean': np.float64(62.0), 'joint': np.float64(57.0)}
+uniform 1000 0 {'ece': np.float64(4.6), 'mean': np.float64(5.2), 'joint': np.float64(4.4)}
+uniform 1000 0.05 {'ece': np.float64(92.8), 'mean': np.float64(98.0), 'joint': np.float64(97.0)}
+spread 30 0.05 {'ece': np.float64(8.6), 'mean': np.float64(4.1), 'joint': np.float64(6.8)}
+spread 30 0.1 {'ece': np.float64(18.5), 'mean': np.float64(4.4), 'joint': np.float64(14.6)}
+spread 100 0.05 {'ece': np.float64(13.9), 'mean': np.float64(5.0), 'joint': np.float64(10.4)}
+spread 100 0.1 {'ece': np.float64(44.5), 'mean': np.float64(5.2), 'joint': np.float64(36.2)}
+spread 300 0.05 {'ece': np.float64(32.2), 'mean': np.float64(5.4), 'joint': np.float64(25.0)}
+spread 300 0.1 {'ece': np.float64(90.4), 'mean': np.float64(4.6), 'joint': np.float64(85.2)}
+spread 1000 0.05 {'ece': np.float64(82.8), 'mean': np.float64(5.4), 'joint': np.float64(75.6)}
+spread 1000 0.1 {'ece': np.float64(100.0), 'mean': np.float64(5.3), 'joint': np.float64(100.0)}

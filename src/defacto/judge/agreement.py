@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 
-from .._stats import cluster_bootstrap
+from .._stats import cluster_bootstrap, t_ppf
 from .._validate import InputError, check_choice, check_fraction, check_int, same_length
 
 # Stands in for an abstention when abstentions are scored as errors.
@@ -90,7 +90,9 @@ def cohen_kappa(
     ``weights`` may be ``None`` (unweighted), ``"linear"`` or ``"quadratic"``.
     Weighted kappa needs ``labels`` in order from lowest to highest unless
     every label is a number.
-    Returns NaN when no item has both a gold label and a judge answer.
+    Returns NaN when no item has both a gold label and a judge answer, and
+    when both raters give every item one label. Chance agreement is then 1
+    and kappa is 0/0, as in scikit-learn.
     """
     gold = list(gold)
     judge = list(judge)
@@ -107,9 +109,7 @@ def cohen_kappa(
     labels = list(labels)
     k = len(labels)
     if k < 2:
-        if all(x == labels[0] for x in g) and all(x == labels[0] for x in j):
-            return 1.0
-        return 0.0
+        return float("nan")
     idx = _label_index(labels, g + j)
     cm = np.zeros((k, k), dtype=float)
     for a, b in zip(g, j, strict=False):
@@ -120,13 +120,13 @@ def cohen_kappa(
     if weights is None:
         po = float(np.trace(cm) / n)
         pe = float((row @ col) / (n * n))
-        return (po - pe) / (1.0 - pe) if pe < 1.0 else 0.0
+        return (po - pe) / (1.0 - pe) if pe < 1.0 else float("nan")
     w = _weight_matrix(k, weights)
     o = cm / n
     e = np.outer(row, col) / (n * n)
     num = float((w * o).sum())  # weighted observed agreement
     den = float((w * e).sum())  # weighted chance agreement
-    return (num - den) / (1.0 - den) if den < 1.0 else 0.0
+    return (num - den) / (1.0 - den) if den < 1.0 else float("nan")
 
 
 def fleiss_kappa(ratings: Sequence[Sequence], labels: Sequence | None = None) -> float:
@@ -211,16 +211,52 @@ def _ci_warning(n_units: int, n_items: int, clustered: bool) -> str | None:
     if clustered and n_units < MIN_CI_CLUSTERS:
         return (
             f"The interval resamples {n_units} clusters. With fewer than "
-            f"{MIN_CI_CLUSTERS}, a 95% interval covered 79% to 89% of the time with 5 "
-            "clusters and 88% to 94% with 10 in our simulation study."
+            f"{MIN_CI_CLUSTERS}, a 95% interval covered 90% of the time with 5 "
+            "clusters and 93% with 10 in our simulation study."
         )
     if n_items < MIN_CI_ITEMS:
         return (
             f"The interval comes from {n_items} items. With fewer than {MIN_CI_ITEMS}, a "
-            "95% interval for kappa covered as little as 78% of the time in our "
-            "simulation study."
+            "95% bootstrap interval for kappa covered as little as 65% of the time in "
+            "our simulation study (prevalence 0.05). The default Dirichlet interval "
+            "covered at least 93%."
         )
     return None
+
+
+def _dirichlet_interval(
+    pairs: list, labels: list, weights: str | None, draws: int, seed: int, alpha: float
+) -> tuple[float, float, float]:
+    """Posterior interval for kappa from Dirichlet draws of the confusion table.
+
+    The prior adds 2 / k**2 to each of the k-by-k cells, a total mass of 2,
+    which is the Jeffreys prior for a 2-by-2 table. A flat Jeffreys prior on a
+    3-by-3 table (0.5 per cell) pulled kappa toward 0 and covered 89% at n = 30.
+    """
+    k = len(labels)
+    idx = {lab: i for i, lab in enumerate(labels)}
+    cm = np.zeros(k * k)
+    for a, b in pairs:
+        cm[idx[a] * k + idx[b]] += 1.0
+    rng = np.random.default_rng(seed)
+    q = rng.dirichlet(cm + 2.0 / k**2, size=draws)
+    kb = _kappa_from_tables(q, k, weights)
+    kb = kb[np.isfinite(kb)]
+    lo, hi = np.quantile(kb, [alpha / 2, 1 - alpha / 2])
+    return float(lo), float(hi), float(np.std(kb))
+
+
+def _jackknife_t(groups: list, stat, alpha: float) -> tuple[float, float]:
+    """Leave-one-cluster-out jackknife interval with a t quantile on K - 1 df."""
+    k = len(groups)
+    full = stat(groups)
+    loo = np.array([stat(groups[:i] + groups[i + 1 :]) for i in range(k)], dtype=float)
+    loo = loo[np.isfinite(loo)]
+    if loo.size < 2 or not np.isfinite(full):
+        return float("nan"), float("nan")
+    se = float(np.sqrt((loo.size - 1) / loo.size * np.sum((loo - loo.mean()) ** 2)))
+    t = t_ppf(1 - alpha / 2, k - 1)
+    return float(full - t * se), float(min(1.0, full + t * se))
 
 
 def agreement(
@@ -233,7 +269,7 @@ def agreement(
     n_bootstrap: int = 2000,
     seed: int = 0,
     alpha: float = 0.05,
-    method: str = "bca",
+    method: str = "auto",
 ) -> dict:
     """Agreement between a judge and ground-truth labels.
 
@@ -253,13 +289,30 @@ def agreement(
         rows are resampled independently (i.i.d. bootstrap).
     ci:
         Whether to compute a bootstrap confidence interval.
-    n_bootstrap, seed, alpha, method:
-        Passed to :func:`defacto._stats.cluster_bootstrap`.
+    n_bootstrap, seed, alpha:
+        Draws, seed and level of the interval.
+    method:
+        ``"auto"`` (default), ``"dirichlet"``, or a bootstrap method of
+        :func:`defacto._stats.cluster_bootstrap` (``"bca"``, ``"percentile"``,
+        ``"basic"``). ``"auto"`` uses ``"dirichlet"`` without clusters and
+        ``"bca"`` with them. The Dirichlet interval draws the confusion table
+        from its posterior under a Dirichlet prior with total mass 2 (Jeffreys
+        for a 2-by-2 table) and takes quantiles of kappa. In our simulation
+        studies its coverage was 93.3% to 97.8% in every setting from n = 30 to
+        1,000, where BCa fell to 88.6% at prevalence 0.1 and 64.8% at prevalence
+        0.05 with 30 items.
 
     Returns
     -------
     dict with ``kappa``, ``po``, ``pe``, ``n_pairs``, ``n_total``,
     ``n_abstained``, ``labels`` and (when ``ci``) ``ci_lower``/``ci_upper``.
+    ``ci_method`` names the interval used. ``ci_bootstrap`` is the bootstrap
+    interval before either adjustment below.
+    With fewer than 30 clusters the interval is widened to the cluster
+    jackknife-t interval, reported as ``ci_jackknife_t``.
+    When every answered item agrees, ``ci_lower`` comes from the exact
+    binomial bound on agreement (``ci_exact_bound`` is then ``True``), since
+    the bootstrap interval would be [1, 1].
     ``ci_warning`` explains when the interval is likely too narrow: fewer
     than 30 clusters, or fewer than 100 answered items.
     When the judge abstains on any item with a gold label (and ``weights`` is
@@ -320,7 +373,19 @@ def agreement(
         result["po"] = float("nan")
         result["pe"] = float("nan")
 
-    if ci and pairs:
+    if pairs and not np.isfinite(kappa):
+        result["kappa_undefined"] = True
+    if method == "auto":
+        method = "bca" if clustered else "dirichlet"
+    check_choice(method, "method", ("dirichlet", "bca", "percentile", "basic"))
+    if method == "dirichlet" and clustered:
+        raise InputError(
+            "method='dirichlet' treats items as independent. Use a bootstrap method with clusters."
+        )
+    if ci and pairs and np.isfinite(kappa) and method == "dirichlet":
+        lo, hi, se = _dirichlet_interval(pairs, labels, weights, n_bootstrap, seed, alpha)
+        result.update(ci_lower=lo, ci_upper=hi, ci_se=se, ci_method="dirichlet")
+    elif ci and pairs and np.isfinite(kappa):
         ci_res = cluster_bootstrap(
             groups,
             stat,
@@ -334,6 +399,27 @@ def agreement(
         result["ci_upper"] = ci_res["upper"]
         result["ci_se"] = ci_res["se"]
         result["ci_method"] = method
+        result["ci_bootstrap"] = [ci_res["lower"], ci_res["upper"]]
+        # When every answered item agrees, every bootstrap resample agrees too
+        # and the interval collapses to [1, 1]. Bound the observed agreement
+        # with the exact binomial (Clopper-Pearson) limit over the resampled
+        # units instead, and map it to kappa with pe held at its observed value.
+        pe = result["pe"]
+        if weights is None and result["po"] == 1.0 and pe < 1.0:
+            po_lower = (alpha / 2) ** (1.0 / len(groups))
+            result["ci_lower"] = min(result["ci_lower"], (po_lower - pe) / (1.0 - pe))
+            result["ci_upper"] = 1.0
+            result["ci_exact_bound"] = True
+        # With few clusters the cluster bootstrap under-covers (84% at 5 clusters
+        # in our simulation study). The leave-one-cluster-out jackknife with a
+        # t quantile on K - 1 degrees of freedom covers better (91% at 5), so
+        # the interval is the wider of the two.
+        if clustered and 3 <= len(groups) < MIN_CI_CLUSTERS:
+            lo_j, hi_j = _jackknife_t(groups, stat, alpha)
+            if np.isfinite(lo_j) and np.isfinite(hi_j):
+                result["ci_lower"] = min(result["ci_lower"], lo_j)
+                result["ci_upper"] = max(result["ci_upper"], hi_j)
+                result["ci_jackknife_t"] = [lo_j, hi_j]
         warning = _ci_warning(len(groups), len(pairs), clustered)
         if warning:
             result["ci_warning"] = warning
@@ -355,7 +441,7 @@ def agreement(
                 n_bootstrap=n_bootstrap,
                 seed=seed,
                 alpha=alpha,
-                method=method,
+                method="bca" if method == "dirichlet" else method,
                 **_fast_kappa_path(groups_all, labels + [ABSTAINED], None),
             )
             result["abstain_as_error_ci_lower"] = ci_all["lower"]

@@ -16,7 +16,7 @@ __version__ = "0.2.0"
 
 from .hack import detect_hacking
 from .judge import analyze_judge, classification_report, cohen_kappa, fleiss_kappa
-from .leakage import identity_probe, near_duplicates, ngram_containment
+from .leakage import contamination_test, identity_probe, near_duplicates, ngram_containment
 from .monitoring import distribution_drift, ks_two_sample, psi
 from .report import build_report, render_markdown, to_json
 
@@ -27,6 +27,7 @@ __all__ = [
     "fleiss_kappa",
     "classification_report",
     "ngram_containment",
+    "contamination_test",
     "near_duplicates",
     "identity_probe",
     "detect_hacking",

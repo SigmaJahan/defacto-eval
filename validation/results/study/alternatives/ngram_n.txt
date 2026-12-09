@@ -1,0 +1,4 @@
+n=8: clean>=0.6 0, >=0.8 0; synonym_20pct 95.2/2.2; synonym_30pct 13.7/0.0; number_change 99.8/91.2; sentence_reorder 100.0/100.0
+n=10: clean>=0.6 0, >=0.8 0; synonym_20pct 95.2/2.2; synonym_30pct 13.7/0.0; number_change 99.8/91.2; sentence_reorder 100.0/100.0
+n=13: clean>=0.6 0, >=0.8 0; synonym_20pct 95.2/2.2; synonym_30pct 13.7/0.0; number_change 99.8/91.2; sentence_reorder 100.0/100.0
+n=16: clean>=0.6 0, >=0.8 0; synonym_20pct 95.2/2.2; synonym_30pct 13.7/0.0; number_change 99.8/91.2; sentence_reorder 100.0/100.0

@@ -1,0 +1,12 @@
+sim 30 0 {5: np.float64(4.8), 10: np.float64(5.1), 15: np.float64(5.6), 20: np.float64(4.4)}
+sim 30 0.05 {5: np.float64(12.2), 10: np.float64(12.8), 15: np.float64(14.3), 20: np.float64(15.3)}
+sim 30 0.1 {5: np.float64(30.8), 10: np.float64(30.4), 15: np.float64(30.2), 20: np.float64(33.0)}
+sim 100 0 {5: np.float64(4.0), 10: np.float64(4.8), 15: np.float64(4.4), 20: np.float64(5.0)}
+sim 100 0.05 {5: np.float64(26.7), 10: np.float64(22.8), 15: np.float64(22.7), 20: np.float64(22.0)}
+sim 100 0.1 {5: np.float64(65.5), 10: np.float64(60.4), 15: np.float64(57.1), 20: np.float64(55.1)}
+sim 300 0 {5: np.float64(5.4), 10: np.float64(5.4), 15: np.float64(5.9), 20: np.float64(5.8)}
+sim 300 0.05 {5: np.float64(57.5), 10: np.float64(49.4), 15: np.float64(44.4), 20: np.float64(42.9)}
+sim 300 0.1 {5: np.float64(98.0), 10: np.float64(96.8), 15: np.float64(95.9), 20: np.float64(94.8)}
+real 30 0 {5: np.float64(54.5), 10: np.float64(56.2), 15: np.float64(57.0), 20: np.float64(58.0)}
+real 100 0 {5: np.float64(78.6), 10: np.float64(77.1), 15: np.float64(77.5), 20: np.float64(77.8)}
+real 300 0 {5: np.float64(93.2), 10: np.float64(92.6), 15: np.float64(91.6), 20: np.float64(91.7)}

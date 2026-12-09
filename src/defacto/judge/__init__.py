@@ -57,22 +57,97 @@ def _gap_null(
     return np.concatenate(out)
 
 
-def _subgroup_bias(gold, judge, groups, n_permutations: int = 1000, seed: int = 0) -> dict:
+def _cluster_gap_null(
+    correct: np.ndarray,
+    codes: np.ndarray,
+    cl: np.ndarray,
+    n_groups: int,
+    n_permutations: int,
+    seed: int,
+) -> np.ndarray:
+    """Maximum accuracy gap after shuffling which whole clusters belong to which group.
+
+    Valid when every cluster lies inside one group, as when the group is a
+    property of the prompt and the cluster is the prompt.
+    """
+    ucl, inv = np.unique(cl, return_inverse=True)
+    sums = np.bincount(inv, weights=correct)
+    cnts = np.bincount(inv).astype(float)
+    cl_code = np.zeros(ucl.size, dtype=int)
+    cl_code[inv] = codes
+    rng = np.random.default_rng(seed)
+    out = np.empty(n_permutations)
+    for b in range(n_permutations):
+        pc = rng.permutation(cl_code)
+        acc = np.bincount(pc, weights=sums, minlength=n_groups) / np.bincount(
+            pc, weights=cnts, minlength=n_groups
+        )
+        out[b] = float(np.max(acc) - np.min(acc))
+    return out
+
+
+def _within_cluster_gap_null(
+    correct: np.ndarray,
+    codes: np.ndarray,
+    cl: np.ndarray,
+    n_groups: int,
+    n_permutations: int,
+    seed: int,
+) -> np.ndarray:
+    """Maximum accuracy gap after shuffling group membership inside each cluster."""
+    n = correct.size
+    onehot = np.zeros((n, n_groups))
+    onehot[np.arange(n), codes] = 1.0
+    counts = onehot.sum(axis=0)
+    _, inv = np.unique(cl, return_inverse=True)
+    rng = np.random.default_rng(seed)
+    chunk = max(1, min(n_permutations, 2_000_000 // max(n, 1)))
+    out = []
+    for start in range(0, n_permutations, chunk):
+        m = min(chunk, n_permutations - start)
+        # Sorting by cluster plus a random key shuffles rows inside each cluster.
+        order = np.argsort(inv[None, :] + rng.random((m, n)), axis=1)
+        base = np.argsort(inv, kind="stable")
+        shuffled = np.empty((m, n))
+        shuffled[:, base] = correct[order]
+        acc = (shuffled @ onehot) / counts
+        out.append(acc.max(axis=1) - acc.min(axis=1))
+    return np.concatenate(out)
+
+
+def _subgroup_bias(
+    gold,
+    judge,
+    groups,
+    n_permutations: int = 1000,
+    seed: int = 0,
+    clusters=None,
+) -> dict:
     """Per-group accuracy and kappa, the maximum between-group gap, and a test of the gap.
 
     Accuracy counts answered items only. A group with no answered item has
     accuracy NaN and is left out of the gap. The p-value comes from a
-    permutation test that shuffles group membership among answered items, so
-    it accounts for the number of groups and their sizes.
+    permutation test, so it accounts for the number of groups and their sizes.
+    Without ``clusters`` it shuffles group membership among answered items.
+    Items of one cluster (one prompt, one document) are correlated, and that
+    shuffle then rejects far too often: on MT-Bench, with the category fixed
+    per question, it fired in most draws where the null held. With
+    ``clusters``, whole clusters are shuffled between groups when every
+    cluster lies in one group, and items are shuffled inside clusters
+    otherwise. ``permutation`` names the scheme used.
     """
     from collections import defaultdict
 
     by: dict = defaultdict(lambda: {"g": [], "j": []})
-    for g, j, grp in zip(gold, judge, groups, strict=False):
+    cl_list = list(clusters) if clusters is not None else [None] * len(list(groups))
+    hit_cl: dict = defaultdict(list)
+    for g, j, grp, c in zip(gold, judge, groups, cl_list, strict=False):
         by[grp]["g"].append(g)
         by[grp]["j"].append(j)
+        if g is not None and j is not None:
+            hit_cl[grp].append(c)
     rows = {}
-    codes, correct = [], []
+    codes, correct, cls = [], [], []
     tested = 0
     for grp, d in sorted(by.items(), key=lambda kv: str(kv[0])):
         g = d["g"]
@@ -88,17 +163,33 @@ def _subgroup_bias(gold, judge, groups, n_permutations: int = 1000, seed: int = 
         if hits:
             codes.extend([tested] * len(hits))
             correct.extend(hits)
+            cls.extend(hit_cl[grp])
             tested += 1
     accs = [r["accuracy"] for r in rows.values() if r["n_answered"]]
     gap = (max(accs) - min(accs)) if accs else float("nan")
     out = {"per_group": rows, "max_accuracy_gap": gap, "n_groups_tested": tested}
     if tested >= 2 and n_permutations:
-        null = _gap_null(
-            np.asarray(correct, dtype=float), np.asarray(codes), tested, n_permutations, seed
-        )
+        c_arr = np.asarray(correct, dtype=float)
+        k_arr = np.asarray(codes)
+        if clusters is None:
+            scheme = "item"
+            null = _gap_null(c_arr, k_arr, tested, n_permutations, seed)
+        else:
+            cl_ids = np.unique(np.asarray([str(c) for c in cls]), return_inverse=True)[1]
+            per_cl = defaultdict(set)
+            for c, k in zip(cl_ids, codes, strict=True):
+                per_cl[int(c)].add(k)
+            if all(len(v) == 1 for v in per_cl.values()):
+                scheme = "cluster"
+                null = _cluster_gap_null(c_arr, k_arr, cl_ids, tested, n_permutations, seed)
+                out["n_clusters"] = len(per_cl)
+            else:
+                scheme = "within_cluster"
+                null = _within_cluster_gap_null(c_arr, k_arr, cl_ids, tested, n_permutations, seed)
         out["p_value"] = (1.0 + float(np.sum(null >= gap - 1e-12))) / (n_permutations + 1.0)
         out["chance_gap"] = float(np.median(null))
         out["n_permutations"] = n_permutations
+        out["permutation"] = scheme
     return out
 
 
@@ -150,7 +241,8 @@ def analyze_judge(
         Optional subgroup ids (one per row) for a bias/parity breakdown.
     clusters:
         Optional cluster ids (one per row) for cluster-bootstrap confidence
-        intervals on kappa.
+        intervals on kappa. With ``groups``, the subgroup test also
+        permutes by cluster, since items of one cluster are correlated.
     labels:
         Category labels, inferred when omitted.
     ci:
@@ -220,7 +312,7 @@ def analyze_judge(
 
     if groups is not None:
         result["subgroup_bias"] = _subgroup_bias(
-            gold, judge, groups, n_permutations=n_permutations, seed=seed
+            gold, judge, groups, n_permutations=n_permutations, seed=seed, clusters=clusters
         )
 
     return result

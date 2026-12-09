@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from typing import Any
 
 
@@ -56,5 +57,17 @@ def render_markdown(report: dict) -> str:
     return "\n".join(lines)
 
 
+def _finite(obj):
+    """Replace NaN and infinite floats with None, which JSON allows."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _finite(v) for k, v in obj.items()}
+    if isinstance(obj, list | tuple):
+        return [_finite(v) for v in obj]
+    return obj
+
+
 def to_json(report: dict, indent: int = 2) -> str:
-    return json.dumps(report, indent=indent, default=str)
+    """Serialize a report as strict JSON. NaN and infinite values become null."""
+    return json.dumps(_finite(report), indent=indent, default=str, allow_nan=False)

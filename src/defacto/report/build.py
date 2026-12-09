@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 from datetime import datetime, timezone
 
 from .. import __version__
+from .._validate import check_fraction
 from .governance import governance_mapping
 
 
@@ -117,7 +119,13 @@ def judge_findings(result: dict) -> list:
     ag = result.get("agreement", {})
     k = _num(ag.get("kappa"))
     k_ae = _num(ag.get("kappa_abstain_as_error"))
-    if k is None:
+    if k is None and ag.get("kappa_undefined"):
+        agreement_summary = (
+            f"Cohen's kappa undefined: gold and judge give one label to all "
+            f"{ag.get('n_pairs')} answered items, so chance agreement is 1. Observed "
+            f"agreement is {_f(_num(ag.get('po')), '.3f')}."
+        )
+    elif k is None:
         agreement_summary = (
             f"Cohen's kappa not assessed: no item has both a gold label and a judge answer "
             f"({ag.get('n_abstained')} abstained)."
@@ -232,15 +240,27 @@ def judge_findings(result: dict) -> list:
             sev = "info"
             note = (
                 f" A judge calibrated by construction shows an ECE of {_f(chance, '.3f')} on "
-                f"average with these confidences, and this ECE is within that noise "
-                f"(p = {_f(cp, '.3g')})."
+                f"average with these confidences. The calibration test, which combines ECE "
+                f"with Spiegelhalter's Z, finds nothing beyond that noise (p = {_f(cp, '.3g')})."
             )
         elif cp is not None:
-            sev = _at_least(sev, "low")
+            # Small samples inflate ECE even when the miscalibration is real, so
+            # the severity grades the excess over a calibrated judge's mean ECE
+            # with the same confidences. The bias of a nonzero gap is smaller
+            # than the bias at zero, so this excess errs low and never
+            # overstates the size.
+            excess = max(0.0, e - chance) if e is not None and chance is not None else e
+            sev = _at_least(_ece_sev(excess), "low")
             note = (
                 f" A calibrated judge would show {_f(chance, '.3f')} on average, so the "
-                f"miscalibration is beyond sampling variability (p = {_f(cp, '.3g')})."
+                f"miscalibration is beyond sampling variability (p = {_f(cp, '.3g')}). "
+                f"The severity uses the excess over that level, {_f(excess, '.3f')}."
             )
+            z = _num(cal.get("spiegelhalter_z"))
+            p_z = _num(cal.get("p_value_spiegelhalter"))
+            if z is not None and p_z is not None and p_z <= 0.05:
+                side = "overconfident" if z > 0 else "underconfident"
+                note += f" Spiegelhalter's Z is {z:.2f}, so the judge is {side} overall."
         fs.append(
             {
                 "type": "judge_calibration",
@@ -251,7 +271,19 @@ def judge_findings(result: dict) -> list:
                     f"over {cal.get('n')} answered items." + note
                 ),
                 "metrics": _clean(
-                    {"ece": e, "mce": m, "n": cal.get("n"), "chance_ece": chance, "p_value": cp}
+                    {
+                        "ece": e,
+                        "mce": m,
+                        "n": cal.get("n"),
+                        "chance_ece": chance,
+                        "excess_ece": (
+                            max(0.0, e - chance) if e is not None and chance is not None else None
+                        ),
+                        "p_value": cp,
+                        "p_value_ece": _num(cal.get("p_value_ece")),
+                        "spiegelhalter_z": _num(cal.get("spiegelhalter_z")),
+                        "p_value_spiegelhalter": _num(cal.get("p_value_spiegelhalter")),
+                    }
                 ),
             }
         )
@@ -363,25 +395,46 @@ def judge_findings(result: dict) -> list:
 # many test items show one, and at least this share of the test set.
 MIN_PARTIAL_MATCHES = 3
 PARTIAL_MATCH_SHARE = 0.002
+MIN_COPIES = 2
+HIGH_COPY_SHARE = 0.01
 
 
 def contamination_findings(result: dict) -> list:
     s = result.get("summary", {})
     mean = _num(s.get("mean_max_containment"))
     # Token coverage counts a copy with a few changed words; older results lack it.
-    n_high = s.get("n_coverage_ge_0_8", s.get("n_containment_ge_0_8", 0))
+    # The match score adds aligned coverage, which counts copies with several
+    # replaced words. Partial matches stay on n-gram coverage, since templated
+    # but unrelated problems align at 0.5 more often (0.7% of clean GSM8K).
+    n_ngram = s.get("n_coverage_ge_0_8", s.get("n_containment_ge_0_8", 0))
+    # Older results count matches at 0.8 only.
+    level = s.get("copy_level", 0.8)
+    n_high = max(n_ngram, s.get("n_match_ge_copy_level", s.get("n_match_ge_0_8", n_ngram)))
     n_half = s.get("n_coverage_ge_0_5", s.get("n_containment_ge_0_5", 0))
     n_test = s.get("n_test") or 0
     # Unrelated items that share a problem template reach 50% coverage now and
     # then (1 of 1,319 unmodified GSM8K test items). A partial match counts as
     # contamination only when several items show it.
     min_partial = max(MIN_PARTIAL_MATCHES, math.ceil(PARTIAL_MATCH_SHARE * n_test))
-    if n_high:
+    # One n-gram copy (verbatim or lightly edited) is rated high, as before.
+    # Copies found only by alignment (several words replaced, names and
+    # numbers changed) are rated by their share of the test set. Unmodified
+    # GSM8K holds 3 train problems reused with new names and numbers (0.23%
+    # of the test set), which rates medium. High needs 1%.
+    min_copies = max(MIN_COPIES, math.ceil(PARTIAL_MATCH_SHARE * n_test))
+    if n_ngram or (n_high and n_test and n_high / n_test >= HIGH_COPY_SHARE):
         sev = "high"
-    elif n_half >= min_partial or (mean or 0) >= 0.5:
+    elif n_high >= min_copies or n_half >= min_partial or (mean or 0) >= 0.5:
         sev = "medium"
     else:
         sev = "low"
+    copy_note = (
+        f" {n_high} item(s) match one train item at {level:.0%} or more, below the "
+        f"{min_copies} copies or {HIGH_COPY_SHARE:.0%} of the test set needed to rate "
+        "this higher. Inspect them by hand."
+        if n_high and sev == "low"
+        else ""
+    )
     partial_note = (
         f" {n_half} item(s) reach 50%, fewer than the {min_partial} needed to rate this as "
         "contamination. Shared problem templates produce isolated matches like these. "
@@ -396,10 +449,11 @@ def contamination_findings(result: dict) -> list:
             "severity": sev,
             "title": "Benchmark contamination (n-gram overlap)",
             "summary": (
-                f"{n_high} of {s.get('n_test')} test items have at least 80% of their tokens "
-                f"inside {s.get('n')}-grams shared with one train item, and {n_half} have at "
-                f"least 50%. Mean maximum n-gram containment {_f(mean, '.3f')}."
+                f"{n_high} of {s.get('n_test')} test items have at least {level:.0%} of their tokens "
+                f"inside {s.get('n')}-grams shared with one train item or aligned to one train "
+                f"item, and {n_half} have at least 50% n-gram coverage. Mean maximum n-gram containment {_f(mean, '.3f')}."
                 + partial_note
+                + copy_note
                 + (
                     f" {n_short} test item(s) are shorter than {s.get('n')} tokens and were "
                     "tested for exact copies only."
@@ -419,6 +473,9 @@ def contamination_findings(result: dict) -> list:
                     "n_containment_ge_0_8": s.get("n_containment_ge_0_8"),
                     "n_coverage_ge_0_5": s.get("n_coverage_ge_0_5"),
                     "n_coverage_ge_0_8": s.get("n_coverage_ge_0_8"),
+                    "n_match_ge_0_8": s.get("n_match_ge_0_8"),
+                    "copy_level": s.get("copy_level"),
+                    "n_match_ge_copy_level": s.get("n_match_ge_copy_level"),
                 }
             ),
         }
@@ -767,8 +824,37 @@ def _dropped_note(res: dict) -> str:
     return f" Dropped {e} reference and {a} monitoring value(s) that were missing or infinite."
 
 
+def _drift_key(result: dict) -> str:
+    """A key shared by the PSI and KS findings of one drift comparison."""
+    parts = []
+    for name in ("psi", "ks"):
+        r = result.get(name) or {}
+        parts += [name] + [
+            repr(r.get(k)) for k in ("n_expected", "n_actual", "p_value", "psi", "d")
+        ]
+    return "drift-" + hashlib.sha1("|".join(parts).encode()).hexdigest()[:12]
+
+
+MIN_DRIFT_ITEMS = 30
+
+
+def _small_window_note(n_expected, n_actual) -> str:
+    sizes = [n for n in (n_expected, n_actual) if isinstance(n, int)]
+    if not sizes or min(sizes) >= MIN_DRIFT_ITEMS:
+        return ""
+    return (
+        f" The smaller window holds {min(sizes)} items. Below {MIN_DRIFT_ITEMS}, only a "
+        "shift of about one standard deviation or more is likely to be detected."
+    )
+
+
 def drift_findings(result: dict) -> list:
-    """Findings for a distribution drift result (PSI plus KS)."""
+    """Findings for a distribution drift result (PSI plus KS).
+
+    PSI and KS test one hypothesis, no shift, on the same two samples. When
+    both are present they share ``metrics["hypothesis"]`` and KS is the
+    primary test, so ``build_report(family_alpha=...)`` counts the pair once.
+    """
     fs: list[dict] = []
     psi_res = result.get("psi", {})
     if psi_res:
@@ -800,6 +886,7 @@ def drift_findings(result: dict) -> list:
                     f"monitoring ({psi_res.get('n_actual')}) windows. Verdict: {verdict}."
                     + test_note
                     + _dropped_note(psi_res)
+                    + _small_window_note(psi_res.get("n_expected"), psi_res.get("n_actual"))
                 ),
                 "metrics": _clean(
                     {
@@ -840,6 +927,11 @@ def drift_findings(result: dict) -> list:
                         if small
                         else ""
                     )
+                    + (
+                        ""
+                        if psi_res
+                        else _small_window_note(ks_res.get("n_expected"), ks_res.get("n_actual"))
+                    )
                 ),
                 "metrics": _clean(
                     {
@@ -851,10 +943,93 @@ def drift_findings(result: dict) -> list:
                 ),
             }
         )
+    if psi_res and ks_res:
+        key = _drift_key(result)
+        for f in fs:
+            f["metrics"]["hypothesis"] = key
+            f["metrics"]["primary"] = f["title"].startswith("Two-sample Kolmogorov")
     return fs
 
 
-def build_report(target: str, findings: list, extra_meta: dict | None = None) -> dict:
+# Findings whose severity rests on their own p-value. Their tests form the
+# family that `family_alpha` corrects. Other findings may carry a p-value
+# without their severity depending on it, so they stay out.
+TESTED_FINDINGS = frozenset(
+    {"judge_calibration", "judge_bias", "distribution_drift", "reward_drift"}
+)
+
+
+def holm_adjust(p_values: list[float]) -> list[float]:
+    """Holm step-down adjusted p-values, in the input order."""
+    m = len(p_values)
+    order = sorted(range(m), key=lambda i: p_values[i])
+    adjusted = [1.0] * m
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * p_values[i]))
+        adjusted[i] = running
+    return adjusted
+
+
+def _apply_holm(findings: list, family_alpha: float) -> int:
+    tested = [
+        f
+        for f in findings
+        if f.get("type") in TESTED_FINDINGS
+        and _num((f.get("metrics") or {}).get("p_value")) is not None
+    ]
+    # Findings that share a hypothesis (PSI and KS on one pair of samples)
+    # count once, through their primary test. The others follow its verdict.
+    family = [f for f in tested if (f.get("metrics") or {}).get("primary", True)]
+    if not family:
+        return 0
+    adjusted = holm_adjust([float(f["metrics"]["p_value"]) for f in family])
+    by_key = {
+        f["metrics"]["hypothesis"]: adj
+        for f, adj in zip(family, adjusted, strict=True)
+        if "hypothesis" in f["metrics"]
+    }
+    m = len(family)
+    for f, adj in zip(family, adjusted, strict=True):
+        _holm_verdict(f, adj, m, family_alpha)
+    for f in tested:
+        key = f["metrics"].get("hypothesis")
+        if not f["metrics"].get("primary", True) and key in by_key:
+            _holm_verdict(f, by_key[key], m, family_alpha)
+    return m
+
+
+def _holm_verdict(f: dict, adj: float, m: int, family_alpha: float) -> None:
+    f["metrics"]["holm_p_value"] = adj
+    if adj > family_alpha and f.get("severity", "info") != "info":
+        f["severity"] = "info"
+        f["summary"] = (
+            f.get("summary", "")
+            + f" After Holm's correction across the {m} tests in this report, the "
+            f"adjusted p is {_f(adj, '.3g')}, above the family-wise level "
+            f"{_f(family_alpha, '.3g')}, so the finding is not reported as a problem."
+        )
+
+
+def build_report(
+    target: str,
+    findings: list,
+    extra_meta: dict | None = None,
+    family_alpha: float | None = None,
+) -> dict:
+    """Assemble findings into a report.
+
+    With ``family_alpha`` set, the p-values of the tested findings (calibration,
+    subgroup gap, drift and reward drift) are adjusted with Holm's step-down
+    procedure, which holds the chance of any false alarm in the report at
+    ``family_alpha`` under any dependence between the tests. A tested finding
+    whose adjusted p is above that level is rated info. Each tested finding
+    gains ``holm_p_value`` in its metrics. Without ``family_alpha`` every test
+    runs at its own level, and a report of many tests on clean data raises at
+    least one false alarm much more often than that level.
+    """
+    if family_alpha is not None:
+        family_alpha = check_fraction(family_alpha, "family_alpha")
     meta: dict = {
         "tool": "defacto",
         "version": __version__,
@@ -863,6 +1038,9 @@ def build_report(target: str, findings: list, extra_meta: dict | None = None) ->
     }
     if extra_meta:
         meta.update(extra_meta)
+    if family_alpha is not None:
+        meta["family_alpha"] = family_alpha
+        meta["n_tests_corrected"] = _apply_holm(findings, family_alpha)
     for f in findings:
         f.setdefault("type", "unknown")
         f.setdefault("severity", "info")

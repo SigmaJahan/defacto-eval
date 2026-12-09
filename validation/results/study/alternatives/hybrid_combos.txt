@@ -1,0 +1,59 @@
+gsm8k clean rate 0.002
+  n-gram                 clean   0.2 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:88.7 synonym_30pct:4.2 number_change:99.2 sentence_reorder:100.0
+  cosine                 clean   0.2 | verbatim:100.0 strip_punct:97.2 synonym_5pct:99.8 synonym_10pct:98.3 synonym_20pct:71.5 synonym_30pct:35.3 number_change:98.3 sentence_reorder:99.3
+  max of ranks           clean   0.2 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:73.7 synonym_30pct:29.3 number_change:99.5 sentence_reorder:100.0
+  sum of normal scores   clean   0.2 | verbatim:100.0 strip_punct:99.8 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:98.0 synonym_30pct:70.8 number_change:99.7 sentence_reorder:100.0
+gsm8k clean rate 0.01
+  n-gram                 clean   1.1 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:99.7 synonym_30pct:80.7 number_change:99.7 sentence_reorder:100.0
+  cosine                 clean   1.1 | verbatim:100.0 strip_punct:99.2 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:91.2 synonym_30pct:65.8 number_change:99.3 sentence_reorder:99.8
+  max of ranks           clean   1.1 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:100.0 synonym_20pct:99.7 synonym_30pct:76.0 number_change:100.0 sentence_reorder:100.0
+  sum of normal scores   clean   1.1 | verbatim:100.0 strip_punct:99.8 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:99.5 synonym_30pct:93.2 number_change:99.7 sentence_reorder:100.0
+gsm8k clean rate 0.02
+  n-gram                 clean   2.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:99.7 synonym_30pct:91.0 number_change:99.8 sentence_reorder:100.0
+  cosine                 clean   2.0 | verbatim:100.0 strip_punct:99.5 synonym_5pct:100.0 synonym_10pct:99.8 synonym_20pct:95.5 synonym_30pct:78.0 number_change:99.5 sentence_reorder:100.0
+  max of ranks           clean   2.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:100.0 synonym_20pct:99.8 synonym_30pct:94.3 number_change:100.0 sentence_reorder:100.0
+  sum of normal scores   clean   2.0 | verbatim:100.0 strip_punct:99.8 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:99.5 synonym_30pct:94.5 number_change:99.8 sentence_reorder:100.0
+gsm8k clean rate 0.05
+  n-gram                 clean   5.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:99.7 synonym_30pct:95.5 number_change:99.8 sentence_reorder:100.0
+  cosine                 clean   5.0 | verbatim:100.0 strip_punct:99.8 synonym_5pct:100.0 synonym_10pct:100.0 synonym_20pct:98.5 synonym_30pct:90.8 number_change:99.7 sentence_reorder:100.0
+  max of ranks           clean   5.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:100.0 synonym_10pct:100.0 synonym_20pct:99.8 synonym_30pct:99.0 number_change:100.0 sentence_reorder:100.0
+  sum of normal scores   clean   5.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:99.7 synonym_30pct:96.8 number_change:100.0 sentence_reorder:100.0
+gsm8k union of match >= 0.6 and cosine >= L
+  L=0.95   clean   0.2 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:96.8 synonym_30pct:15.5 number_change:99.7 sentence_reorder:100.0
+  L=0.9    clean   0.2 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:99.8 synonym_20pct:98.2 synonym_30pct:26.3 number_change:100.0 sentence_reorder:100.0
+  L=0.875  clean   0.5 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:100.0 synonym_20pct:99.3 synonym_30pct:46.0 number_change:100.0 sentence_reorder:100.0
+  L=0.85   clean   1.2 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.8 synonym_10pct:100.0 synonym_20pct:99.7 synonym_30pct:71.5 number_change:100.0 sentence_reorder:100.0
+  L=0.825  clean   2.8 | verbatim:100.0 strip_punct:100.0 synonym_5pct:100.0 synonym_10pct:100.0 synonym_20pct:99.8 synonym_30pct:85.3 number_change:100.0 sentence_reorder:100.0
+  L=0.8    clean   6.9 | verbatim:100.0 strip_punct:100.0 synonym_5pct:100.0 synonym_10pct:100.0 synonym_20pct:99.8 synonym_30pct:93.7 number_change:100.0 sentence_reorder:100.0
+math clean rate 0.002
+  n-gram                 clean   0.2 | verbatim:100.0 strip_punct:51.8 synonym_5pct:0.0 synonym_10pct:0.0 synonym_20pct:0.0 synonym_30pct:0.0 number_change:4.7 sentence_reorder:93.7
+  cosine                 clean   0.2 | verbatim:100.0 strip_punct:0.0 synonym_5pct:0.0 synonym_10pct:0.0 synonym_20pct:0.0 synonym_30pct:0.0 number_change:4.7 sentence_reorder:42.0
+  max of ranks           clean   0.2 | verbatim:100.0 strip_punct:51.8 synonym_5pct:0.0 synonym_10pct:0.0 synonym_20pct:0.0 synonym_30pct:0.0 number_change:4.7 sentence_reorder:93.7
+  sum of normal scores   clean   0.2 | verbatim:100.0 strip_punct:25.7 synonym_5pct:0.0 synonym_10pct:0.0 synonym_20pct:0.0 synonym_30pct:0.0 number_change:4.7 sentence_reorder:89.2
+math clean rate 0.01
+  n-gram                 clean   1.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:18.3 synonym_10pct:0.0 synonym_20pct:0.0 synonym_30pct:0.0 number_change:12.7 sentence_reorder:97.8
+  cosine                 clean   1.0 | verbatim:100.0 strip_punct:7.8 synonym_5pct:11.5 synonym_10pct:1.7 synonym_20pct:0.3 synonym_30pct:0.0 number_change:11.2 sentence_reorder:71.7
+  max of ranks           clean   1.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:2.5 synonym_10pct:0.2 synonym_20pct:0.0 synonym_30pct:0.0 number_change:9.3 sentence_reorder:97.2
+  sum of normal scores   clean   1.0 | verbatim:100.0 strip_punct:67.3 synonym_5pct:27.2 synonym_10pct:0.2 synonym_20pct:0.0 synonym_30pct:0.0 number_change:11.2 sentence_reorder:97.5
+math clean rate 0.02
+  n-gram                 clean   2.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:54.3 synonym_10pct:0.0 synonym_20pct:0.0 synonym_30pct:0.0 number_change:20.8 sentence_reorder:98.7
+  cosine                 clean   2.0 | verbatim:100.0 strip_punct:21.5 synonym_5pct:44.8 synonym_10pct:17.5 synonym_20pct:3.0 synonym_30pct:0.7 number_change:22.5 sentence_reorder:89.8
+  max of ranks           clean   2.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:37.3 synonym_10pct:3.0 synonym_20pct:0.8 synonym_30pct:0.0 number_change:20.0 sentence_reorder:99.7
+  sum of normal scores   clean   2.0 | verbatim:100.0 strip_punct:76.7 synonym_5pct:63.8 synonym_10pct:7.3 synonym_20pct:0.0 synonym_30pct:0.0 number_change:20.5 sentence_reorder:99.0
+math clean rate 0.05
+  n-gram                 clean   5.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:75.0 synonym_10pct:37.3 synonym_20pct:0.0 synonym_30pct:0.0 number_change:36.3 sentence_reorder:99.5
+  cosine                 clean   5.0 | verbatim:100.0 strip_punct:35.0 synonym_5pct:88.0 synonym_10pct:69.7 synonym_20pct:32.2 synonym_30pct:11.3 number_change:42.2 sentence_reorder:96.7
+  max of ranks           clean   5.0 | verbatim:100.0 strip_punct:100.0 synonym_5pct:79.2 synonym_10pct:36.3 synonym_20pct:8.7 synonym_30pct:2.0 number_change:41.5 sentence_reorder:100.0
+  sum of normal scores   clean   5.0 | verbatim:100.0 strip_punct:88.5 synonym_5pct:80.5 synonym_10pct:64.8 synonym_20pct:8.2 synonym_30pct:0.0 number_change:42.8 sentence_reorder:99.5
+math clean rate 0.153
+  n-gram                 clean  15.3 | verbatim:100.0 strip_punct:100.0 synonym_5pct:81.5 synonym_10pct:80.2 synonym_20pct:60.8 synonym_30pct:7.2 number_change:70.7 sentence_reorder:99.5
+  cosine                 clean  15.3 | verbatim:100.0 strip_punct:55.0 synonym_5pct:98.2 synonym_10pct:97.0 synonym_20pct:87.5 synonym_30pct:69.3 number_change:64.7 sentence_reorder:98.5
+  max of ranks           clean  15.3 | verbatim:100.0 strip_punct:100.0 synonym_5pct:96.8 synonym_10pct:96.7 synonym_20pct:74.5 synonym_30pct:42.5 number_change:73.0 sentence_reorder:100.0
+  sum of normal scores   clean  15.3 | verbatim:100.0 strip_punct:95.8 synonym_5pct:83.7 synonym_10pct:85.0 synonym_20pct:78.8 synonym_30pct:55.5 number_change:72.3 sentence_reorder:100.0
+math union of match >= 0.6 and cosine >= L
+  L=0.95   clean  15.6 | verbatim:100.0 strip_punct:100.0 synonym_5pct:83.7 synonym_10pct:83.3 synonym_20pct:62.7 synonym_30pct:7.8 number_change:73.7 sentence_reorder:100.0
+  L=0.9    clean  16.6 | verbatim:100.0 strip_punct:100.0 synonym_5pct:91.8 synonym_10pct:92.2 synonym_20pct:70.8 synonym_30pct:17.3 number_change:76.0 sentence_reorder:100.0
+  L=0.875  clean  17.7 | verbatim:100.0 strip_punct:100.0 synonym_5pct:94.8 synonym_10pct:95.8 synonym_20pct:79.3 synonym_30pct:30.7 number_change:76.5 sentence_reorder:100.0
+  L=0.85   clean  19.6 | verbatim:100.0 strip_punct:100.0 synonym_5pct:97.3 synonym_10pct:97.2 synonym_20pct:85.0 synonym_30pct:50.8 number_change:78.0 sentence_reorder:100.0
+  L=0.825  clean  22.6 | verbatim:100.0 strip_punct:100.0 synonym_5pct:98.2 synonym_10pct:98.3 synonym_20pct:91.3 synonym_30pct:71.2 number_change:80.5 sentence_reorder:100.0
+  L=0.8    clean  26.5 | verbatim:100.0 strip_punct:100.0 synonym_5pct:99.0 synonym_10pct:98.8 synonym_20pct:95.7 synonym_30pct:84.0 number_change:82.3 sentence_reorder:100.0

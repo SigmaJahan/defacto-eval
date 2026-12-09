@@ -5,8 +5,9 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
+from difflib import SequenceMatcher
 
 import numpy as np
 
@@ -58,6 +59,94 @@ def _exact_index(token_lists: list) -> dict:
     return index
 
 
+def _strip_boilerplate(toks: list, rules: list[tuple[set, int]]) -> list:
+    """Drop the tokens that sit inside any listed n-gram, for each (set, n) rule."""
+    drop = np.zeros(len(toks), dtype=bool)
+    for grams, n in rules:
+        if not grams or len(toks) < n:
+            continue
+        for k, sh in enumerate(_shingles(toks, n)):
+            if sh in grams:
+                drop[k : k + n] = True
+    return [t for t, d in zip(toks, drop, strict=True) if not d]
+
+
+_TILE_MAX_TOKENS = 400
+# A test item whose match score reaches this level is counted as a copy of one
+# train item. On GSM8K, every unmodified test item at or above 0.6 is a train
+# problem reused with new names and numbers (3 of 1,319 raw questions, 4 with
+# a prompt template), and 0.6 finds 95% of copies with 20% of words replaced,
+# against 2% at 0.8.
+COPY_LEVEL = 0.6
+
+
+def _tiled_tokens(a: list, b: list, min_block: int) -> int:
+    """Tokens of ``a`` covered by greedy string tiling against ``b`` (Wise 1993).
+
+    Each round marks the longest runs that occur in both sequences on tokens
+    not yet marked, in any order, until the longest run is shorter than
+    ``min_block``. Reordered sentences and replaced words leave the other runs
+    intact. Above ``_TILE_MAX_TOKENS`` tokens the quadratic rounds get slow,
+    and difflib's order-preserving match is used instead.
+    """
+    if len(a) > _TILE_MAX_TOKENS or len(b) > _TILE_MAX_TOKENS:
+        sm = SequenceMatcher(None, a, b, autojunk=False)
+        return sum(blk.size for blk in sm.get_matching_blocks() if blk.size >= min_block)
+    ma = [False] * len(a)
+    mb = [False] * len(b)
+    total = 0
+    while True:
+        best = 0
+        tiles: list[tuple[int, int]] = []
+        for i in range(len(a)):
+            if ma[i]:
+                continue
+            for j in range(len(b)):
+                k = 0
+                while (
+                    i + k < len(a)
+                    and j + k < len(b)
+                    and not ma[i + k]
+                    and not mb[j + k]
+                    and a[i + k] == b[j + k]
+                ):
+                    k += 1
+                if k > best:
+                    best, tiles = k, [(i, j)]
+                elif k == best and k:
+                    tiles.append((i, j))
+        if best < min_block:
+            return total
+        for i, j in tiles:
+            if not any(ma[i : i + best]) and not any(mb[j : j + best]):
+                ma[i : i + best] = [True] * best
+                mb[j : j + best] = [True] * best
+                total += best
+
+
+def _aligned_coverage(
+    toks: list, index: dict, train_core: list, k: int, min_block: int, candidates: int
+) -> tuple[float, int | None]:
+    """Share of a test item's tokens tiled onto one train item.
+
+    Candidates are the train items that share the most k-grams with the test
+    item. Only runs of at least ``min_block`` tokens count, so scattered
+    common words do not add up.
+    """
+    if len(toks) < k:
+        return 0.0, None
+    shared: Counter = Counter()
+    for sh in set(_shingles(toks, k)):
+        for j in index.get(sh, ()):
+            shared[j] += 1
+    best, best_j = 0.0, None
+    for j, _ in shared.most_common(candidates):
+        hit = _tiled_tokens(toks, train_core[j], min_block) / len(toks)
+        if hit > best:
+            best, best_j = hit, j
+    return best, best_j
+
+
 def ngram_containment(
     train_texts: Sequence[str],
     test_texts: Sequence[str],
@@ -65,6 +154,10 @@ def ngram_containment(
     tokenizer: _Tokenizer = "word",
     normalize: bool = True,
     max_train_freq: int | None = None,
+    align: bool = True,
+    align_n: int = 5,
+    align_min_block: int = 3,
+    align_candidates: int = 5,
 ) -> dict:
     """Measure how much of each test item already appears in the train set.
 
@@ -91,6 +184,24 @@ def ngram_containment(
     one n-gram that is not boilerplate. The default, ``None``, uses the larger
     of 10 and 1% of the train items. Pass ``len(train_texts)`` to keep every
     n-gram.
+
+    Coverage drops fast when several words change. A 45-word item with 4
+    replaced words keeps few intact 13-grams and has a median coverage near
+    0.47, though 90% of its words are copied. With ``align=True`` (the
+    default) each item also gets ``aligned_coverage``, the share of its tokens
+    covered by runs of at least ``align_min_block`` tokens shared with one
+    train item, matched in any order by greedy string tiling (Wise 1993, as
+    in plagiarism detection). The train items tried are the
+    ``align_candidates`` that share the most ``align_n``-grams with the test
+    item. Tokens inside a boilerplate n-gram, or inside an ``align_n``-gram
+    found in more than ``max_train_freq`` train items, are removed from both
+    sides first. ``match_score`` is the larger of coverage and
+    aligned coverage. ``summary["n_match_ge_copy_level"]`` counts items at or
+    above ``COPY_LEVEL`` (0.6). On GSM8K that level finds 95% to 100% of
+    copies with 20% of words replaced, numbers changed or sentences
+    reordered. The 3 of 1,319 unmodified test items that reach it (4 with a
+    prompt template) are train problems reused with new names and numbers
+    (validation/results/study/gsm8k_contamination.json).
 
     Uses an inverted index, so it scales to tens of thousands of documents
     without a pairwise blow-up.
@@ -122,6 +233,25 @@ def ngram_containment(
         train_sets = [s - boilerplate for s in train_sets]
     train_sizes = [len(s) for s in train_sets]
     exact = _exact_index(train_toks)
+    check_int(align_n, "align_n", 1)
+    check_int(align_min_block, "align_min_block", 1)
+    check_int(align_candidates, "align_candidates", 1)
+    if align:
+        # Boilerplate for alignment also covers align_n-grams that occur in
+        # more than max_train_freq train items. A template segment shorter than
+        # n tokens, such as a 5-word answer cue, has no n-gram of its own and
+        # would otherwise stay in every item and add to the aligned share.
+        df: Counter = Counter()
+        for t in train_toks:
+            df.update(set(_shingles(t, align_n)))
+        common = {sh for sh, c in df.items() if c > max_train_freq}
+        rules = [(boilerplate, n), (common, align_n)]
+        train_core = [_strip_boilerplate(t, rules) for t in train_toks]
+        aidx: dict = defaultdict(list)
+        for j, t in enumerate(train_core):
+            for sh in set(_shingles(t, align_n)):
+                aidx[sh].append(j)
+        aidx = {sh: docs for sh, docs in aidx.items() if len(docs) <= max_train_freq}
 
     per_test = []
     n_short = 0
@@ -135,10 +265,17 @@ def ngram_containment(
             "overlap_shingles": 0,
             "test_shingles": 0,
             "match": "none",
+            "aligned_coverage": 0.0,
+            "aligned_train_index": None,
         }
-        if len(toks) < n:
-            n_short += 1
-            hits = exact.get(tuple(toks)) if toks else None
+        short = len(toks) < n
+        n_short += short
+        # Whole-item exact match runs for every item and ignores the
+        # boilerplate filter. A test item copied into more than
+        # max_train_freq train items has all its n-grams marked boilerplate,
+        # so without this lookup the strongest contamination would score 0.
+        hits = exact.get(tuple(toks)) if toks else None
+        if short or hits:
             if hits:
                 j = hits[0]
                 row.update(
@@ -152,6 +289,12 @@ def ngram_containment(
                 )
             per_test.append(row)
             continue
+        if align:
+            core = _strip_boilerplate(toks, rules)
+            a, aj = _aligned_coverage(
+                core, aidx, train_core, align_n, align_min_block, align_candidates
+            )
+            row["aligned_coverage"], row["aligned_train_index"] = a, aj
         shingles = _shingles(toks, n)
         ts = set(shingles) - boilerplate
         row["test_shingles"] = len(ts)
@@ -187,8 +330,12 @@ def ngram_containment(
         )
         per_test.append(row)
 
+    for r in per_test:
+        c = float(r["coverage"] or 0.0)
+        r["match_score"] = max(0.0 if math.isnan(c) else c, float(r["aligned_coverage"] or 0.0))
     conts = np.array([r["max_containment"] for r in per_test], dtype=float)
     cov = np.array([r["coverage"] for r in per_test], dtype=float)
+    score = np.array([r["match_score"] for r in per_test], dtype=float)
     summary = {
         "n_train": len(train_texts),
         "n_test": len(test_texts),
@@ -205,6 +352,11 @@ def ngram_containment(
         "mean_coverage": float(cov.mean()),
         "n_coverage_ge_0_5": int(np.sum(cov >= 0.5)),
         "n_coverage_ge_0_8": int(np.sum(cov >= 0.8)),
+        "align": align,
+        "n_aligned_ge_0_8": int(sum(float(r["aligned_coverage"] or 0.0) >= 0.8 for r in per_test)),
+        "n_match_ge_0_8": int(np.sum(score >= 0.8)),
+        "copy_level": COPY_LEVEL,
+        "n_match_ge_copy_level": int(np.sum(score >= COPY_LEVEL)),
     }
     return {"summary": summary, "per_test": per_test}
 

@@ -5,12 +5,20 @@ raised an alarm, and that the same check still fires on a real problem.
 """
 
 import numpy as np
+import pytest
 
+from defacto._validate import InputError
 from defacto.hack import reward_success_divergence
 from defacto.judge import analyze_judge, ece
 from defacto.leakage import ngram_containment
 from defacto.monitoring import distribution_drift, ks_two_sample, psi
-from defacto.report import contamination_findings, drift_findings, judge_findings
+from defacto.report import (
+    build_report,
+    contamination_findings,
+    drift_findings,
+    holm_adjust,
+    judge_findings,
+)
 
 ALARM = ("medium", "high")
 
@@ -280,3 +288,217 @@ def test_change_point_on_unbounded_rewards():
     both = reward_success_divergence(r - 2.0 * (st >= 2), s, st, n_permutations=300)
     assert both["change_point"]["reward_drops"]
     assert not both["change_point_flagged"]
+
+
+# Simulation study: the PSI null used Dirichlet(counts + 0.5), which is too narrow
+# for 10 bins at n = 30 (7.6% false alarms at alpha 0.05, 2,000 seeds).
+def test_psi_null_holds_level_at_n30():
+    rng = np.random.default_rng(1)
+    alarms = sum(
+        psi(rng.normal(size=30), rng.normal(size=30), n_sim=500, seed=s)["p_value"] <= 0.05
+        for s in range(600)
+    )
+    assert alarms / 600 <= 0.075
+
+
+# Simulation study: a mildly miscalibrated judge (true gap 0.05) read medium or
+# high at n = 30 because raw ECE carries the small-sample bias. The severity
+# now grades the excess over a calibrated judge's mean ECE.
+def test_ece_severity_is_not_inflated_at_small_n():
+    rng = np.random.default_rng(3)
+    inflated = 0
+    for s in range(200):
+        conf = 1 / 3 + (2 / 3) * rng.beta(4.0, 1.5, size=30)
+        correct = rng.random(30) < np.clip(conf - 0.05, 0, 1)
+        gold = ["a"] * 30
+        judge = ["a" if c else "b" for c in correct]
+        res = analyze_judge(gold, judge, confidence=list(conf), seed=s, n_permutations=500)
+        inflated += _sev(judge_findings(res), "judge_calibration") in ALARM
+    assert inflated / 200 <= 0.1
+
+
+def test_large_miscalibration_keeps_high_severity():
+    rng = np.random.default_rng(4)
+    conf = rng.uniform(0.9, 1.0, size=1000)
+    correct = rng.random(1000) < 0.5
+    gold = ["a"] * 1000
+    judge = ["a" if c else "b" for c in correct]
+    res = analyze_judge(gold, judge, confidence=list(conf), seed=0)
+    assert _sev(judge_findings(res), "judge_calibration") == "high"
+
+
+# GSM8K study: aligned matching finds one train problem reused with new
+# names and numbers in unmodified GSM8K. One such copy in 1,319 is listed and
+# rated low. A 1% share of aligned copies is high, and 3 copies are medium.
+def test_aligned_copies_are_rated_by_share():
+    def summ(n_test, n_match):
+        return {
+            "summary": {
+                "n_test": n_test,
+                "n": 13,
+                "mean_max_containment": 0.01,
+                "n_coverage_ge_0_5": 0,
+                "n_coverage_ge_0_8": 0,
+                "n_match_ge_0_8": n_match,
+            }
+        }
+
+    assert contamination_findings(summ(1319, 1))[0]["severity"] == "low"
+    assert "Inspect them by hand" in contamination_findings(summ(1319, 1))[0]["summary"]
+    assert contamination_findings(summ(1319, 3))[0]["severity"] == "medium"
+    assert contamination_findings(summ(1319, 14))[0]["severity"] == "high"
+    assert contamination_findings(summ(100, 1))[0]["severity"] == "high"
+
+
+def test_holm_adjust_matches_hand_computation():
+    # Sorted: 0.005 * 4 = 0.02, 0.01 * 3 = 0.03, 0.03 * 2 = 0.06, then 0.04 * 1
+    # is raised to the running maximum 0.06.
+    got = holm_adjust([0.01, 0.04, 0.03, 0.005])
+    assert np.allclose(got, [0.03, 0.06, 0.06, 0.02])
+
+
+def _tested_findings(p_values):
+    return [
+        {
+            "type": "distribution_drift",
+            "severity": "medium" if p <= 0.05 else "info",
+            "summary": "Drift.",
+            "metrics": {"p_value": float(p)},
+        }
+        for p in p_values
+    ]
+
+
+# Simulation study: a full audit of 14 tests, each at alpha 0.05, raised at
+# least one false alarm in 33% to 40% of clean audits. Holm holds the rate at
+# the family-wise level.
+def test_family_alpha_holds_the_report_false_alarm_rate():
+    rng = np.random.default_rng(3)
+    raw = holm = 0
+    for _ in range(2000):
+        p = rng.random(14)
+        raw += any(f["severity"] != "info" for f in _tested_findings(p))
+        rep = build_report("t", _tested_findings(p), family_alpha=0.05)
+        holm += any(f["severity"] != "info" for f in rep["findings"])
+    assert raw / 2000 > 0.4
+    assert holm / 2000 <= 0.065
+
+
+def test_family_alpha_keeps_strong_findings_and_explains_dropped_ones():
+    fs = _tested_findings([1e-4, 0.03] + [0.5] * 12)
+    fs.append({"type": "judge_agreement", "severity": "high", "metrics": {"p_value": 0.9}})
+    rep = build_report("t", fs, family_alpha=0.05)
+    sev = [f["severity"] for f in rep["findings"]]
+    assert sev[0] == "medium"
+    assert sev[1] == "info"
+    assert "Holm" in rep["findings"][1]["summary"]
+    assert rep["findings"][1]["metrics"]["holm_p_value"] > 0.05
+    # Findings whose severity does not rest on their own p-value are untouched.
+    assert sev[-1] == "high"
+    assert "holm_p_value" not in rep["findings"][-1]["metrics"]
+    assert rep["meta"]["n_tests_corrected"] == 14
+
+
+def test_without_family_alpha_the_report_is_unchanged():
+    rep = build_report("t", _tested_findings([0.03, 0.5]))
+    assert [f["severity"] for f in rep["findings"]] == ["medium", "info"]
+    assert "family_alpha" not in rep["meta"]
+
+
+def test_family_alpha_must_be_a_level():
+    with pytest.raises(InputError):
+        build_report("t", [], family_alpha=1.5)
+
+
+def test_psi_and_ks_on_one_column_count_once_under_holm():
+    import numpy as np
+
+    from defacto.monitoring import ks_two_sample, psi
+
+    rng = np.random.default_rng(0)
+    fs = []
+    for _ in range(3):
+        a, b = rng.normal(size=200), rng.normal(size=200)
+        fs += drift_findings({"psi": psi(a, b, seed=1), "ks": ks_two_sample(a, b, seed=1)})
+    rep = build_report("t", fs, family_alpha=0.05)
+    assert rep["meta"]["n_tests_corrected"] == 3
+    by_key: dict = {}
+    for f in rep["findings"]:
+        m = f["metrics"]
+        by_key.setdefault(m["hypothesis"], set()).add(m["holm_p_value"])
+    # The PSI finding carries the adjusted p of the KS test on the same data.
+    assert all(len(v) == 1 for v in by_key.values())
+
+
+def test_tiny_drift_windows_carry_a_size_note():
+    res = distribution_drift([1.0, 2.0, 3.0], [2.0, 3.0, 4.0])
+    text = " ".join(f["summary"] for f in drift_findings(res))
+    assert "smaller window holds 3 items" in text
+    assert all(f["severity"] in ("info", "low") for f in drift_findings(res))
+
+
+def _clustered_null(rng, n_clusters=40, size=20, n_groups=4):
+    # Accuracy varies by cluster (one prompt), group is fixed per cluster, and
+    # the group has no effect.
+    p = 1 / (1 + np.exp(-(1.0 + 1.5 * rng.standard_normal(n_clusters))))
+    cl = np.repeat(np.arange(n_clusters), size)
+    hit = rng.random(cl.size) < p[cl]
+    grp = rng.integers(0, n_groups, n_clusters)[cl]
+    return hit.astype(int).tolist(), grp.tolist(), cl.tolist()
+
+
+def test_subgroup_test_keeps_its_level_on_clustered_items():
+    # MT-Bench study: shuffling single items fired in most null draws when the
+    # category is fixed per question. Shuffling whole clusters holds the level.
+    item, cluster = [], []
+    for r in range(60):
+        rng = np.random.default_rng(r)
+        judge, grp, cl = _clustered_null(rng)
+        gold = [1] * len(judge)
+        a = analyze_judge(gold, judge, groups=grp, ci=False, n_permutations=300, seed=r)
+        b = analyze_judge(
+            gold, judge, groups=grp, clusters=cl, ci=False, n_permutations=300, seed=r
+        )
+        assert b["subgroup_bias"]["permutation"] == "cluster"
+        item.append(a["subgroup_bias"]["p_value"] <= 0.05)
+        cluster.append(b["subgroup_bias"]["p_value"] <= 0.05)
+    assert np.mean(item) > 0.3
+    assert np.mean(cluster) <= 0.12
+
+
+def test_subgroup_test_shuffles_inside_clusters_when_groups_cross_them():
+    rng = np.random.default_rng(5)
+    p = 1 / (1 + np.exp(-(1.0 + 1.5 * rng.standard_normal(30))))
+    cl = np.repeat(np.arange(30), 10)
+    grp = np.tile(np.arange(2), 150)
+    judge = (rng.random(cl.size) < p[cl] - 0.25 * grp).astype(int).tolist()
+    res = analyze_judge([1] * cl.size, judge, groups=grp.tolist(), clusters=cl.tolist(), ci=False)
+    assert res["subgroup_bias"]["permutation"] == "within_cluster"
+    assert res["subgroup_bias"]["p_value"] <= 0.01
+
+
+def test_calibration_test_finds_underconfidence():
+    # ECE alone detected 5% underconfidence in 5.1% of 100-item samples, the
+    # combination with Spiegelhalter's Z in 17.3%. At n = 300 the gap is wide.
+    hits_joint, hits_ece = [], []
+    for r in range(80):
+        rng = np.random.default_rng(r)
+        conf = 1 / 3 + (2 / 3) * rng.beta(4.0, 1.5, size=300)
+        y = rng.random(300) < np.clip(conf + 0.05, 0, 1)
+        res = ece(conf, y, seed=r, n_sim=500)
+        hits_joint.append(res["p_value"] <= 0.05)
+        hits_ece.append(res["p_value_ece"] <= 0.05)
+    assert np.mean(hits_joint) > np.mean(hits_ece) + 0.15
+    res = ece(conf, y, seed=0)
+    assert res["spiegelhalter_z"] < 0
+    assert res["test"] == "joint"
+    assert ece(conf, y, seed=0, test="ece")["p_value"] == res["p_value_ece"]
+
+
+def test_joint_calibration_test_holds_its_level():
+    flags = []
+    for r in range(200):
+        rng = np.random.default_rng(1000 + r)
+        conf = rng.uniform(0.4, 1.0, 100)
+        flags.append(ece(conf, rng.random(100) < conf, seed=r, n_sim=400)["p_value"] <= 0.05)
+    assert np.mean(flags) <= 0.09

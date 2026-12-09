@@ -122,8 +122,10 @@ def test_probe_permutations_reuse_one_ridge_solve():
 # Interval coverage: no warning was shown when an interval was likely too narrow.
 def test_interval_warning_with_few_items_or_clusters():
     gold, judge = _labels(40, seed=10)
-    few = agreement(gold, judge, n_bootstrap=200)
+    few = agreement(gold, judge, n_bootstrap=200, method="bca")
     assert "40 items" in few["ci_warning"]
+    # The default Dirichlet interval held at least 93% coverage from 30 items.
+    assert "ci_warning" not in agreement(gold, judge)
     gold, judge = _labels(400, seed=11)
     clustered = agreement(gold, judge, clusters=[i // 40 for i in range(400)], n_bootstrap=200)
     assert "10 clusters" in clustered["ci_warning"]
@@ -134,11 +136,10 @@ def test_interval_warning_with_few_items_or_clusters():
 def test_interval_warning_reaches_the_report():
     from defacto.judge import analyze_judge
 
-    gold, judge = _labels(40, seed=12)
-    f = next(
-        x for x in judge_findings(analyze_judge(gold, judge)) if x["type"] == "judge_agreement"
-    )
-    assert "covered as little as 78%" in f["summary"]
+    gold, judge = _labels(100, seed=12)
+    res = analyze_judge(gold, judge, clusters=[i // 20 for i in range(100)])
+    f = next(x for x in judge_findings(res) if x["type"] == "judge_agreement")
+    assert "covered 90% of the time with 5" in f["summary"]
 
 
 def test_probe_interval_carries_its_measured_coverage():

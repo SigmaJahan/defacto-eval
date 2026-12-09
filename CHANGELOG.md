@@ -7,6 +7,45 @@ Versioning.
 
 ### Added
 
+- `contamination_test` in `defacto.leakage`, which sets the contamination
+  level on the train split itself. Held-out train items are scored against
+  the other train items, and a test item is flagged when its conformal
+  p-value against them is at most `level`. With sentence embeddings of both
+  splits, the score combines the n-gram match score and the nearest-train
+  cosine. On GSM8K at `level=0.01` it found 26.0% of copies with 30% of
+  words replaced, against 13.2% for the match score alone, and flagged 0.1%
+  of unmodified test items. On MATH, held-out train items reach the 0.6 copy
+  level as often as test items (14.2% and 15.3%), so the fixed level there
+  counts the benchmark's own reuse of problems.
+- `family_alpha` on `build_report`, which adjusts the p-values of the
+  calibration, subgroup gap, drift and reward drift findings with Holm's
+  step-down procedure and rates a finding info when its adjusted p is above
+  that level. Each such finding reports `holm_p_value`. In a simulated audit
+  of 14 tests on clean data, the report raised at least one false alarm in
+  31% to 40% of audits at n = 30 to 300 and in 9.6% at n = 1,000. With
+  `family_alpha=0.05` the rate was 0.5% to 5.1%. `holm_adjust` in `defacto.report` returns the adjusted
+  p-values.
+- `drift_findings` gives the PSI and KS findings of one comparison a shared
+  `metrics["hypothesis"]`, with KS as the primary test. `build_report` with
+  `family_alpha` counts the pair once, and the PSI finding follows the
+  adjusted p of its KS test. In a simulated audit with 6 monitored columns,
+  detection of a 0.5 SD shift at n = 100 rose from 52.5% to 58.2%, and of a
+  0.1 overconfidence gap from 26.0% to 34.6%, and the report raised a false
+  alarm in 0.8% to 4.8% of clean audits.
+- `ngram_containment` reports `copy_level` (0.6) and
+  `n_match_ge_copy_level`, and `contamination_findings` counts copies at
+  that level. At the earlier 0.8 level, 2% of GSM8K copies with 20% of words
+  replaced were found. At 0.6, 95% are, and the unmodified test items that
+  reach it are train problems reused with new names and numbers.
+- With fewer than 30 clusters, `agreement` widens the cluster bootstrap
+  interval to the leave-one-cluster-out jackknife interval with a t
+  quantile, and reports the latter as `ci_jackknife_t`. Coverage of the 95%
+  interval with 5 clusters rose from 84% to 90% in simulation.
+- When every answered item agrees, `agreement` takes the lower end of the
+  kappa interval from the exact binomial bound on agreement and sets
+  `ci_exact_bound`. The bootstrap interval was [1, 1] in that case. For a
+  binary judge with kappa 0.9 at n = 30, coverage of the 95% interval rose
+  from 78% to 99% in simulation.
 - `high_reward_failures` in `defacto.hack`, which measures how far reward
   overstates success among items with reward at or above a threshold, with a
   bootstrap interval, and reports the share of failures that get high reward.
@@ -97,6 +136,32 @@ Versioning.
   with the probe interval's measured coverage. The report shows both.
 
 ### Changed
+
+- `ece` tests calibration with the exact minimum-p combination of the ECE
+  test and Spiegelhalter's Z by default, and reports `p_value_ece`,
+  `spiegelhalter_z` and `p_value_spiegelhalter`. On resampled MNLI
+  predictions, detection at n = 100 rose from 75.5% to 81.4%, detection of
+  underconfidence rose from 5.1% to 17.3%, and the false alarm rate on real
+  null data stayed at 4.0% to 5.5%. The smallest overconfidence gap
+  detected with 80% power at n = 100 fell from 0.133 to 0.105. Pass `test="ece"` for the 0.2.0 test.
+- `agreement` without clusters uses a Dirichlet posterior interval for
+  kappa (prior mass 2/k^2 per cell). At prevalence 0.05 and n = 30 the 95%
+  BCa interval covered 64.8% of the time and the Dirichlet interval 93.7%.
+  Its worst coverage across the stress settings was 93.3%.
+  With clusters the default stays the cluster BCa interval. Pass
+  `method="bca"` for the 0.2.0 interval.
+- Cohen's kappa is undefined (NaN) when chance agreement is 1, as when both
+  raters give one label to every item. `agreement` sets `kappa_undefined`
+  and reports no interval. Kappa was 1.0 with interval [1, 1] before.
+- The subgroup gap test permutes whole clusters when `clusters` is given and
+  each cluster sits in one group, and permutes within clusters when groups
+  cross them. On MT-Bench human and GPT-4 judgments with no planted gap, the
+  item permutation raised a false alarm in 48% to 62% of draws and the
+  cluster permutation in 1.7% to 6.9%.
+- Drift findings from fewer than 30 items in either window carry a note
+  that the test has little power at that size.
+- `to_json` writes NaN and infinite values as null, so the output is valid
+  JSON.
 
 - Text is normalized before n-gram matching (NFKC, case folding, punctuation
   removed, zero-width characters removed). A lowercased GSM8K copy was found
@@ -218,6 +283,29 @@ Versioning.
   correlation alone. Any detector that fires now sets the verdict, and the step trend
   now feeds into the verdict. Results that passed under 0.2.0 can now be
   flagged.
+- The PSI p-value draws the expected histogram from Dirichlet(counts +
+  1 / bins), so the parameters sum to n + 1. The earlier counts + 0.5 gave
+  7.6% false alarms at n = 30 with 10 bins and a nominal 5%. The rate is now
+  5.75%.
+- When the calibration test is significant, the severity grades the ECE
+  minus the mean ECE of a calibrated judge with the same confidences. Binned
+  ECE is biased upward at small n, and a mildly miscalibrated judge read
+  medium or high in 60% of 30-item audits. That share is now 9.7%. The
+  finding reports the value as `excess_ece`. Ratings can be lower than in
+  0.2.0.
+- `ngram_containment` adds aligned coverage, found by greedy string tiling
+  against the five train items that share the most 5-grams, after removing
+  boilerplate tokens. Each item reports `aligned_coverage` and
+  `match_score`, the larger of the two coverages. Pass `align=False` to turn
+  it off. At 1% contamination in 100 items, copies with 10% of
+  words replaced are now flagged in 96% of runs, up from 4%, and reordered
+  copies in 100%, up from 39%. Shared prompt templates still raise no alarm.
+- Whole-item exact match runs for every test item and ignores the
+  boilerplate filter. An item copied into more train items than the filter's
+  cutoff scored 0 and now scores 1.
+- The contamination finding rates any n-gram copy high. Copies found only by
+  alignment rate high at 1% of the test set, medium at 0.2% with at least
+  two copies, and low otherwise with the copies listed.
 
 ## 0.2.0 - 2026-11-29
 

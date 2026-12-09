@@ -1,0 +1,44 @@
+drift_c 30 0 {'ks_perm': np.float64(4.0), 'mann_whitney': np.float64(4.4), 'ad_perm': np.float64(4.0)}
+drift_c 30 0.2 {'ks_perm': np.float64(7.2), 'mann_whitney': np.float64(10.6), 'ad_perm': np.float64(8.8)}
+drift_c 100 0 {'ks_perm': np.float64(3.4), 'mann_whitney': np.float64(4.0), 'ad_perm': np.float64(4.5)}
+drift_c 100 0.2 {'ks_perm': np.float64(19.8), 'mann_whitney': np.float64(27.4), 'ad_perm': np.float64(24.5)}
+drift_c 300 0 {'ks_perm': np.float64(4.8), 'mann_whitney': np.float64(5.4), 'ad_perm': np.float64(3.5)}
+drift_c 300 0.2 {'ks_perm': np.float64(53.8), 'mann_whitney': np.float64(65.4), 'ad_perm': np.float64(65.5)}
+drift_c 1000 0 {'ks_perm': np.float64(3.8), 'mann_whitney': np.float64(3.9)}
+drift_c 1000 0.2 {'ks_perm': np.float64(97.3), 'mann_whitney': np.float64(99.3)}
+drift_l 30 0 {'ks_perm': np.float64(2.8), 'mann_whitney': np.float64(4.2), 'chi2': np.float64(3.6), 'ad_perm': np.float64(4.2)}
+drift_l 30 0.2 {'ks_perm': np.float64(6.8), 'mann_whitney': np.float64(11.5), 'chi2': np.float64(7.3), 'ad_perm': np.float64(10.5)}
+drift_l 100 0 {'ks_perm': np.float64(3.8), 'mann_whitney': np.float64(4.8), 'chi2': np.float64(3.5), 'ad_perm': np.float64(6.8)}
+drift_l 100 0.2 {'ks_perm': np.float64(18.0), 'mann_whitney': np.float64(27.0), 'chi2': np.float64(14.7), 'ad_perm': np.float64(27.8)}
+drift_l 300 0 {'ks_perm': np.float64(4.8), 'mann_whitney': np.float64(5.0), 'chi2': np.float64(6.0), 'ad_perm': np.float64(3.2)}
+drift_l 300 0.2 {'ks_perm': np.float64(47.9), 'mann_whitney': np.float64(61.1), 'chi2': np.float64(41.8), 'ad_perm': np.float64(60.5)}
+drift_l 1000 0 {'ks_perm': np.float64(4.4), 'mann_whitney': np.float64(5.3), 'chi2': np.float64(5.2)}
+drift_l 1000 0.2 {'ks_perm': np.float64(96.0), 'mann_whitney': np.float64(99.2), 'chi2': np.float64(94.6)}
+cal_uniform 30 0 {'ece_test': np.float64(5.5), 'mean_gap': np.float64(4.7), 'ece_or_mean_bonf': np.float64(4.3)}
+cal_uniform 30 0.05 {'ece_test': np.float64(14.1), 'mean_gap': np.float64(11.2), 'ece_or_mean_bonf': np.float64(12.0)}
+cal_uniform 100 0 {'ece_test': np.float64(5.3), 'mean_gap': np.float64(4.1), 'ece_or_mean_bonf': np.float64(4.0)}
+cal_uniform 100 0.05 {'ece_test': np.float64(21.8), 'mean_gap': np.float64(25.4), 'ece_or_mean_bonf': np.float64(23.6)}
+cal_uniform 300 0 {'ece_test': np.float64(5.1), 'mean_gap': np.float64(5.5), 'ece_or_mean_bonf': np.float64(4.7)}
+cal_uniform 300 0.05 {'ece_test': np.float64(47.1), 'mean_gap': np.float64(62.8), 'ece_or_mean_bonf': np.float64(57.5)}
+cal_uniform 1000 0 {'ece_test': np.float64(5.7), 'mean_gap': np.float64(4.7), 'ece_or_mean_bonf': np.float64(5.2)}
+cal_uniform 1000 0.05 {'ece_test': np.float64(91.6), 'mean_gap': np.float64(98.5), 'ece_or_mean_bonf': np.float64(97.2)}
+cal_spread 30 0.05 {'ece_test': np.float64(8.2), 'mean_gap': np.float64(4.5), 'ece_or_mean_bonf': np.float64(5.1)}
+cal_spread 30 0.1 {'ece_test': np.float64(17.4), 'mean_gap': np.float64(4.9), 'ece_or_mean_bonf': np.float64(12.6)}
+cal_spread 100 0.05 {'ece_test': np.float64(14.2), 'mean_gap': np.float64(4.6), 'ece_or_mean_bonf': np.float64(9.9)}
+cal_spread 100 0.1 {'ece_test': np.float64(46.4), 'mean_gap': np.float64(3.9), 'ece_or_mean_bonf': np.float64(34.0)}
+cal_spread 300 0.05 {'ece_test': np.float64(33.9), 'mean_gap': np.float64(5.7), 'ece_or_mean_bonf': np.float64(25.8)}
+cal_spread 300 0.1 {'ece_test': np.float64(91.3), 'mean_gap': np.float64(5.3), 'ece_or_mean_bonf': np.float64(85.8)}
+cal_spread 1000 0.05 {'ece_test': np.float64(86.8), 'mean_gap': np.float64(5.3), 'ece_or_mean_bonf': np.float64(79.4)}
+cal_spread 1000 0.1 {'ece_test': np.float64(100.0), 'mean_gap': np.float64(4.9), 'ece_or_mean_bonf': np.float64(100.0)}
+subgroup 30 0 {'max_gap': np.float64(3.3), 'chi2_perm': np.float64(3.8)}
+subgroup 30 0.1 {'max_gap': np.float64(2.8), 'chi2_perm': np.float64(5.1)}
+subgroup 30 0.2 {'max_gap': np.float64(9.8), 'chi2_perm': np.float64(12.0)}
+subgroup 100 0 {'max_gap': np.float64(2.7), 'chi2_perm': np.float64(3.7)}
+subgroup 100 0.1 {'max_gap': np.float64(8.3), 'chi2_perm': np.float64(10.7)}
+subgroup 100 0.2 {'max_gap': np.float64(28.9), 'chi2_perm': np.float64(34.6)}
+subgroup 300 0 {'max_gap': np.float64(3.4), 'chi2_perm': np.float64(4.6)}
+subgroup 300 0.1 {'max_gap': np.float64(24.1), 'chi2_perm': np.float64(27.3)}
+subgroup 300 0.2 {'max_gap': np.float64(78.5), 'chi2_perm': np.float64(80.5)}
+subgroup 1000 0 {'max_gap': np.float64(5.1), 'chi2_perm': np.float64(4.7)}
+subgroup 1000 0.1 {'max_gap': np.float64(76.4), 'chi2_perm': np.float64(77.5)}
+subgroup 1000 0.2 {'max_gap': np.float64(99.9), 'chi2_perm': np.float64(100.0)}
