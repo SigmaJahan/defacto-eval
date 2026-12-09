@@ -6,14 +6,13 @@ change as those projects evolve.
 
 | Capability | DeFacto | Evidently | Deepchecks | Cleanlab | lm-eval-harness |
 |---|---|---|---|---|---|
-| Benchmark leakage and contamination | Yes | No | Partial | No | No |
+| Benchmark leakage and contamination | Yes | No | Partial | No | Partial |
 | Group-identity leak probe | Yes | No | No | No | No |
 | Judge agreement, kappa, calibration | Yes | No | Partial | No | No |
 | Reward-hacking detection | Yes | No | No | No | No |
 | Distribution drift, PSI, KS | Yes | Yes | Partial | No | No |
 | Governance-mapped audit report | Yes | No | No | No | No |
 | Runs on NumPy alone | Yes | No | No | No | No |
-| Command-line interface | Yes | Yes | Yes | Yes | Yes |
 
 ## What each tool is for
 
@@ -39,11 +38,12 @@ frameworks.
 The overlap with Evidently on drift is real. If drift monitoring is all you
 need, Evidently has more dashboards and integrations. If you need one small,
 auditable tool that covers leakage, judge reliability, reward hacking, and drift
-with a governance-mapped report, DeFacto is the narrower fit.
+with a governance-mapped report, DeFacto covers all four in one package.
 
 ## Gaps
 
 DeFacto does not have Evidently's dashboards or integrations, does not run
 benchmarks like lm-eval-harness, and does not fix labels like Cleanlab.
-DeFacto's leakage detection covers verbatim and near-verbatim overlap. Paraphrase detection would
-need an embedding model.
+DeFacto's n-gram tests cover verbatim and near-verbatim overlap. For
+paraphrases, `contamination_test` takes sentence embeddings from an encoder the
+user supplies. DeFacto does not ship an encoder.

@@ -1,6 +1,6 @@
 """Tables and figures from the study outputs in validation/results/study.
 
-    ../defacto-verifier/.venv/bin/python validation/experiments/make_tables.py
+    python validation/experiments/make_tables.py
 
 Reads only the JSON outputs, so it runs in seconds and needs no rerun of a
 simulation. Writes Markdown and LaTeX (booktabs) tables to
@@ -470,7 +470,7 @@ def real_controls_table(rc: dict) -> str:
     return write_table(
         "real_controls",
         "Real verifier predictions (4 models, 3 seeds): flag rate (%) by control. Where the "
-        "problem is none, every flag is a false alarm. 2,000 draws per cell",
+        "problem is none, every flag is a false alarm. 1,000 draws per cell",
         ["Control", "Problem in full data", "Rule"] + [f"n = {n}" for n in NS],
         rows,
     )
@@ -553,9 +553,17 @@ def baselines_table() -> str:
     return write_table(
         "baselines",
         "Standard tests from the literature against DeFacto's, rejection rate (%) at 0.05, 1,000 "
-        "draws per cell. Calibration columns: ECE test, Spiegelhalter, Hosmer-Lemeshow, SKCE, "
-        "smooth ECE. Drift columns: KS, MMD, classifier two-sample test",
-        ["Scenario", "n", "1", "2", "3", "4", "5"],
+        "draws per cell. Where a column names two tests, calibration rows use the first and "
+        "drift rows the second",
+        [
+            "Scenario",
+            "n",
+            "ECE test / KS",
+            "Spiegelhalter / MMD",
+            "Hosmer-Lemeshow / classifier",
+            "SKCE",
+            "smooth ECE",
+        ],
         rows,
     )
 

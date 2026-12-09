@@ -2,12 +2,13 @@
 
 Run once per version, then compare with verifier_compare.py:
 
-    # DeFacto 0.2.0, as installed in the verifier venv
-    ../defacto-verifier/.venv/bin/python validation/experiments/verifier_audit.py --tag v020
+    # DeFacto 0.2.0 (pip install defacto-eval==0.2.0 in a separate environment), then
+    python validation/experiments/verifier_audit.py --tag v020
     # the fixed DeFacto from this repo
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/verifier_audit.py --tag fixed
+    PYTHONPATH=src python validation/experiments/verifier_audit.py --tag fixed
 
-Reads the saved per-item predictions in ../defacto-verifier/runs/preds/seed*/.
+Reads the verifier study's saved predictions (directory set by
+DEFACTO_VERIFIER_DIR), under runs/preds/seed*/.
 Needs no GPU. Writes validation/results/study/verifier_audit_<tag>.json.
 
 Part A, full sets. The judge audit (agreement, calibration, confident errors,
@@ -59,7 +60,7 @@ def load(seed: int, model: str, s: str) -> list[dict]:
 
 
 def judge_inputs(rows: list[dict]) -> dict:
-    """Same mapping as defacto_verifier.audit: HANS is scored as 2 classes."""
+    """Same mapping as the verifier study's audit: HANS is scored as 2 classes."""
     gold = [r["gold"] for r in rows]
     pred = [r["pred"] for r in rows]
     conf = [r["confidence"] for r in rows]

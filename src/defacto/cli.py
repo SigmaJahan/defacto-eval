@@ -73,7 +73,7 @@ def _plot_judge(gold, judge, confidence, path: str) -> None:
     _save_plot(judge_dashboard(gold, judge, confidence=confidence), path)
 
 
-def _plot_hack(rewards, successes, steps, path: str) -> None:
+def _plot_hack(rewards, successes, path: str) -> None:
     from .viz import reward_success_scatter
 
     _save_plot(reward_success_scatter(rewards, successes), path)
@@ -82,7 +82,7 @@ def _plot_hack(rewards, successes, steps, path: str) -> None:
 def _plot_contamination(result, path: str) -> None:
     from .viz import containment_histogram
 
-    vals = [r["max_containment"] for r in result["per_test"]]
+    vals = [r.get("match_score", r["max_containment"]) for r in result["per_test"]]
     _save_plot(containment_histogram(vals), path)
 
 
@@ -178,7 +178,7 @@ def _cmd_hack(args) -> int:
     report = build_report(args.records, hacking_findings(result))
     _emit(report, args.format, args.output)
     if args.plot:
-        _plot_hack(rewards, successes, steps, args.plot)
+        _plot_hack(rewards, successes, args.plot)
     return 0
 
 

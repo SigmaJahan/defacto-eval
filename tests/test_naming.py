@@ -129,7 +129,7 @@ def test_weighted_kappa_on_two_text_labels_needs_no_order():
     )
 
 
-# Finding 21: the asymptotic KS p-value rejected 0.5% to 1.3% at a nominal 5% on Likert data.
+# Finding 21: the asymptotic KS p-value rejected 0.5% to 1.3% at a nominal 5% on 5-point scores.
 def _likert(rng, n, shifted):
     probs = [0.05, 0.15, 0.4, 0.25, 0.15] if shifted else [0.1, 0.2, 0.4, 0.2, 0.1]
     return rng.choice(5, size=n, p=probs).astype(float)

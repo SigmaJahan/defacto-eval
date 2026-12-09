@@ -1,4 +1,4 @@
-"""Publication-style plots for VeriScope results.
+"""Publication-style plots for DeFacto results.
 
 All functions import matplotlib lazily, so the NumPy-only core never requires
 it. Install the optional dependency with ``pip install "defacto-eval[viz]"``.
@@ -13,6 +13,8 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 import numpy as np
+
+from ..leakage.text import COPY_LEVEL
 
 if TYPE_CHECKING:
     import matplotlib.axes
@@ -196,13 +198,14 @@ def containment_histogram(
     ax: Axes | None = None,
     figsize: tuple = (5.5, 4.0),
 ) -> Figure:
-    """Histogram of maximum train containment per test item, with thresholds."""
+    """Histogram of the match score per test item, with the 0.5 partial-match
+    level and the copy level used by the contamination finding."""
     fig, ax = _fig_ax(ax, figsize)
     vals = np.asarray(containments, dtype=float)
     ax.hist(vals, bins=30, range=(0, 1), alpha=0.7)
-    for thr, color in ((0.5, "orange"), (0.8, "red")):
-        ax.axvline(thr, color=color, linestyle="--", lw=1.5, label=f"{thr:.0%} threshold")
-    ax.set_xlabel("Maximum train containment")
+    for thr, color, name in ((0.5, "orange", "partial match"), (COPY_LEVEL, "red", "copy level")):
+        ax.axvline(thr, color=color, linestyle="--", lw=1.5, label=f"{thr:.1f} {name}")
+    ax.set_xlabel("Match score with the train split")
     ax.set_ylabel("Test items")
     ax.legend()
     ax.set_title("Benchmark contamination")
@@ -228,7 +231,7 @@ def identity_probe_bar(
     ax.set_ylabel("Balanced accuracy")
     ax.set_ylim(0, 1.05)
     ax.legend()
-    ax.set_title("Group-identity leakage probe")
+    ax.set_title("Group-identity probe")
     fig.tight_layout()
     return fig
 

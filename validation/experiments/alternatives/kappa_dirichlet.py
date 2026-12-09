@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """Dirichlet posterior intervals for kappa against BCa at low prevalence.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/kappa_dirichlet.py
+PYTHONPATH=src python validation/experiments/alternatives/kappa_dirichlet.py
 
 Draw the cell probabilities of the confusion table from Dirichlet(counts + a)
 and take the 2.5% and 97.5% quantiles of kappa. a = 0.5 (Jeffreys) and

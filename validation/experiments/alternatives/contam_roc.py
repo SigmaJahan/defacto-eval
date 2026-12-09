@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """Match-score distribution of clean GSM8K test items and of edited copies, and recall at levels 0.4 to 0.8.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/contam_roc.py
+PYTHONPATH=src python validation/experiments/alternatives/contam_roc.py
 """
 
 import os

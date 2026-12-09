@@ -35,7 +35,9 @@ A JSON array of strings, or a plain text file with one item per line.
 ```
 
 `reward` is the model's reward signal. `success` is the verifiable task outcome,
-0 or 1, or a score in `[0, 1]`. `step` is optional and enables drift analysis.
+0 or 1, or a score in `[0, 1]`. `step` is optional and enables the
+over-training tests (reward drift, reward-success divergence and the
+change-point test). `group` is optional and enables per-subgroup tests.
 
 ### Score files for drift
 
@@ -57,10 +59,11 @@ The `--plot` flag on `judge`, `hack`, and `contamination` writes a figure.
 
 ## Choosing the n-gram size
 
-`contamination` defaults to `--n 13`, a common convention for code and long
-documents. For short sentences or prompts, use a smaller `--n`, such as `--n 3`.
-The report gives containment, the share of a test item's n-grams already
-present in some train document. A value near 1.0 means a near-verbatim overlap.
+`contamination` defaults to `--n 13`, the length used in the GPT-3
+contamination analysis. For short sentences or prompts, use a smaller `--n`,
+such as `--n 3`. The report counts test items whose match score (the larger of
+n-gram token coverage and aligned coverage) reaches 0.6. A value near 1.0 means
+a near-verbatim overlap.
 
 ## The identity probe
 
@@ -81,8 +84,8 @@ copied items.
 `drift` reports two measures. Population Stability Index (PSI) summarizes how a
 score distribution moved between the reference and monitoring windows. Values
 below 0.10 are stable, 0.10 to 0.25 warrant review, and 0.25 or above are a
-significant shift. DeFacto reports a band only when the PSI exceeds what
-sampling variability alone gives at these sample sizes. The two-sample Kolmogorov-Smirnov statistic tests whether the
+significant shift. When sampling variability alone could give a PSI that
+large, the verdict reads `not_significant` and the finding is rated info. The two-sample Kolmogorov-Smirnov statistic tests whether the
 two samples could come from the same distribution.
 
 ## Reading a report

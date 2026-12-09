@@ -1,7 +1,11 @@
 """Stress tests for defacto.hack with planted ground truth.
 
 Run from the repo root:
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/stress_hack.py [section ...]
+    PYTHONPATH=src python validation/stress_hack.py [section ...]
+
+The sections are edges, null, shortcut, subgroup, divergence, misc, drift and
+runtime. With no arguments every section runs. STRESS_SEEDS sets the number of seeds
+per setting (default 200).
 
 Writes validation/results/hack.json (merged with any sections already there).
 """

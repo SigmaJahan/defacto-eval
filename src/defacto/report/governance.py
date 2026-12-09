@@ -1,8 +1,8 @@
 """Map DeFacto findings to common AI-governance frameworks.
 
-The references are plain-language guidance, not legal advice, and point at the
-function/principle/article level so they stay correct as the underlying texts
-are revised.
+The references are DeFacto's plain-language reading of each framework, at the
+level of a NIST AI RMF function, an EU AI Act article or an OSFI E-23 theme.
+They are not legal advice and do not quote the texts.
 """
 
 from __future__ import annotations
@@ -35,7 +35,10 @@ _GOVERNANCE = {
         {
             "framework": _EU,
             "reference": "Article 10, data and data governance",
-            "note": "Training and evaluation data must be relevant, representative and free of errors.",
+            "note": (
+                "Training and evaluation data must be relevant, sufficiently representative "
+                "and, to the best extent possible, free of errors."
+            ),
         },
         {
             "framework": _OSFI,

@@ -1,6 +1,6 @@
 """Contamination detection on GSM8K and MATH, with a sentence-embedding baseline.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/contamination_benchmarks.py [--draws 500]
+    PYTHONPATH=src python validation/experiments/contamination_benchmarks.py [--draws 500]
 
 Data: GSM8K questions in ~/.cache/defacto/gsm8k (see gsm8k_contamination.py)
 and MATH problems (Hendrycks et al. 2021, MIT license, 7,500 train and 5,000

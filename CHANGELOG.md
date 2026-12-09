@@ -69,7 +69,6 @@ Versioning.
 - `analyze_judge` returns `warnings` when gold and judge use different label
   sets or labels that differ only in case. The report shows them as a
   `judge_label_mismatch` finding.
-
 - `top_reward_success_drop` in `defacto.hack`, which splits items into bands
   by reward rank and flags a top band that succeeds less often than a lower
   band. The test works on any reward scale, so `detect_hacking` now detects a
@@ -162,7 +161,6 @@ Versioning.
   that the test has little power at that size.
 - `to_json` writes NaN and infinite values as null, so the output is valid
   JSON.
-
 - Text is normalized before n-gram matching (NFKC, case folding, punctuation
   removed, zero-width characters removed). A lowercased GSM8K copy was found
   1% of the time and is now found 100% of the time. Pass `normalize=False`
@@ -206,7 +204,6 @@ Versioning.
   now raise errors instead of returning a wrong result.
 - The identity probe needs at least two groups and says so.
 - The README described permutation p-values as exact. They are Monte Carlo.
-
 - A PSI in the moderate or significant band now reads `not_significant`,
   rated "info", when sampling variability alone gives a PSI that large. With no shift, two
   samples of 50 read as a shift in 98% of runs. They now do in 5%.
@@ -216,7 +213,7 @@ Versioning.
 - The judge subgroup gap and calibration findings are rated "info" when the
   test finds no effect beyond sampling variability, and at least "low" when it
   does. With no group effect, 8 groups of 25 items were rated medium or high
-  in 99% of runs, now 2%. A calibrated judge with 30 items was rated medium
+  in 99% of runs, now 1.7%. A calibrated judge with 30 items was rated medium
   or worse in 98% of runs, now 5%. A real 0.04 gap at 5,000 items per group
   was rated "info" and is now "low".
 - A group whose items were all abstentions had accuracy 0 and could create a
@@ -262,7 +259,7 @@ Versioning.
   share a tied value or the smaller has fewer than 1,000 values, up to a
   pooled size of 20,000. On 5-point scores with no shift, the asymptotic
   p-value rejected 0.5% to 1.3% of the time at a nominal 5%. The permutation
-  p-value rejects 4.5% to 5%. A shift on 5-point scores at n = 200 is now
+  p-value rejects 2.2% at n = 50 and 4.5% to 5% at n = 200 to 2,000. A shift on 5-point scores at n = 200 is now
   found in 66.5% of runs, up from 37%. Pass `method="asymptotic"` for the
   0.2.0 behavior.
 - Kappa intervals sum per-cluster confusion tables in one matrix product
@@ -324,12 +321,12 @@ Versioning.
 
 - The package publishes as `defacto-eval`, since `defacto` is taken on PyPI.
   The import name and the `defacto` command stay the same.
-- The repository moved to `SigmaJahan/defacto-eval`. The old URL redirects.
+- The repository was renamed to `defacto-eval`. The old URL redirects.
 - Documentation fixes. The quickstart now describes the held-out ridge probe,
   the README states the paraphrase limitation, and the roadmap drops MinHash
   and the held-out probe, which shipped in 0.2.0.
 - Python 3.10 is the minimum version.
-- CI runs the linter, static type analysis and the coverage upload.
+- CI runs the linter, static type analysis and tests with a coverage report.
 - Report prose rewritten in plain language.
 
 ## 0.1.0 - 2026-11-29

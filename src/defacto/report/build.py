@@ -247,8 +247,7 @@ def judge_findings(result: dict) -> list:
             # Small samples inflate ECE even when the miscalibration is real, so
             # the severity grades the excess over a calibrated judge's mean ECE
             # with the same confidences. The bias of a nonzero gap is smaller
-            # than the bias at zero, so this excess errs low and never
-            # overstates the size.
+            # than the bias at zero, so the excess tends to understate the size.
             excess = max(0.0, e - chance) if e is not None and chance is not None else e
             sev = _at_least(_ece_sev(excess), "low")
             note = (
@@ -347,7 +346,7 @@ def judge_findings(result: dict) -> list:
         if gp is not None and gp > 0.05:
             sev = "info"
             note = (
-                f" Shuffling items between groups gives a typical gap of {_f(chance, '.3f')}, "
+                f" Random reassignment of groups gives a typical gap of {_f(chance, '.3f')}, "
                 f"and a gap this large arises by chance with p = {_f(gp, '.3g')}, so the "
                 "groups show no reliable difference."
             )
@@ -355,7 +354,7 @@ def judge_findings(result: dict) -> list:
             # A real gap is worth a look even when it is small.
             sev = _at_least(sev, "low")
             note = (
-                f" The gap is larger than shuffling items between groups produces "
+                f" The gap is larger than random reassignment of groups produces "
                 f"(p = {_f(gp, '.3g')})."
             )
         fs.append(
@@ -491,8 +490,6 @@ def probe_findings(result: dict) -> list:
         "no_group_identity_signal": "info",
         "group_identity_signal": "medium",
         "strong_group_identity_signal": "high",
-        "leakage_signal": "medium",
-        "strong_leakage_signal": "high",
     }.get(verdict, "medium")
     return [
         {

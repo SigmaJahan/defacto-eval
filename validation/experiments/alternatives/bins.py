@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """ECE test with 5, 10, 15 and 20 bins, on simulation and on real raw verifier confidences.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/bins.py
+PYTHONPATH=src python validation/experiments/alternatives/bins.py
 """
 
 import os

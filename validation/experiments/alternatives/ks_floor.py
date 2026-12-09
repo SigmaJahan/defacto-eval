@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """Confidence bounds for the KS distance D, to test it against the 0.1 effect floor.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/ks_floor.py
+PYTHONPATH=src python validation/experiments/alternatives/ks_floor.py
 
 The KS verdict compares the point estimate of D with 0.1, so a model whose D
 sits near 0.1 can change verdict between training seeds. A two-sided 90%

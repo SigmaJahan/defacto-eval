@@ -217,7 +217,7 @@ def _ci_warning(n_units: int, n_items: int, clustered: bool) -> str | None:
     if n_items < MIN_CI_ITEMS:
         return (
             f"The interval comes from {n_items} items. With fewer than {MIN_CI_ITEMS}, a "
-            "95% bootstrap interval for kappa covered as little as 65% of the time in "
+            "95% bootstrap interval for kappa covered as little as 67% of the time in "
             "our simulation study (prevalence 0.05). The default Dirichlet interval "
             "covered at least 93%."
         )
@@ -230,8 +230,9 @@ def _dirichlet_interval(
     """Posterior interval for kappa from Dirichlet draws of the confusion table.
 
     The prior adds 2 / k**2 to each of the k-by-k cells, a total mass of 2,
-    which is the Jeffreys prior for a 2-by-2 table. A flat Jeffreys prior on a
-    3-by-3 table (0.5 per cell) pulled kappa toward 0 and covered 89% at n = 30.
+    which is the Jeffreys prior for a 2-by-2 table. Adding the per-cell Jeffreys
+    value 0.5 to each cell of a 3-by-3 table pulled kappa toward 0 and covered
+    89% at n = 30 (validation/results/study/alternatives/kappa_dirichlet.txt).
     """
     k = len(labels)
     idx = {lab: i for i, lab in enumerate(labels)}
@@ -286,9 +287,10 @@ def agreement(
         number.
     clusters:
         Optional cluster ids (one per row) for cluster bootstrap. When omitted,
-        rows are resampled independently (i.i.d. bootstrap).
+        items are treated as independent, and the default interval is the
+        Dirichlet posterior interval (see ``method``).
     ci:
-        Whether to compute a bootstrap confidence interval.
+        Whether to compute an interval for kappa (see ``method``).
     n_bootstrap, seed, alpha:
         Draws, seed and level of the interval.
     method:
@@ -298,9 +300,9 @@ def agreement(
         ``"bca"`` with them. The Dirichlet interval draws the confusion table
         from its posterior under a Dirichlet prior with total mass 2 (Jeffreys
         for a 2-by-2 table) and takes quantiles of kappa. In our simulation
-        studies its coverage was 93.3% to 97.8% in every setting from n = 30 to
-        1,000, where BCa fell to 88.6% at prevalence 0.1 and 64.8% at prevalence
-        0.05 with 30 items.
+        study (validation/results/study/kappa_coverage.json) its coverage was
+        93.3% to 96.4% in every setting from n = 30 to 1,000, where BCa fell to
+        88.5% at prevalence 0.1 and 66.7% at prevalence 0.05 with 30 items.
 
     Returns
     -------
@@ -308,13 +310,13 @@ def agreement(
     ``n_abstained``, ``labels`` and (when ``ci``) ``ci_lower``/``ci_upper``.
     ``ci_method`` names the interval used. ``ci_bootstrap`` is the bootstrap
     interval before either adjustment below.
-    With fewer than 30 clusters the interval is widened to the cluster
+    With 3 to 29 clusters the interval is widened to the cluster
     jackknife-t interval, reported as ``ci_jackknife_t``.
     When every answered item agrees, ``ci_lower`` comes from the exact
     binomial bound on agreement (``ci_exact_bound`` is then ``True``), since
     the bootstrap interval would be [1, 1].
-    ``ci_warning`` explains when the interval is likely too narrow: fewer
-    than 30 clusters, or fewer than 100 answered items.
+    ``ci_warning`` explains when a bootstrap interval is likely too narrow,
+    with fewer than 30 clusters or fewer than 100 answered items.
     When the judge abstains on any item with a gold label (and ``weights`` is
     ``None``), it also has ``kappa_abstain_as_error`` and
     ``accuracy_abstain_as_error``, which count each abstention as a wrong
@@ -410,10 +412,11 @@ def agreement(
             result["ci_lower"] = min(result["ci_lower"], (po_lower - pe) / (1.0 - pe))
             result["ci_upper"] = 1.0
             result["ci_exact_bound"] = True
-        # With few clusters the cluster bootstrap under-covers (84% at 5 clusters
-        # in our simulation study). The leave-one-cluster-out jackknife with a
-        # t quantile on K - 1 degrees of freedom covers better (91% at 5), so
-        # the interval is the wider of the two.
+        # With few clusters the cluster bootstrap under-covers (84% at 5
+        # clusters). The leave-one-cluster-out jackknife with a t quantile on
+        # K - 1 degrees of freedom covered 91% at 5 clusters
+        # (validation/results/study/alternatives/kappa_alt.txt), so the
+        # interval takes the wider endpoint of the two.
         if clustered and 3 <= len(groups) < MIN_CI_CLUSTERS:
             lo_j, hi_j = _jackknife_t(groups, stat, alpha)
             if np.isfinite(lo_j) and np.isfinite(hi_j):

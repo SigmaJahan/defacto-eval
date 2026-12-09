@@ -1,6 +1,6 @@
 """GSM8K contamination: the 13-gram rule against DeFacto, with and without the boilerplate filter.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/gsm8k_contamination.py [--draws 500]
+    PYTHONPATH=src python validation/experiments/gsm8k_contamination.py [--draws 500]
 
 Data: GSM8K questions in ~/.cache/defacto/gsm8k (run examples/gsm8k_overlap.py
 once to download and hash-verify them). Writes
@@ -9,7 +9,7 @@ validation/results/study/gsm8k_contamination.json.
 Design. Test sets of n_test items mix real GSM8K test questions (clean) with
 edited copies of train questions (planted contamination) at a true rate rho.
 Two formats: raw questions, and every train and test question wrapped in the
-same 30-word prompt template, as in instruction-tuning and eval prompt data.
+same 32-word prompt template, as in instruction-tuning and eval prompt data.
 Per-item scores are computed once per method and format, then each draw
 resamples items, so draws differ only in which items enter the set.
 
@@ -17,12 +17,13 @@ Methods:
     ngram13_any      GPT-3 style. Lowercase, 13-gram, an item is dirty if it
                      shares any 13-gram with train. No boilerplate filter.
     defacto_nofilter DeFacto defaults with the boilerplate filter off.
-    defacto_noalign  DeFacto with aligned coverage off (the rule before 2026-12-06).
+    defacto_noalign  DeFacto with aligned coverage off (n-gram coverage only,
+                     without aligned coverage).
     defacto          DeFacto defaults (filter and aligned coverage on).
 
 An item counts as contaminated for DeFacto when its match score (the larger
 of n-gram coverage and aligned coverage) is at least COPY_LEVEL (0.6).
-defacto_level08 is the same rule at the earlier 0.8 level, kept for comparison.
+defacto_level08 is the same rule at a copy level of 0.8, for comparison with the 0.6 default.
 
 Per draw we record the estimated contamination rate (share of items called
 contaminated) and the dataset verdict. For ngram13_any the verdict is

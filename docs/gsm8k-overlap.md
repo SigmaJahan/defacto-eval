@@ -1,8 +1,8 @@
 # GSM8K train/test overlap
 
 We ran three DeFacto leakage tests on the questions in the GSM8K train and
-test splits. The run needs no GPU and no model. The run takes about a minute on a
-laptop CPU.
+test splits. The run needs no GPU and no model. The run takes about two minutes on
+a laptop CPU.
 
 ## Why GSM8K
 
@@ -21,8 +21,9 @@ duplicates for GSM8K, so we treated the amount of overlap as an open question.
   commit `3101c7d`, MIT license. The script verifies the SHA-256 hash of each
   file.
 - We used the `question` field only and left the answers out. We lowercased
-  each question and collapsed its whitespace. Punctuation stays attached to
-  words.
+  each question and collapsed its whitespace. DeFacto then normalizes the
+  text (NFKC, case folding, punctuation and zero-width characters removed)
+  before matching.
 - Containment uses word 8-grams and word 13-grams. The 13-gram length follows
   the GPT-3 contamination analysis (Brown et al., 2020).
 - The near-duplicate scan uses word 8-grams and a Jaccard threshold of 0.8. It
@@ -41,7 +42,7 @@ in any single train question.
 
 | n | Mean max containment | Max | Test items with any overlap | Test items at 0.5 or more | Test items at 0.8 or more |
 |---|---|---|---|---|---|
-| 8 | 0.0027 | 0.667 | 60 | 1 | 0 |
+| 8 | 0.0032 | 0.667 | 77 | 1 | 0 |
 | 13 | 0.0007 | 0.538 | 3 | 1 | 0 |
 
 At n = 13, 3 of the 1,319 test questions share any 13-gram with a train
@@ -92,15 +93,18 @@ permutation p-value is 0.140, and the 95 percent interval includes chance.
 
 ## What these numbers cover
 
-With these settings, we found no test question that is a verbatim or
-near-verbatim copy of a train question. The overlap we found is template
-reuse with changed names and numbers.
+With these settings, we found no test question that is a verbatim copy of a
+train question. At the default copy level of 0.6, the 13-gram match score
+(the larger of token coverage and aligned coverage) flags 3 test questions,
+602, 632 and 824, and the report rates the split medium. All three reuse a
+train problem with new names and numbers.
 
 These tests have limits.
 
 - N-gram tests measure word-for-word overlap. A test question that reuses a
-  train template with new numbers can score low, as the stamps pair does. A
-  paraphrase scores near zero.
+  train template with new numbers can score low on raw containment, as the
+  stamps pair does at 0.295. Aligned coverage raises its match score to 0.80.
+  A paraphrase scores near zero.
 - The tests compare the two GSM8K splits with each other. They say nothing
   about whether a given model saw GSM8K test questions during pretraining.
 - The probe result means this ridge probe, at this sample size, separated the

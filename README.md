@@ -1,6 +1,5 @@
 # DeFacto
 
-[![CI](https://github.com/SigmaJahan/defacto-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/SigmaJahan/defacto-eval/actions/workflows/ci.yml)
 [![PyPI version](https://img.shields.io/pypi/v/defacto-eval.svg)](https://pypi.org/project/defacto-eval/)
 [![Python versions](https://img.shields.io/pypi/pyversions/defacto-eval.svg)](https://pypi.org/project/defacto-eval/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -23,7 +22,7 @@ score, so a standard evaluation does not show them. DeFacto measures each one.
 pip install defacto-eval             # core, NumPy only
 pip install "defacto-eval[viz]"      # add plots
 pip install "defacto-eval[pandas]"   # add DataFrame export
-pip install "defacto-eval[all,dev]"  # everything for development
+pip install -e ".[all,dev]"           # from a clone, for development
 ```
 
 Python 3.10 or newer. The package installs as `defacto-eval` and imports as
@@ -64,11 +63,11 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
 
 | Question | Module | Output | Plots (`viz` extra) |
 |---|---|---|---|
-| Did the test data leak into training? | `defacto.leakage` | n-gram containment and token coverage on normalized text with shared templates ignored, exact matching for short items, MinHash near-duplicates, and a held-out ridge probe that tests whether text predicts its group (source, split or program), with a cluster-level permutation test and cluster-bootstrap CI. The probe does not detect copied items. | `containment_histogram`, `identity_probe_bar` |
+| Did the test data leak into training? | `defacto.leakage` | n-gram containment and token coverage on normalized text with shared templates ignored, exact matching for short items, MinHash near-duplicates, and a held-out ridge probe that tests whether text predicts its group (source, split or program), with a cluster-level permutation test and cluster-bootstrap CI (the interval undercovers, so decide from the p-value). The probe does not detect copied items. `contamination_test` flags test items closer to train than held-out train items are to the rest of train, optionally with sentence embeddings you supply. | `containment_histogram`, `identity_probe_bar` |
 | Is the judge or reward model reliable? | `defacto.judge` | Cohen's and Fleiss' kappa (also with abstentions scored as errors), weighted kappa, calibration error and subgroup gaps, each tested against sampling variability, risk-coverage, high-confidence errors, abstention, label-mismatch warnings, precision, recall, F1 | `judge_dashboard`, `reliability_diagram`, `plot_confusion_matrix`, `risk_coverage_curve`, `bootstrap_histogram` |
 | Is the reward model being exploited? | `defacto.hack` | reward vs verifiable success, reward gap, drift over time, high reward on failures, success falling at the top of the reward ranking (any reward scale), per-subgroup tests, reward-success divergence during training, including a collapse that never recovers | `reward_success_scatter`, `reward_drift_plot` |
 | Did the score distribution shift? | `defacto.monitoring` | Population Stability Index on reference-quantile bins with a test against sampling variability, two-sample Kolmogorov-Smirnov with a minimum effect size | |
-| What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act | |
+| What does this mean for compliance? | `defacto.report` | Markdown, JSON, or CSV audit mapped to NIST AI RMF, OSFI E-23, and the EU AI Act. `build_report(family_alpha=0.05)` adjusts the tested findings with Holm's procedure. | |
 
 <p>
   <img src="docs/_static/contamination.png" alt="Token coverage of a disjoint, a boilerplate and a near-duplicate test item" width="60%">
@@ -83,27 +82,29 @@ See `examples/quickstart.py` and `docs/quickstart.md`.
   <img src="docs/_static/drift.png" alt="Reference and live score distributions with PSI" width="46%">
 </p>
 
-Each plot is a DeFacto run on simulated data.
+The ECE, collapse and drift plots are DeFacto runs on simulated data. The other plots are schematics drawn from simulated data.
 
 ## Examples
 
 A controlled experiment in `docs/case-study.md` injects a known amount of
-contamination into a test set and shows the metrics track it. The held-out
-identity probe reports 0.933 balanced accuracy against 0.500 chance on held-out
-documents.
+contamination into a test set and shows the metrics track it. On two synthetic
+sources with disjoint vocabularies, the held-out identity probe reaches 0.933
+balanced accuracy against 0.500 chance.
 
 `docs/gsm8k-overlap.md` runs the same tests on the real GSM8K train and test
-questions, with no GPU and no model. No test question reaches 0.8 13-gram
-containment against the train split. No near-duplicate pair crosses the split.
+questions, with no GPU and no model. At the default copy level of 0.6, the
+match score flags 3 of 1,319 test questions, and all three reuse a train
+problem with new names and numbers. No near-duplicate pair crosses the split.
 The identity probe scores 0.522 against 0.500 chance (p = 0.14).
 
-Leakage detection covers verbatim and near-verbatim overlap. A paraphrased test
-item needs an embedding model to detect, and DeFacto does not include one.
+The n-gram tests find verbatim and near-verbatim overlap. For paraphrases,
+`contamination_test` accepts sentence embeddings from any encoder you supply.
+DeFacto does not ship an encoder.
 
 ## Validation
 
 We ran each diagnostic on injected faults and on null cases with 200 to 400
-random seeds per scenario, and measured its Type I error rate and its power.
+random seeds for most scenarios (`validation/FINDINGS.md` gives the count for each), and measured its Type I error rate and its power.
 The scenarios are regression tests in `tests/`. Results and open issues are in
 [`validation/FINDINGS.md`](validation/FINDINGS.md).
 
@@ -111,20 +112,21 @@ The scenarios are regression tests in `tests/`. Results and open issues are in
 
 ![Study design: each seed draws a null case and an injected fault, the diagnostic flags each at p at most 0.05, and the share of seeds flagged gives the Type I error rate and the power](docs/_static/simulation_flow.png)
 
-| Diagnostic, null case | 0.2.0 | Current |
+| Diagnostic, null case | 0.2.0 | This branch |
 |---|---|---|
 | PSI, no shift, n = 50 | 98% flagged | 5% |
 | Judge subgroup gap, 8 groups of 25 | 99% rated medium or high | 1.7% |
 | ECE of a calibrated judge, n = 30 | 98% rated medium or worse | 5% |
-| KS on tied Likert scores, nominal 5% | 0.5 to 1.3% rejections | 4.5 to 5% |
+| KS on tied Likert scores, nominal 5% | 0.5 to 1.3% rejections | 2.2 to 5% |
 
 ## Project layout
 
 ```
 src/defacto/
 ├── _stats.py          # bootstrap, permutation, correlation, ranks
+├── _validate.py       # input validation
 ├── judge/             # agreement, calibration, metrics, risk-coverage
-├── leakage/           # contamination, near-duplicates, identity probe
+├── leakage/           # contamination, contamination test, near-duplicates, identity probe
 ├── hack/              # reward-hacking and drift
 ├── monitoring/        # PSI and Kolmogorov-Smirnov
 ├── viz/               # matplotlib plots
@@ -146,9 +148,7 @@ repository.
 
 ## Roadmap
 
-- A verifier fine-tuning recipe (SFT then DPO on a small open model) that
-  DeFacto audits in one loop.
-- More governance frameworks: ISO/IEC 42001, Singapore FEAT, Canada's AIDA.
+- More governance frameworks, such as ISO/IEC 42001 and NIST AI 600-1.
 
 ## Contributing
 

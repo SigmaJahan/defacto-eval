@@ -144,9 +144,10 @@ def cluster_bootstrap(
 ) -> dict:
     """Bootstrap a statistic by resampling whole clusters (groups) with replacement.
 
-    Cluster resampling preserves within-cluster dependence and is the correct
-    interval for grouped data (for example, multiple annotations per annotator,
-    multiple items per program or per prompt family).
+    Cluster resampling keeps within-cluster dependence, which an item-level
+    bootstrap ignores (for example, multiple annotations per annotator,
+    multiple items per program or per prompt family). With few clusters it
+    still under-covers (see :func:`defacto.judge.agreement.agreement`).
 
     Parameters
     ----------

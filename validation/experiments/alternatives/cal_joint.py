@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 """ECE test, mean-gap test and their exact min-p combination, on simulated uniform and spread miscalibration.
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/cal_joint.py
+PYTHONPATH=src python validation/experiments/alternatives/cal_joint.py
 """
 
 import os

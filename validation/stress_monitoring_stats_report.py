@@ -1,7 +1,7 @@
 """Stress tests for defacto.monitoring, defacto._stats, defacto.report and the CLI.
 
 Run from the repo root:
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/stress_monitoring_stats_report.py
+    PYTHONPATH=src python validation/stress_monitoring_stats_report.py
 
 Writes validation/results/monitoring_stats_report.json. Reads nothing from the
 network. Every Monte Carlo cell uses at least 200 seeds.
@@ -254,7 +254,7 @@ def psi_edge_cases():
         "lognormal_sigma1.5_shift0.4_reference_quantile",
         lambda: {"psi": psi_reference_quantile(e_ln, a_ln)},
     )
-    # Asymmetry: PSI is symmetric in this implementation? swap arguments
+    # PSI with the arguments swapped, to measure asymmetry.
     x = rng.normal(0, 1, 500)
     y = rng.normal(0.3, 1.3, 500)
     safe("swap_symmetry", lambda: {"psi_xy": psi(x, y)["psi"], "psi_yx": psi(y, x)["psi"]})

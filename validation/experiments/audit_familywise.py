@@ -1,6 +1,6 @@
 """Family-wise false alarm rate of a full audit, with and without Holm.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/audit_familywise.py [--seeds 1000] [--quick]
+    PYTHONPATH=src python validation/experiments/audit_familywise.py [--seeds 1000] [--quick]
 
 One simulated audit runs 14 tests on independent data of n items each:
 
@@ -24,7 +24,8 @@ Rules, compared on the same draws:
                  hypothesis on the same data, so it fires only when the KS
                  test of its column is rejected and its 0.1 band is reached.
                  Counting PSI and KS as 14 separate tests detected the planted
-                 drift in 52.5% of audits at n = 100, against 56.1% with 8.
+                 drift in 52.5% of audits at n = 100, against 56.1% with 8
+                 (alternatives/family.txt).
     report       the findings of judge_findings and drift_findings in one
                  build_report, where a finding fires when it is rated low or
                  above. KS also needs D >= 0.1 there.

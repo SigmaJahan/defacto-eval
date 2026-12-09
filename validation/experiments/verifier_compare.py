@@ -1,6 +1,6 @@
 """Old (0.2.0) against fixed DeFacto verdicts on the verifier.
 
-    ../defacto-verifier/.venv/bin/python validation/experiments/verifier_compare.py
+    python validation/experiments/verifier_compare.py
 
 Reads verifier_audit_v020.json and verifier_audit_fixed.json, writes
 verifier_compare.json and prints the tables. A finding "fires" when its severity is medium or high.

@@ -1,8 +1,8 @@
 """Confidence calibration for LLM judges and reward models.
 
 A well-calibrated judge reports confidence that matches its empirical accuracy.
-Calibration error is the gap between the two; a large gap is a silent-failure
-signal ("the judge is confidently wrong").
+Calibration error is the gap between the two. A large gap means the judge's
+confidence misstates how often it is right.
 """
 
 from __future__ import annotations
@@ -80,8 +80,8 @@ def reliability_curve(
 def _spiegelhalter(conf: np.ndarray, hits: np.ndarray) -> np.ndarray:
     """Spiegelhalter's (1986) Z for each row of ``hits``, signed.
 
-    Positive Z means the judge is right less often than its confidence at
-    high confidence (overconfident), negative means underconfident.
+    Positive Z means the judge is overconfident and is right less often than
+    its confidence says. Negative Z means it is underconfident.
     """
     w = 2.0 * conf - 1.0
     den = float(np.sqrt(np.sum(w**2 * conf * (1.0 - conf))))
@@ -136,9 +136,9 @@ def ece(
     ECE is biased upward in small samples. A judge that is calibrated by
     construction shows a mean ECE near 0.18 at 30 items and 0.11 at 100 with
     15 bins. The function therefore simulates ``n_sim`` calibrated judges
-    with the same confidences and reports ``chance_ece``, their mean ECE, and
-    ``p_value``, the share of them with an ECE at least as large as the
-    observed one, as ``p_value_ece``. A small p-value means the judge is
+    with the same confidences. ``chance_ece`` is their mean ECE, and
+    ``p_value_ece`` is the share of them with an ECE at least as large as the
+    observed one. A small p-value means the judge is
     miscalibrated beyond what sampling variability explains. ``n_sim=0``
     skips the simulation.
 

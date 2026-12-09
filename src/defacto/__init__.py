@@ -1,7 +1,7 @@
 """DeFacto: evaluation-integrity and verifier-audit toolkit for LLM systems.
 
 DeFacto answers one question for people who build, validate, or govern LLM
-systems: is this evaluation result actually true? It detects data leakage and
+systems: does this evaluation result hold up? It detects data leakage and
 benchmark contamination, measures how trustworthy an LLM judge or reward model
 is, flags reward hacking, tracks distribution drift, and renders an audit report
 mapped to common AI-governance frameworks.

@@ -2,7 +2,7 @@
 """Holm over 14 tests (PSI and KS counted separately) against one drift hypothesis per column,
 and Holm against Hochberg (step-up, FWER under independence) and Benjamini-Hochberg (FDR).
 
-PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/alternatives/family.py
+PYTHONPATH=src python validation/experiments/alternatives/family.py
 """
 
 import os

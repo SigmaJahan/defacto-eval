@@ -1,10 +1,11 @@
 """Audit of the claim verifier on SciFact (scientific claims), old and fixed DeFacto.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/scifact_audit.py --tag fixed
-    ../defacto-verifier/.venv/bin/python validation/experiments/scifact_audit.py --tag v020
+    PYTHONPATH=src python validation/experiments/scifact_audit.py --tag fixed
+    python validation/experiments/scifact_audit.py --tag v020
 
-Reads runs/preds/seed*/<model>__scifact.jsonl in the verifier repo (339
-claim-abstract pairs, built by scripts/build_scifact.py there). For each
+Reads runs/preds/seed*/<model>__scifact.jsonl in the verifier study's saved
+predictions (directory set by DEFACTO_VERIFIER_DIR), with 339 claim-abstract
+pairs from SciFact (Wadden et al. 2020), built in the verifier study. For each
 model and seed: the judge audit with every finding's severity, the raw ECE
 next to the threshold rules, and confidence drift from MNLI matched to
 SciFact. Writes validation/results/study/scifact_audit_<tag>.json.

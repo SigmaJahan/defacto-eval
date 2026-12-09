@@ -1,6 +1,6 @@
-"""False alarm rate and power of each audit test against the rule practitioners use.
+"""False alarm rate and power of each audit test against fixed-threshold rules and scipy defaults.
 
-    PYTHONPATH=src ../defacto-verifier/.venv/bin/python validation/experiments/error_rates.py [--seeds 1000] [--quick]
+    PYTHONPATH=src python validation/experiments/error_rates.py [--seeds 1000] [--quick]
 
 For every test we simulate data with no problem (effect 0, the false alarm
 rate) and with a planted problem of growing size (power), at n of 30, 100, 300 and 1,000. Each cell compares the DeFacto rule

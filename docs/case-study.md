@@ -21,7 +21,7 @@ the count of flagged items should track the injected share.
 
 Run with `python examples/contamination_recovery.py`.
 
-| Injected share | Mean containment | Items at 80% or more |
+| Injected share | Mean containment | Items with containment 0.8 or more |
 |---|---|---|
 | 0% | 0.000 | 0 |
 | 25% | 0.220 | 50 |
@@ -30,7 +30,7 @@ Run with `python examples/contamination_recovery.py`.
 | 100% | 0.875 | 200 |
 
 The metric tracks the injected share closely. At 25 percent injection, 50 of 200
-items are flagged. At 100 percent, all 200 are flagged. The uncontaminated baseline stays
+items reach containment 0.8. At 100 percent, all 200 do. The uncontaminated baseline stays
 at zero.
 
 ## Identity probe
@@ -48,18 +48,18 @@ probe-test, a ridge probe fits on train, and it is scored on test.
 
 The probe predicts source identity at 0.933 on documents it never trained on,
 against a 0.500 chance baseline. The permutation test, which shuffles group
-labels and refits, puts the result at p = 0.005.
+labels and refits, puts the result at p = 0.005, the smallest value 200 permutations can give.
 
 ## What this shows and what it does not
 
-The experiment shows that both containment measures move in the right direction
-and scale with the amount of injected contamination. That result supports the
-correctness of the implementation.
+Mean containment and the count of items at 0.8 both rise in step with the
+injected share. That result is consistent with a correct implementation on easy
+synthetic data.
 
 The experiment does not show real-world recall, because the corpus is synthetic and
 the contamination is verbatim near-copy. Semantic leakage, where a test example
-is a paraphrase rather than a copy, is not captured by n-gram containment and
-would need an embedding model. The README states this limitation.
+is a paraphrase of a train item, is not captured by n-gram containment.
+`contamination_test` accepts sentence embeddings for that case.
 
 ## Reproduce
 

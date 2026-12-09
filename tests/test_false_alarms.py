@@ -253,8 +253,8 @@ def test_shared_template_is_ignored_but_wrapped_copies_are_found():
     assert kept["summary"]["n_coverage_ge_0_5"] == 100
 
 
-# Still open after step 3: a collapse from step 2 that never recovers was flagged
-# in 35% of runs with 100 steps of 10 items. The change-point test covers it.
+# The peak test detected a collapse that starts at step 2 and never recovers in
+# only 35% of runs with 100 steps of 10 items. The change-point test covers it.
 def test_change_point_catches_early_collapse_that_never_recovers():
     rng = np.random.default_rng(12)
     r, s, st = _steps(20, 100, rng, drop=0.3, at=set(range(2, 20)), first=5)
@@ -449,7 +449,7 @@ def _clustered_null(rng, n_clusters=40, size=20, n_groups=4):
 
 def test_subgroup_test_keeps_its_level_on_clustered_items():
     # MT-Bench study: shuffling single items fired in most null draws when the
-    # category is fixed per question. Shuffling whole clusters holds the level.
+    # category is fixed per question (48% to 62%). Shuffling whole clusters holds the level.
     item, cluster = [], []
     for r in range(60):
         rng = np.random.default_rng(r)
