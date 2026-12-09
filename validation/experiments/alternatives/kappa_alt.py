@@ -64,7 +64,11 @@ def clustered(a):
     bc = agreement(
         [int(x) for x in g], [int(x) for x in j], clusters=cl, n_bootstrap=1000, seed=seed
     )
-    return jt[1:], tuple(bc["ci_bootstrap"]), (bc["ci_lower"], bc["ci_upper"])
+    return (
+        jt[1:],
+        tuple(bc.get("ci_bootstrap", (np.nan, np.nan))),
+        (bc.get("ci_lower", np.nan), bc.get("ci_upper", np.nan)),
+    )
 
 
 def iid(a):
@@ -77,9 +81,13 @@ def iid(a):
         cms[i, c // k, c % k] = 1
     jt = jack_t(cms)
     bc = agreement(
-        [int(c // k) for c in cells], [int(c % k) for c in cells], n_bootstrap=1000, seed=seed
+        [int(c // k) for c in cells],
+        [int(c % k) for c in cells],
+        n_bootstrap=1000,
+        seed=seed,
+        method="bca",
     )
-    return jt[1:], (bc["ci_lower"], bc["ci_upper"])
+    return jt[1:], (bc.get("ci_lower", np.nan), bc.get("ci_upper", np.nan))
 
 
 if __name__ == "__main__":

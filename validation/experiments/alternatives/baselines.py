@@ -137,7 +137,7 @@ def cal_tests(c, y, rng):
     c = np.clip(np.asarray(c, float), 1e-9, 1 - 1e-9)
     y = np.asarray(y, float)
     return {
-        "ece": ece(c, y.astype(bool), seed=int(rng.integers(2**31)))["p_value"],
+        "ece": ece(c, y.astype(bool), seed=int(rng.integers(2**31)), test="ece")["p_value"],
         "spiegelhalter": spiegelhalter(c, y),
         "hl": hosmer_lemeshow(c, y),
         "skce": skce_test(c, y, rng),

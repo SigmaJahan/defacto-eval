@@ -49,7 +49,7 @@ def one(args):
         for x, y in zip(g, j, strict=False):
             gold += [int(x)] * int(T[x, y])
             judge += [int(y)] * int(T[x, y])
-        ag = agreement(gold, judge, n_bootstrap=1000, seed=seed % 2**31)
+        ag = agreement(gold, judge, n_bootstrap=1000, seed=seed % 2**31, method="bca")
         out["bca"] = (ag["ci_lower"], ag["ci_upper"])
     else:
         out["bca"] = (np.nan, np.nan)

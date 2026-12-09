@@ -88,7 +88,7 @@ def one(args):
         for a, b in zip(g, j, strict=False):
             gold += [int(a)] * int(T[a, b])
             judge += [int(b)] * int(T[a, b])
-        ag = agreement(gold, judge, n_bootstrap=B, seed=seed % 2**31)
+        ag = agreement(gold, judge, n_bootstrap=B, seed=seed % 2**31, method="bca")
         out["bca"] = (ag.get("ci_lower", np.nan), ag.get("ci_upper", np.nan))
         Tb = rng.multinomial(n, (T / n).ravel(), size=B).reshape(B, k, k).astype(float)
         kb = kappa_of(Tb)
