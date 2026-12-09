@@ -79,6 +79,7 @@
 | Calibration test | overconfidence gap | 0.20 | 0.11 | 0.06 | 0.03 |
 | Calibration test, verbalized | overconfidence gap | 0.21 | 0.11 | 0.06 | 0.04 |
 | Max-gap test, 4 groups | accuracy drop | 0.66 | 0.36 | 0.20 | 0.11 |
+| calibration/defacto_ece_only |  | 0.24 | 0.13 | 0.08 | 0.04 |
 
 **GSM8K test sets of 100 items flagged as contaminated (%), clean and with 1% planted copies of train items, 500 draws per cell**
 
