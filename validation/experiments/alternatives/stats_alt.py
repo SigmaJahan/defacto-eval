@@ -72,7 +72,7 @@ def calib(rng, n, eff, shape):
     acc = conf - eff if shape == "uniform" else spread
     y = rng.random(n) < np.clip(acc, 0, 1)
     s = int(rng.integers(2**31))
-    e = ece(conf, y, seed=s)
+    e = ece(conf, y, seed=s, test="ece")
     r = np.random.default_rng(s)
     obs = abs(np.mean(conf - y))
     null = np.abs(np.mean(conf[None, :] - (r.random((1000, n)) < conf), axis=1))

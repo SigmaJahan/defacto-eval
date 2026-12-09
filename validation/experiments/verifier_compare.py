@@ -14,7 +14,7 @@ import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import RESULTS, rate_cell, write_json  # noqa: E402
+from common import RESULTS, git_rev, rate_cell, write_json  # noqa: E402
 
 FIRE = {"medium", "high"}
 
@@ -38,7 +38,16 @@ def main() -> None:
         old = json.load(fh)
     with open(os.path.join(RESULTS, "verifier_audit_fixed.json")) as fh:
         new = json.load(fh)
-    out: dict = {"full_changes": [], "full_change_counts": {}, "sub_judge": {}, "sub_drift": {}}
+    out: dict = {
+        "meta": {
+            "scripts_git": git_rev(),
+            "inputs": {"v020": old.get("meta"), "fixed": new.get("meta")},
+        },
+        "full_changes": [],
+        "full_change_counts": {},
+        "sub_judge": {},
+        "sub_drift": {},
+    }
 
     # Part A. Full sets.
     counts: Counter = Counter()

@@ -34,7 +34,9 @@ def cell(a):
             y = d["correct"][idx]
         s = int(rng.integers(2**31))
         for b in (5, 10, 15, 20):
-            out.setdefault(b, []).append(ece(conf, y, n_bins=b, seed=s)["p_value"] <= 0.05)
+            out.setdefault(b, []).append(
+                ece(conf, y, n_bins=b, seed=s, test="ece")["p_value"] <= 0.05
+            )
     return kind, n, eff, {b: round(100 * np.mean(v), 1) for b, v in out.items()}
 
 

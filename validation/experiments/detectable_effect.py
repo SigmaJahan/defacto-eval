@@ -37,6 +37,12 @@ TESTS = {
         0.5,
     ),
     "subgroup/defacto_gap": (lambda r, n, e: _subgroup(r, n, e)["defacto_gap"], 0.8),
+    # The ECE test alone, for comparison with the combined calibration test.
+    # Added last so the seeds of the cells above stay the same.
+    "calibration/defacto_ece_only": (
+        lambda r, n, e: _calibration(r, n, e)["defacto_ece_only"],
+        0.5,
+    ),
 }
 BASE_SEED = 20261207
 TARGET = 0.8

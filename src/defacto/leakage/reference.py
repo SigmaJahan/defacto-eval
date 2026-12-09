@@ -97,7 +97,7 @@ def contamination_test(
     planted train copies with 30% of words replaced, where the match score
     alone found 13.2% and the cosine alone 12.8%. With 20% replaced it found
     92.8%, and the match score alone 96.0%. On MATH, held-out train items
-    reach the 0.6 copy level about as often as test items (14.2% and 15.3%),
+    reach the 0.6 copy level about as often as test items (14.3% and 15.3%),
     so most of what a fixed level calls copies there is the benchmark's own
     reuse of problems, and no score separates copies with 10% or more words
     replaced from that reuse at ``level=0.01``

@@ -1,6 +1,6 @@
-**Standard tests from the literature against DeFacto's, rejection rate (%) at 0.05, 1,000 draws per cell. Calibration columns: ECE test, Spiegelhalter, Hosmer-Lemeshow, SKCE, smooth ECE. Drift columns: KS, MMD, classifier two-sample test**
+**Standard tests from the literature against DeFacto's, rejection rate (%) at 0.05, 1,000 draws per cell. Where a column names two tests, calibration rows use the first and drift rows the second**
 
-| Scenario | n | 1 | 2 | 3 | 4 | 5 |
+| Scenario | n | ECE test / KS | Spiegelhalter / MMD | Hosmer-Lemeshow / classifier | SKCE | smooth ECE |
 |---|---|---|---|---|---|---|
 | sim cal effect 0 | 30 | 4.2 | 4.1 | 10.0 | 4.5 | 4.8 |
 | sim cal effect 0 | 100 | 5.2 | 5.3 | 5.4 | 6.0 | 5.4 |

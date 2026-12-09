@@ -15,23 +15,23 @@ Versioning.
   cosine. On GSM8K at `level=0.01` it found 26.0% of copies with 30% of
   words replaced, against 13.2% for the match score alone, and flagged 0.1%
   of unmodified test items. On MATH, held-out train items reach the 0.6 copy
-  level as often as test items (14.2% and 15.3%), so the fixed level there
+  level as often as test items (14.3% and 15.3%), so the fixed level there
   counts the benchmark's own reuse of problems.
 - `family_alpha` on `build_report`, which adjusts the p-values of the
   calibration, subgroup gap, drift and reward drift findings with Holm's
   step-down procedure and rates a finding info when its adjusted p is above
   that level. Each such finding reports `holm_p_value`. In a simulated audit
   of 14 tests on clean data, the report raised at least one false alarm in
-  31% to 40% of audits at n = 30 to 300 and in 9.6% at n = 1,000. With
-  `family_alpha=0.05` the rate was 0.5% to 5.1%. `holm_adjust` in `defacto.report` returns the adjusted
+  31% to 39% of audits at n = 30 to 300 and in 9.2% at n = 1,000. With
+  `family_alpha=0.05` the rate was 0.7% to 4.8%. `holm_adjust` in `defacto.report` returns the adjusted
   p-values.
 - `drift_findings` gives the PSI and KS findings of one comparison a shared
   `metrics["hypothesis"]`, with KS as the primary test. `build_report` with
   `family_alpha` counts the pair once, and the PSI finding follows the
   adjusted p of its KS test. In a simulated audit with 6 monitored columns,
-  detection of a 0.5 SD shift at n = 100 rose from 52.5% to 58.2%, and of a
-  0.1 overconfidence gap from 26.0% to 34.6%, and the report raised a false
-  alarm in 0.8% to 4.8% of clean audits.
+  detection of a 0.5 SD shift at n = 100 rose from 52.5% to 56.1%, and of a
+  0.1 overconfidence gap from 45.2% to 51.5% (alternatives/family.txt), and the report raised a false
+  alarm in 0.7% to 4.8% of clean audits.
 - `ngram_containment` reports `copy_level` (0.6) and
   `n_match_ge_copy_level`, and `contamination_findings` counts copies at
   that level. At the earlier 0.8 level, 2% of GSM8K copies with 20% of words

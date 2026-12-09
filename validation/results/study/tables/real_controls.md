@@ -1,4 +1,4 @@
-**Real verifier predictions (4 models, 3 seeds): flag rate (%) by control. Where the problem is none, every flag is a false alarm. 2,000 draws per cell**
+**Real verifier predictions (4 models, 3 seeds): flag rate (%) by control. Where the problem is none, every flag is a false alarm. 1,000 draws per cell**
 
 | Control | Problem in full data | Rule | n = 30 | n = 100 | n = 300 | n = 1000 |
 |---|---|---|---|---|---|---|

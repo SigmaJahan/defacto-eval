@@ -53,11 +53,17 @@ def cell_seed(base: int, *index: int) -> int:
 
 
 def git_rev(path: str = ROOT) -> str:
+    """Commit of this repository, marked -dirty when the library or the study
+    scripts differ from it, staged or not."""
     try:
         rev = subprocess.check_output(
             ["git", "-C", path, "rev-parse", "--short", "HEAD"], text=True
         )
-        dirty = subprocess.call(["git", "-C", path, "diff", "--quiet", "--", "src"]) != 0
+        paths = ["--", "src", "validation/experiments"]
+        dirty = (
+            subprocess.call(["git", "-C", path, "diff", "--quiet", *paths]) != 0
+            or subprocess.call(["git", "-C", path, "diff", "--cached", "--quiet", *paths]) != 0
+        )
         return rev.strip() + ("-dirty" if dirty else "")
     except Exception:  # pragma: no cover
         return "unknown"
@@ -66,10 +72,14 @@ def git_rev(path: str = ROOT) -> str:
 def meta(extra: dict | None = None) -> dict:
     import defacto
 
+    source = "repo" if "site-packages" not in defacto.__file__ else "installed"
     out = {
         "defacto_version": getattr(defacto, "__version__", "unknown"),
-        "defacto_source": "repo" if "site-packages" not in defacto.__file__ else "installed",
-        "defacto_git": git_rev(),
+        "defacto_source": source,
+        # An installed release does not run the repository code, so only the
+        # scripts' commit applies to it.
+        "defacto_git": git_rev() if source == "repo" else None,
+        "scripts_git": git_rev(),
         "python": sys.version.split()[0],
         "numpy": np.__version__,
         "platform": platform.platform(),

@@ -251,3 +251,34 @@ def test_contamination_test_rejects_bad_inputs():
         contamination_test(pool[:300], pool[300:], emb[:299], emb[300:])
     with pytest.raises(InputError, match="reference_size"):
         contamination_test(pool[:300], pool[300:], level=0.01, reference_size=50)
+
+
+_TIE_SCRIPT = """
+from defacto.leakage import ngram_containment
+test = " ".join(f"w{i}" for i in range(16))
+# Six train items share one 5-gram each with the test item and tie for five
+# alignment candidates. Items 0 to 4 share its last 5 words. Item 5 shares its
+# first 5 words and also a 3-word run, so it aligns better.
+train = [" ".join(f"z{j}_{k}" for k in range(8)) + " w11 w12 w13 w14 w15" for j in range(5)]
+train.append("w0 w1 w2 w3 w4 q0 w6 w7 w8 q1")
+print(ngram_containment(train, [test], n=13)["per_test"][0]["aligned_coverage"])
+"""
+
+
+def test_match_score_does_not_depend_on_string_hashing():
+    # Ties among train items were broken in set iteration order, so the same
+    # data gave different scores in different processes.
+    import os
+    import subprocess
+    import sys
+
+    src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+    out = set()
+    for seed in range(8):
+        env = {**os.environ, "PYTHONHASHSEED": str(seed), "PYTHONPATH": src}
+        res = subprocess.run(
+            [sys.executable, "-c", _TIE_SCRIPT], env=env, capture_output=True, text=True
+        )
+        assert res.returncode == 0, res.stderr
+        out.add(res.stdout.strip())
+    assert len(out) == 1

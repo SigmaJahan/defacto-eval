@@ -140,7 +140,10 @@ def _aligned_coverage(
         for j in index.get(sh, ()):
             shared[j] += 1
     best, best_j = 0.0, None
-    for j, _ in shared.most_common(candidates):
+    # Ties go to the lower train index. Counter order follows set iteration,
+    # which changes with Python's per-process string hashing.
+    ranked = sorted(shared.items(), key=lambda kv: (-kv[1], kv[0]))[:candidates]
+    for j, _ in ranked:
         hit = _tiled_tokens(toks, train_core[j], min_block) / len(toks)
         if hit > best:
             best, best_j = hit, j
@@ -305,7 +308,8 @@ def ngram_containment(
         if not inter:
             per_test.append(row)
             continue
-        j, ic = max(inter.items(), key=lambda kv: kv[1])
+        # Ties go to the lower train index, as in _aligned_coverage.
+        j, ic = min(inter.items(), key=lambda kv: (-kv[1], kv[0]))
         # Tokens inside a non-boilerplate n-gram, and those shared with the best item.
         counted = np.zeros(len(toks), dtype=bool)
         covered = np.zeros(len(toks), dtype=bool)
