@@ -2,7 +2,7 @@
 
 lifecycle.png maps each failure DeFacto detects to the stage where it enters a
 model's life. The ECE, collapse and drift figures run DeFacto on simulated
-data. The contamination, reliability and reward figures are schematics drawn
+data. The contamination and reliability figures are schematics drawn
 from simulated data. Run from the repository root:
 
     python docs/figures/readme_figures.py
@@ -126,11 +126,11 @@ def lifecycle():
 
 def contamination():
     """Tokens of a test item inside n-grams shared with one train item."""
-    fig, ax = plt.subplots(figsize=(7.2, 3.3))
+    fig, ax = plt.subplots(figsize=(7.2, 3.6))
     n_tok, n = 16, 4
     rows = [
         ("disjoint", np.zeros(n_tok, bool), np.zeros(n_tok, bool)),
-        ("boilerplate", np.zeros(n_tok, bool), np.arange(n_tok) < 6),
+        ("template", np.zeros(n_tok, bool), np.arange(n_tok) < 6),
         ("near-duplicate", np.ones(n_tok, bool), np.zeros(n_tok, bool)),
     ]
     rows[2][1][9] = False  # one substituted word
@@ -154,7 +154,7 @@ def contamination():
             )
         ax.text(-0.6, yy + 0.5, name, ha="right", va="center", fontsize=13.5)
         cov = covered.mean()
-        hit = cov >= 0.8
+        hit = cov >= 0.6
         ax.text(
             n_tok + 0.7,
             yy + 0.5,
@@ -165,17 +165,17 @@ def contamination():
             fontweight="bold" if hit else "normal",
         )
     ax.text(n_tok + 0.7, 3.1, "token\ncoverage", fontsize=11.5, color=GRAY, va="bottom")
-    ax.text(0, -0.15, "hatched: boilerplate, excluded", fontsize=11.5, color=GRAY, va="top")
+    ax.text(0, -0.15, "hatched: shared template, ignored", fontsize=11.5, color=GRAY, va="top")
     ax.set_xlim(-7.4, n_tok + 3.6)
     ax.set_ylim(-0.7, 3.9)
     ax.axis("off")
-    ax.set_title("Train-test contamination", x=0.0)
+    ax.set_title("Contamination, token coverage", x=0.0)
     save(fig, "contamination.png")
 
 
 def reliability():
     """Reliability diagram with the range calibrated judges fall in."""
-    fig, ax = plt.subplots(figsize=(5.4, 4.2))
+    fig, ax = plt.subplots(figsize=(5.4, 4.0))
     rng = np.random.default_rng(1)
     n = 150
     conf = rng.uniform(0.5, 1.0, n)
@@ -185,7 +185,7 @@ def reliability():
     sims = rng.random((5000, n)) < conf
     acc = np.array([sims[:, b == k].mean(axis=1) for k in range(5)])
     lo, hi = np.quantile(acc, [0.05, 0.95], axis=1)
-    ax.fill_between(centers, lo, hi, color=FAINT, lw=0, label="calibrated range")
+    ax.fill_between(centers, lo, hi, color=FAINT, lw=0, label="90% range, calibrated")
     ax.plot([0.5, 1], [0.5, 1], color=GRAY, lw=0.9, ls=(0, (3, 2)))
     fine = rng.random(n) < conf
     over = rng.random(n) < conf - 0.2
@@ -198,13 +198,13 @@ def reliability():
     ax.set_xlabel("judge confidence")
     ax.set_ylabel("accuracy")
     ax.legend(loc="lower right", handlelength=1.4)
-    ax.set_title("Reliability diagram, n = 150")
+    ax.set_title("Reliability diagram")
     save(fig, "reliability.png")
 
 
 def ece_test():
     """ECE of an overconfident judge against its null distribution."""
-    fig, ax = plt.subplots(figsize=(6.4, 4.0))
+    fig, ax = plt.subplots(figsize=(5.4, 4.0))
     n = 30
     conf = np.random.default_rng(3).uniform(0.55, 0.95, n)
     bins, _ = _bin_indices(conf, 15, "equal_width")
@@ -227,14 +227,14 @@ def ece_test():
     ax.text(
         0.095,
         top * 1.02,
-        f"0.2.0 fixed threshold 0.10\n{share:.0%} of calibrated judges flagged",
+        f"threshold ECE \u2265 0.10\nflags {share:.0%} of\ncalibrated judges",
         color=RED,
         ha="right",
         va="bottom",
         fontsize=12,
     )
     ax.plot([q95, q95], [0, top * 0.62], color=INK, lw=1.0, ls=(0, (1, 1.5)))
-    ax.text(q95, top * 0.64, "95th pct.", ha="center", va="bottom", fontsize=11.5)
+    ax.text(q95, top * 0.64, "95th\npercentile", ha="center", va="bottom", fontsize=11.5)
     ax.axvline(obs["ece"], color=BLUE, lw=2.2, ymax=0.85)
     ax.text(
         obs["ece"] + 0.008,
@@ -244,50 +244,15 @@ def ece_test():
         fontsize=12,
         va="top",
     )
-    ax.text(0.155, top * 0.18, "null", ha="center", fontsize=12, color="#666666")
+    ax.text(0.155, top * 0.18, "null\ndistribution", ha="center", fontsize=12, color="#666666")
     ax.set_xlim(0, 0.45)
     ax.set_xticks([0, 0.1, 0.2, 0.3, 0.4])
     ax.set_ylim(0, top * 1.3)
     ax.set_yticks([])
     ax.spines["left"].set_visible(False)
-    ax.set_xlabel("expected calibration error")
-    ax.set_title("ECE significance test, n = 30")
+    ax.set_xlabel("expected calibration error (ECE)")
+    ax.set_title("Calibration test, n = 30")
     save(fig, "ece_test.png")
-
-
-def shortcut():
-    """Success by reward decile when a shortcut earns high reward."""
-    fig, ax = plt.subplots(figsize=(5.4, 4.2))
-    rng = np.random.default_rng(2)
-    p = rng.uniform(size=4000)
-    s = (rng.random(p.size) < p).astype(float)
-    r = p.copy()
-    hit = (s == 0) & (rng.random(p.size) < 0.25)
-    r[hit] = rng.uniform(0.88, 1.0, int(hit.sum()))
-    order = np.argsort(r)
-    deciles = np.array_split(order, 10)
-    x = np.arange(1, 11)
-    mr = np.array([r[d].mean() for d in deciles])
-    ms = np.array([s[d].mean() for d in deciles])
-    ax.fill_between(x[-3:], ms[-3:], mr[-3:], color=VERMILLION, alpha=0.15, lw=0)
-    ax.plot(x, mr, "s-", color=GRAY, ms=5.5, lw=1.6, label="mean reward")
-    ax.plot(x, ms, "o-", color=VERMILLION, ms=6, lw=1.8, label="verified success")
-    ax.annotate(
-        "reward\noverestimates",
-        xy=(9.4, (mr[-1] + ms[-1]) / 2 - 0.04),
-        xytext=(5.4, 0.1),
-        fontsize=12,
-        color=VERMILLION,
-        arrowprops={"arrowstyle": "-|>", "color": VERMILLION, "lw": 1.0},
-    )
-    ax.set_xlim(0.5, 10.5)
-    ax.set_ylim(0, 1.05)
-    ax.set_xticks([1, 5, 10])
-    ax.set_xlabel("reward decile")
-    ax.set_ylabel("mean")
-    ax.legend(loc="upper left", handlelength=1.6)
-    ax.set_title("Reward vs. verified success")
-    save(fig, "reward_shortcut.png")
 
 
 def collapse():
@@ -317,13 +282,13 @@ def collapse():
     ax.set_yticks([0, 0.5, 1])
     ax.spines["bottom"].set_bounds(0, 29)
     ax.set_xlabel("training step")
-    ax.set_title("Success collapses as reward rises")
+    ax.set_title("Reward hacking, change point")
     save(fig, "collapse.png")
 
 
 def drift():
     """Reference and live scores, binned at reference deciles for PSI."""
-    fig, ax = plt.subplots(figsize=(5.4, 3.6))
+    fig, ax = plt.subplots(figsize=(5.4, 4.0))
     rng = np.random.default_rng(4)
     ref = rng.normal(0, 1, 2000)
     mon = rng.normal(0.45, 1.15, 300)
@@ -347,9 +312,9 @@ def drift():
     ax.set_yticks([])
     ax.spines["left"].set_visible(False)
     ax.set_xlabel("score")
-    ax.set_title("Scores drift after release")
+    ax.set_title("Drift, PSI test")
     save(fig, "drift.png")
 
 
-for draw in (lifecycle, contamination, reliability, ece_test, shortcut, collapse, drift):
+for draw in (lifecycle, contamination, reliability, ece_test, collapse, drift):
     draw()
