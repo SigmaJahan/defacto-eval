@@ -1,13 +1,14 @@
 {
  "meta": {
   "defacto_version": "0.2.0",
-  "defacto_git": "f7048d0-dirty",
+  "defacto_source": "installed",
+  "defacto_git": null,
+  "scripts_git": "4c9a46b",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-06T22:02:53",
-  "tag": "v020",
-  "defacto_source": "installed"
+  "started": "2026-12-08T21:59:21",
+  "tag": "v020"
  },
  "cells": {
   "seed0/roberta": {

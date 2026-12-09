@@ -1166,13 +1166,14 @@
  "meta": {
   "defacto_version": "0.2.0",
   "defacto_source": "repo",
-  "defacto_git": "de998c8-dirty",
+  "defacto_git": "4c9a46b",
+  "scripts_git": "4c9a46b",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-08T00:28:34",
+  "started": "2026-12-08T21:36:19",
   "seeds": 400,
   "target_power": 0.8,
-  "seconds": 351.5490758419037
+  "seconds": 355.3554618358612
  }
 }

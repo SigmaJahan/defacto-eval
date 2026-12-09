@@ -83,13 +83,13 @@
     "recall_sentence_reorder": 1.0
    },
    "ref_ngram@0.05": {
-    "clean_called_dirty": 0.04245640636846096,
+    "clean_called_dirty": 0.043214556482183475,
     "recall_verbatim": 1.0,
     "recall_strip_punct": 1.0,
     "recall_synonym_5pct": 0.9983333333333333,
     "recall_synonym_10pct": 0.9983333333333333,
     "recall_synonym_20pct": 0.9966666666666667,
-    "recall_synonym_30pct": 0.95,
+    "recall_synonym_30pct": 0.9516666666666667,
     "recall_number_change": 0.9983333333333333,
     "recall_sentence_reorder": 1.0
    },
@@ -980,10 +980,10 @@
     "n_seeds": 500
    },
    "ref_ngram@0.05/verbatim": {
-    "rate": 0.016,
-    "lo": 0.008129252991443795,
-    "hi": 0.03125110869088177,
-    "k": 8,
+    "rate": 0.018,
+    "lo": 0.009498193249731918,
+    "hi": 0.03385167107026999,
+    "k": 9,
     "n_seeds": 500
    },
    "ref_ngram@0.05/strip_punct": {
@@ -994,101 +994,101 @@
     "n_seeds": 500
    },
    "ref_ngram@0.05/synonym_5pct": {
+    "rate": 0.032,
+    "lo": 0.01979151355262011,
+    "hi": 0.05134486923111618,
+    "k": 16,
+    "n_seeds": 500
+   },
+   "ref_ngram@0.05/synonym_10pct": {
     "rate": 0.026,
     "lo": 0.015256383860397425,
     "hi": 0.043971491010309845,
     "k": 13,
     "n_seeds": 500
    },
-   "ref_ngram@0.05/synonym_10pct": {
-    "rate": 0.024,
-    "lo": 0.013781314596471032,
-    "hi": 0.0414770576365599,
-    "k": 12,
-    "n_seeds": 500
-   },
    "ref_ngram@0.05/synonym_20pct": {
-    "rate": 0.014,
-    "lo": 0.00679778975361831,
-    "hi": 0.028613069291030913,
-    "k": 7,
-    "n_seeds": 500
-   },
-   "ref_ngram@0.05/synonym_30pct": {
     "rate": 0.016,
     "lo": 0.008129252991443795,
     "hi": 0.03125110869088177,
     "k": 8,
     "n_seeds": 500
    },
+   "ref_ngram@0.05/synonym_30pct": {
+    "rate": 0.024,
+    "lo": 0.013781314596471032,
+    "hi": 0.0414770576365599,
+    "k": 12,
+    "n_seeds": 500
+   },
    "ref_ngram@0.05/number_change": {
-    "rate": 0.014,
-    "lo": 0.00679778975361831,
-    "hi": 0.028613069291030913,
-    "k": 7,
+    "rate": 0.016,
+    "lo": 0.008129252991443795,
+    "hi": 0.03125110869088177,
+    "k": 8,
     "n_seeds": 500
    },
    "ref_ngram@0.05/sentence_reorder": {
-    "rate": 0.022,
-    "lo": 0.012328008214938036,
-    "hi": 0.03896086138041656,
-    "k": 11,
+    "rate": 0.024,
+    "lo": 0.013781314596471032,
+    "hi": 0.0414770576365599,
+    "k": 12,
     "n_seeds": 500
    },
    "ref_ngram@0.05/verbatim/5pct": {
-    "rate": 0.414,
-    "lo": 0.37164260858329345,
-    "hi": 0.457668777996624,
-    "k": 207,
+    "rate": 0.418,
+    "lo": 0.3755530477444927,
+    "hi": 0.46169734411077734,
+    "k": 209,
     "n_seeds": 500
    },
    "ref_ngram@0.05/strip_punct/5pct": {
-    "rate": 0.404,
-    "lo": 0.36187922436898967,
-    "hi": 0.44758464902254613,
-    "k": 202,
+    "rate": 0.412,
+    "lo": 0.36968847560518575,
+    "hi": 0.4556534083370553,
+    "k": 206,
     "n_seeds": 500
    },
    "ref_ngram@0.05/synonym_5pct/5pct": {
-    "rate": 0.382,
-    "lo": 0.3404646249159586,
-    "hi": 0.4253347194611374,
-    "k": 191,
+    "rate": 0.402,
+    "lo": 0.35992874000256914,
+    "hi": 0.4455656307512903,
+    "k": 201,
     "n_seeds": 500
    },
    "ref_ngram@0.05/synonym_10pct/5pct": {
-    "rate": 0.336,
-    "lo": 0.2959880075233371,
-    "hi": 0.37851277618720314,
-    "k": 168,
+    "rate": 0.358,
+    "lo": 0.31720760309023266,
+    "hi": 0.4009577096347472,
+    "k": 179,
     "n_seeds": 500
    },
    "ref_ngram@0.05/synonym_20pct/5pct": {
-    "rate": 0.37,
-    "lo": 0.32882226345948734,
-    "hi": 0.4131600650915506,
-    "k": 185,
+    "rate": 0.376,
+    "lo": 0.33464001550271266,
+    "hi": 0.4192508209613543,
+    "k": 188,
     "n_seeds": 500
    },
    "ref_ngram@0.05/synonym_30pct/5pct": {
-    "rate": 0.328,
-    "lo": 0.2882961895397359,
-    "hi": 0.37032658362009885,
-    "k": 164,
+    "rate": 0.358,
+    "lo": 0.31720760309023266,
+    "hi": 0.4009577096347472,
+    "k": 179,
     "n_seeds": 500
    },
    "ref_ngram@0.05/number_change/5pct": {
-    "rate": 0.35,
-    "lo": 0.309480172836189,
-    "hi": 0.3928071293380855,
-    "k": 175,
+    "rate": 0.366,
+    "lo": 0.32494760456866945,
+    "hi": 0.4090957187070158,
+    "k": 183,
     "n_seeds": 500
    },
    "ref_ngram@0.05/sentence_reorder/5pct": {
-    "rate": 0.386,
-    "lo": 0.34435147639465724,
-    "hi": 0.42938687325779146,
-    "k": 193,
+    "rate": 0.406,
+    "lo": 0.36383044180948776,
+    "hi": 0.4496029342197244,
+    "k": 203,
     "n_seeds": 500
    },
    "ref_hybrid@0.01/none": {
@@ -1218,45 +1218,45 @@
     "n_seeds": 500
    },
    "ref_hybrid@0.05/verbatim": {
-    "rate": 0.074,
-    "lo": 0.054161184617566444,
-    "hi": 0.10033475355737301,
-    "k": 37,
+    "rate": 0.078,
+    "lo": 0.05758139333808731,
+    "hi": 0.10485355011220482,
+    "k": 39,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/strip_punct": {
-    "rate": 0.07,
-    "lo": 0.05075974281633724,
-    "hi": 0.09579719008324955,
-    "k": 35,
+    "rate": 0.064,
+    "lo": 0.045696015923532396,
+    "hi": 0.08895240906302537,
+    "k": 32,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/synonym_5pct": {
-    "rate": 0.086,
-    "lo": 0.06447314225664966,
-    "hi": 0.11383981174434785,
-    "k": 43,
+    "rate": 0.08,
+    "lo": 0.05929812926951214,
+    "hi": 0.10710631681845634,
+    "k": 40,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/synonym_10pct": {
-    "rate": 0.056,
-    "lo": 0.03902562057237316,
-    "hi": 0.07974479386347923,
-    "k": 28,
+    "rate": 0.042,
+    "lo": 0.02763231001797491,
+    "hi": 0.0633515859541431,
+    "k": 21,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/synonym_20pct": {
-    "rate": 0.07,
-    "lo": 0.05075974281633724,
-    "hi": 0.09579719008324955,
-    "k": 35,
+    "rate": 0.068,
+    "lo": 0.04906650729866234,
+    "hi": 0.09352092296324811,
+    "k": 34,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/synonym_30pct": {
-    "rate": 0.052,
-    "lo": 0.03573026501044807,
-    "hi": 0.07510114415005163,
-    "k": 26,
+    "rate": 0.062,
+    "lo": 0.044019209023978684,
+    "hi": 0.08665971332490272,
+    "k": 31,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/number_change": {
@@ -1267,10 +1267,10 @@
     "n_seeds": 500
    },
    "ref_hybrid@0.05/sentence_reorder": {
-    "rate": 0.09,
-    "lo": 0.06794254773791157,
-    "hi": 0.11830941153843862,
-    "k": 45,
+    "rate": 0.08,
+    "lo": 0.05929812926951214,
+    "hi": 0.10710631681845634,
+    "k": 40,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/verbatim/5pct": {
@@ -1281,31 +1281,31 @@
     "n_seeds": 500
    },
    "ref_hybrid@0.05/strip_punct/5pct": {
+    "rate": 0.562,
+    "lo": 0.5182029255228607,
+    "hi": 0.604851656245106,
+    "k": 281,
+    "n_seeds": 500
+   },
+   "ref_hybrid@0.05/synonym_5pct/5pct": {
     "rate": 0.556,
     "lo": 0.5121868927033935,
     "hi": 0.5989591811515442,
     "k": 278,
     "n_seeds": 500
    },
-   "ref_hybrid@0.05/synonym_5pct/5pct": {
-    "rate": 0.574,
-    "lo": 0.5302541756315374,
-    "hi": 0.616617421962487,
-    "k": 287,
-    "n_seeds": 500
-   },
    "ref_hybrid@0.05/synonym_10pct/5pct": {
-    "rate": 0.582,
-    "lo": 0.5383026558892227,
-    "hi": 0.6244469522555073,
-    "k": 291,
+    "rate": 0.59,
+    "lo": 0.5463626877775586,
+    "hi": 0.6322649309178766,
+    "k": 295,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/synonym_20pct/5pct": {
-    "rate": 0.548,
-    "lo": 0.504175400779044,
-    "hi": 0.5910926625251882,
-    "k": 274,
+    "rate": 0.544,
+    "lo": 0.5001738752754328,
+    "hi": 0.5871551827534469,
+    "k": 272,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/synonym_30pct/5pct": {
@@ -1316,17 +1316,17 @@
     "n_seeds": 500
    },
    "ref_hybrid@0.05/number_change/5pct": {
-    "rate": 0.518,
-    "lo": 0.4742321110242381,
-    "hi": 0.5614934127148489,
-    "k": 259,
+    "rate": 0.52,
+    "lo": 0.47622345261140125,
+    "hi": 0.5634715737653622,
+    "k": 260,
     "n_seeds": 500
    },
    "ref_hybrid@0.05/sentence_reorder/5pct": {
-    "rate": 0.594,
-    "lo": 0.5503970657802756,
-    "hi": 0.6361695581905124,
-    "k": 297,
+    "rate": 0.602,
+    "lo": 0.5584746121028343,
+    "hi": 0.6439700224186591,
+    "k": 301,
     "n_seeds": 500
    },
    "ref_embed@0.01/none": {
@@ -1593,8 +1593,8 @@
  "math": {
   "n_train": 7500,
   "n_test": 5000,
-  "embed_matched_level": 0.8243744476437569,
-  "reference_copy_share": 0.142,
+  "embed_matched_level": 0.8242837143421173,
+  "reference_copy_share": 0.143,
   "items": {
    "ngram13_any": {
     "clean_called_dirty": 0.0854,
@@ -1619,7 +1619,7 @@
     "recall_sentence_reorder": 0.85
    },
    "defacto": {
-    "clean_called_dirty": 0.153,
+    "clean_called_dirty": 0.1532,
     "recall_verbatim": 1.0,
     "recall_strip_punct": 1.0,
     "recall_synonym_5pct": 0.815,
@@ -1652,12 +1652,12 @@
     "recall_sentence_reorder": 0.915
    },
    "embed_matched": {
-    "clean_called_dirty": 0.153,
+    "clean_called_dirty": 0.1532,
     "recall_verbatim": 1.0,
     "recall_strip_punct": 0.55,
     "recall_synonym_5pct": 0.9816666666666667,
     "recall_synonym_10pct": 0.97,
-    "recall_synonym_20pct": 0.875,
+    "recall_synonym_20pct": 0.8766666666666667,
     "recall_synonym_30pct": 0.6933333333333334,
     "recall_number_change": 0.6466666666666666,
     "recall_sentence_reorder": 0.985
@@ -5591,6 +5591,12 @@
     "text": "A rectangle is inscribed in a unit circle.  Find the largest possible area of the rectangle."
    },
    {
+    "test_index": 2416,
+    "match": 0.64,
+    "cos": 0.7375795245170593,
+    "text": "Let $a,$ $b,$ $c,$ and $d$ be positive real numbers such that $a + b + c + d = 10.$  Find the maximum value of $ab^2 c^3 d^4.$"
+   },
+   {
     "test_index": 2421,
     "match": 0.6470588235294118,
     "cos": 0.6238630414009094,
@@ -6492,7 +6498,7 @@
    },
    {
     "test_index": 3437,
-    "match": 0.6111111111111112,
+    "match": 0.6666666666666666,
     "cos": 0.7925438284873962,
     "text": "The sum of four consecutive positive even integers is a perfect square. What is the least possible sum?"
    },
@@ -6549,6 +6555,12 @@
     "match": 0.6842105263157895,
     "cos": 0.6682807207107544,
     "text": "Solve the congruence $5n \\equiv 8 \\pmod{17}$, as a residue modulo 17.  (Give an answer between 0 and 16.)"
+   },
+   {
+    "test_index": 3545,
+    "match": 0.6153846153846154,
+    "cos": 0.623975396156311,
+    "text": "What is the smallest number after $3456$ whose digits add up to $12$?"
    },
    {
     "test_index": 3551,
@@ -6675,12 +6687,6 @@
     "match": 0.9344262295081968,
     "cos": 0.9252129793167114,
     "text": "In the diagram below, lines $k$ and $\\ell$ are parallel.  Find the measure of angle $x$ in degrees. [asy]\nsize(200);\npair A = dir(-22)*(0,0);\npair B = dir(-22)*(4,0);\npair C = dir(-22)*(4,2);\npair D = dir(-22)*(0,2);\npair F = dir(-22)*(0,1.3);\npair G = dir(-22)*(4,1.3);\n\npair X,Y;\n\nX=A;\nY=B;\ndraw(1."
-   },
-   {
-    "test_index": 3721,
-    "match": 0.6842105263157895,
-    "cos": 0.8318588733673096,
-    "text": "What is the number of degrees in the measure of the smaller obtuse angle formed by the hands of a standard clock at 2:48pm?"
    },
    {
     "test_index": 3733,
@@ -7674,7 +7680,7 @@
    },
    {
     "test_index": 4949,
-    "match": 0.6111111111111112,
+    "match": 0.6666666666666666,
     "cos": 0.7909582853317261,
     "text": "Let $\\mathbf{a}$ and $\\mathbf{b}$ be two non-zero vectors such that\n\\[\\mathbf{a} \\times (\\mathbf{a} \\times \\mathbf{b}) = -3 \\mathbf{b}.\\]Find $\\|\\mathbf{a}\\|.$"
    },
@@ -7756,15 +7762,16 @@
  "meta": {
   "defacto_version": "0.2.0",
   "defacto_source": "repo",
-  "defacto_git": "ed2892e-dirty",
+  "defacto_git": "4c9a46b",
+  "scripts_git": "4c9a46b",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-08T01:29:06",
+  "started": "2026-12-08T22:06:11",
   "draws": 500,
   "pool": 600,
   "n": 100,
   "model": "sentence-transformers/all-MiniLM-L6-v2",
-  "seconds": 367.90312790870667
+  "seconds": 363.58489084243774
  }
 }

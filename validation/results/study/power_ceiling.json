@@ -2206,16 +2206,17 @@
  "meta": {
   "defacto_version": "0.2.0",
   "defacto_source": "repo",
-  "defacto_git": "de998c8-dirty",
+  "defacto_git": "4c9a46b",
+  "scripts_git": "4c9a46b",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-07T23:52:40",
+  "started": "2026-12-08T21:48:42",
   "seeds": 1000,
   "mde_seeds": 400,
   "n_null": 1000,
   "alpha": 0.05,
   "target_power": 0.8,
-  "seconds": 68.12289905548096
+  "seconds": 66.36483502388
  }
 }

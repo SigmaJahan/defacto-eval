@@ -1,16 +1,17 @@
 {
  "meta": {
   "defacto_version": "0.2.0",
-  "defacto_git": "f7048d0",
+  "defacto_source": "installed",
+  "defacto_git": null,
+  "scripts_git": "3597c9f",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
-  "started": "2026-12-06T20:55:51",
+  "started": "2026-12-08T20:38:14",
   "tag": "v020",
   "reps": 200,
   "n_bootstrap": 500,
-  "seconds": 1181.0760807991028,
-  "defacto_source": "installed"
+  "seconds": 1912.3932647705078
  },
  "full": {
   "seed0/roberta/mnli_matched": {
